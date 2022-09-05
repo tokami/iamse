@@ -184,12 +184,14 @@ est.ref.levels.stochastic <- function(dat, set=NULL, fmax = 10,
     ## setx <- c(set, errs[[x]])
     ## simpop(log(f), datx, setx, out=1)
 
+
     if(any(ref %in% c("Fmsy","Bmsy","MSY","ESBmsy","SSBmsy"))){
         ## Fmsy
         res <- mclapply.all.os(as.list(1:nrep), function(x){
             setx <- c(set, errs[[x]])
             tmp <- rep(NA, alltv)
             for(i in 1:alltv){
+                ## TODO: find better way to be able to select a fishing fleet (and selectivity) to be used for ESB and FAA, right now in cpp code only first fleet is used!
                 ## datx$M <- as.matrix(ms[mtv[i],])
                 ## datx$Msel <- msels[mseltv[i]]
                 ## datx$sel <- sels[seltv[i]]
@@ -209,7 +211,6 @@ est.ref.levels.stochastic <- function(dat, set=NULL, fmax = 10,
             return(tmp)
         }, mc.cores = mc.cores)
         fmsys <- do.call(rbind, res)
-
         iaFM <- dat$FM[dat$ny,] / sum(dat$FM[dat$ny,])
         fmsysSea <- vector("list",alltv)
         for(i in 1:alltv){

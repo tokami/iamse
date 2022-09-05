@@ -221,10 +221,11 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE, dbg = 0){## in
                 Zbi <- Mbi + Fbi
                 ## recruitment
                 if(spawning[s] > 0){
-                    SSBtmp <- sum(NAASbi * weighty * maty * exp(-pzbm * Zbi))
-                    SSB0 <- get.ssb0(Mbi, maty, weighty, fecun = 1, asmax, ns,
+                    SSBtmp <- sum(NAASbi * weighty * maty * exp(-pzbm * Zbi) * dat$fecun)
+                    SSB0 <- get.ssb0(Mbi, maty, weighty, fecun = dat$fecun, asmax, ns,
                                      spawning, indage0 = indage0,
                                      R0 = R0y, season = s, FM = 0)
+                    if(SSBtmp > SSB0) SSBtmp <- SSB0 ## NEW: CHECK:
                     ## print(paste0("SSB0: ",round(SSB0), " - SSBt: ",round(SSBtmp)))
                     recbi <- spawning[s] * recfunc(h = hy, SPR0 = SSB0/R0y, SSB = SSBtmp,
                                                    R0 = R0y, method = dat$SR, bp = dat$bp,
@@ -276,15 +277,17 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE, dbg = 0){## in
 
             ## recruitment
             if(spawning[s] > 0){
-                ## Survivors from previous season/year
-                SSB[y,s] <- sum(NAAS * weighty * maty * exp(-pzbm * ZAA)) ## pre-recruitment mort
-                ##                print(SSB[y,s])
-                SPR0 <- get.ssb0(MAA, maty, weighty, fecun=1, asmax,
-                                 ns, spawning, indage0 = indage0, R0=1,
+                if(y > indage0 && ns == 1){ ## use last year's SSB for annual model
+                    SSBtmp <- SSB[y - indage0,s]
+                }else{
+                    ## Survivors from previous season/year
+                    SSBtmp <- sum(NAAS * weighty * maty * exp(-pzbm * ZAA) * dat$fecun) ## pre-recruitment mort
+                }
+                SSB0 <- get.ssb0(MAA, maty, weighty, fecun=dat$fecun, asmax,
+                                 ns, spawning, indage0 = indage0, R0=R0y,
                                  season = s)
-                ## print(SSB0)
-                ## print(SSB[y,s])
-                rec[y,s] <-  spawning[s] * recfunc(h = hy, SPR0 = SPR0, SSB = SSB[y,s],
+                if(SSBtmp > SSB0) SSBtmp <- SSB0 ## NEW: CHECK:
+                rec[y,s] <-  spawning[s] * recfunc(h = hy, SPR0 = SSB0/R0y, SSB = SSBtmp,
                                                    R0 = R0y, method = dat$SR, bp = dat$bp,
                                                    beta = dat$recBeta, gamma = dat$recGamma) * eR[y]
                 rec[rec<0] <- 1e-10
@@ -320,7 +323,7 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE, dbg = 0){## in
             ## ESB
             ESB[y,s] <- sum(NAAS * weighty * sely)
             ## SSB
-            SSB[y,s] <- sum(NAAS * weighty * maty * exp(-pzbm * ZAA))
+            SSB[y,s] <- sum(NAAS * weighty * maty * exp(-pzbm * ZAA) * dat$fecun)
 
             ## index observations
             if(is.numeric(nyI)){
@@ -354,7 +357,7 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE, dbg = 0){## in
                 ## end of year biomasses
                 TSBfinal[y] <- sum(NAAS * weighty)
                 ESBfinal[y] <- sum(NAAS * weighty * sely)
-                SSBfinal[y] <- sum(NAAS * weighty * maty * exp(-pzbm * ZAA))
+                SSBfinal[y] <- sum(NAAS * weighty * maty * exp(-pzbm * ZAA) * dat$fecun)
             }
             ## Continuous ageing
             NAAS[asmax] <- NAAS[asmax] + NAAS[asmax-1]
@@ -824,17 +827,22 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE, dbg = 0){
 
         ## Recruitment
         if(spawning[s] > 0){
-            ## Survivors from previous season/year
-            if(s == 1){
-                Ztmp <- hist$lastFAA + MAA  ## i.e. FAA in s=1 is equal to last FAA (pot s=4)
+            if(y > indage0 && ns == 1){ ## use last year's SSB for annual model
+                SSBtmp <- SSB[y - indage0, s]
             }else{
-                Ztmp <- ZAA
+                if(s == 1){
+                    Ztmp <- hist$lastFAA + MAA  ## i.e. FAA in s=1 is equal to last FAA (pot s=4)
+                }else{
+                    Ztmp <- ZAA
+                }
+                ## Survivors from previous season/year
+                SSBtmp <- sum(NAAS * weighty * maty * exp(-pzbm * Ztmp) * dat$fecun) ## pre-recruitment mort
             }
-            SSBtmp <- sum(NAAS * weighty * maty * exp(-pzbm * Ztmp)) ## pre-recruitment mort
-            SPR0 <- get.ssb0(MAA, maty, weighty, fecun=1, asmax, ns,
+            SSB0 <- get.ssb0(MAA, maty, weighty, fecun=dat$fecun, asmax, ns,
                              spawning, indage0 = indage0,
-                             R0 = 1, season = s)
-            rec[y,s] <- spawning[s] * recfunc(h = hy, SPR0 = SPR0, SSB = SSBtmp, R0 = R0y,
+                             R0 = R0y, season = s)
+            if(SSBtmp > SSB0) SSBtmp <- SSB0
+            rec[y,s] <- spawning[s] * recfunc(h = hy, SPR0 = SSB0/R0y, SSB = SSBtmp, R0 = R0y,
                                               method = dat$SR, bp = dat$bp,
                                               beta = dat$recBeta, gamma = dat$recGamma) * eR
             rec[rec<0] <- 1e-10
@@ -1048,7 +1056,7 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE, dbg = 0){
         ## ESB
         ESB[y,s] <- sum(NAAS * weighty * sely)
         ## SSB
-        SSB[y,s] <- sum(NAAS * weighty * maty * exp(-pzbm * ZAA))
+        SSB[y,s] <- sum(NAAS * weighty * maty * exp(-pzbm * ZAA) * dat$fecun)
 
         if(dbg > 0){
             print(paste0("TSB[",y,",",s,"]: ",round(TSB[y,s],1)))
@@ -1096,7 +1104,7 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE, dbg = 0){
             ## end of year biomasses
             TSBfinal[y] <- sum(NAAS * weighty)
             ESBfinal[y] <- sum(NAAS * weighty * sely)
-            SSBfinal[y] <- sum(NAAS * weighty * maty * exp(-pzbm * ZAA))
+            SSBfinal[y] <- sum(NAAS * weighty * maty * exp(-pzbm * ZAA) * dat$fecun)
         }
         ## Continuous ageing
         NAAS[asmax] <- NAAS[asmax] + NAAS[asmax-1]

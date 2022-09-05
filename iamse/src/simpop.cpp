@@ -108,6 +108,7 @@ List simpop(double logFM, List dat, List set, int out) {
   int amax = as<int>(dat["amax"]);
   amax = amax + 1;
   int asmax = amax * ns;
+  double fecun = as<double>(dat["fecun"]);
   double R0 = as<double>(dat["R0"]);
   double h = as<double>(dat["h"]);
   double bp = as<double>(dat["bp"]);
@@ -161,7 +162,6 @@ List simpop(double logFM, List dat, List set, int out) {
   NumericVector weighty(asmax);
   NumericVector weightFy(asmax);
   double rec = 0.0;
-  double fecun = 1.0;
   double hy = 0.0;
   double R0y = 0.0;
   double Ctmp = 0.0;
@@ -181,7 +181,7 @@ List simpop(double logFM, List dat, List set, int out) {
 
   NumericVector fs = FM * iaFM;
   double SSB = 0.0;
-  double SPR = 0.0;
+  double SB0 = 0.0;
 
   // errors
   NumericVector eF = as<NumericVector>(set["eF"]);
@@ -250,14 +250,16 @@ List simpop(double logFM, List dat, List set, int out) {
     for(int s=0; s<ns; s++){
 
       // Recruitment
+      // TODO: SSB account for t - indage0 for annual model?
+      // maybe doesn't matter here, because no time series, just replicates?
       SSB = 0.0;
       for(int a=0; a<asmax; a++){
-        SSB += NAAS(a) * maty(a) * weighty(a) * exp(-pzbm * ZAA(a));  // MAA
+        SSB += NAAS(a) * maty(a) * weighty(a) * exp(-pzbm * ZAA(a)) * fecun;  // MAA
       }
       //      std::cout << "SSB(" << s << "): " << SSB << std::endl;
       // SR
       if(SR == "bevholt"){
-        NAAStmp = initdist(MAA, F0, 1, spawning, indage0);
+        NAAStmp = initdist(MAA, F0, R0y, spawning, indage0);
         int s2 = s;
         while(s2 > 0){
           for(int a=0; a<asmax; a++){
@@ -269,11 +271,12 @@ List simpop(double logFM, List dat, List set, int out) {
           }
           s2 = s2 - 1;
         }
-        SPR = 0.0;
+        SB0 = 0.0;
         for(int a=0; a<asmax; a++){
-          SPR += NAAStmp(a) * maty(a) * weighty(a) * fecun; // SPR(s) += NnatM(a,s) * maty(a,s) * weighty(a,s) * fecun;
+          SB0 += NAAStmp(a) * maty(a) * weighty(a) * fecun; // SB0(s) += NnatM(a,s) * maty(a,s) * weighty(a,s) * fecun;
         }
-        rec = 4 * hy * R0y * SSB / (SPR * R0y * (1-hy) + SSB * (5*hy-1));
+        if(SSB > SB0) SSB = SB0;
+        rec = 4 * hy * R0y * SSB / (SB0 * (1-hy) + SSB * (5*hy-1));
       }else if(SR == "ricker"){
         rec = bp * SSB * exp(-recBeta * SSB);
       }else if(SR == "average"){
@@ -290,6 +293,8 @@ List simpop(double logFM, List dat, List set, int out) {
       }
       NAAS(indage0) = rec * spawning(s) * eR(y);
 
+      // std::cout << "rec: " << rec << std::endl;
+
       // printing
       // for(int a=0; a<asmax; a++){
       //    std::cout << "NAAS("<< a <<"," << s << ","<< y << "): " << NAAS(a) << std::endl;
@@ -305,21 +310,33 @@ List simpop(double logFM, List dat, List set, int out) {
       CW(y,s) = Ctmp;
       CWy(y) += Ctmp;
 
+
+      // TODO: make this an option! whether to apply before or after recording
+      // TODO: at the same: make option to use tail(,1) or mean() in refs.R for biomasses!
+      // BEFORE it was HERE:
       // Exponential decay
-      for(int a=0; a<asmax; a++){
-        NAAS(a) = NAAS(a) * exp(-ZAA(a));
-      }
+      // for(int a=0; a<asmax; a++){
+      //   NAAS(a) = NAAS(a) * exp(-ZAA(a));
+      // }
+
+
 //      if(s == (ns-1)){
         for(int a=0; a<asmax; a++){
           // biomasses
           Bage(a) = NAAS(a) * weighty(a);
-          SSBage(a) = Bage(a) * maty(a) * exp(-pzbm * ZAA(a));
+          SSBage(a) = Bage(a) * maty(a) * exp(-pzbm * ZAA(a)) * fecun;
           ESBage(a) = Bage(a) * sely(a);
           TSB(y,s) += Bage(a);
           SSB2(y,s) += SSBage(a);
           ESB(y,s) += ESBage(a);
 //        }
       }
+
+      // Exponential decay
+      for(int a=0; a<asmax; a++){
+        NAAS(a) = NAAS(a) * exp(-ZAA(a));
+      }
+
       // Continuous ageing
       NAAS(asmax-1) = NAAS(asmax-1) + NAAS(asmax-2);
       for(int a=(asmax-2); a>0; a--){

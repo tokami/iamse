@@ -421,8 +421,10 @@ check.dat <- function(dat = NULL, verbose = TRUE){
     if(!"age0" %in% names(dat)){
         dat$age0 <- 0
     }
-    ##    dat$indage0 <- which(ages == ages[which.min(abs(ages - 1/ns/2 - dat$age0))], arr.ind = TRUE)
-    dat$indage0 <- which.min(abs(t(ages) - 1/ns/2 - dat$age0))
+    if(!"indage0" %in% names(dat)){
+        ##    dat$indage0 <- which(ages == ages[which.min(abs(ages - 1/ns/2 - dat$age0))], arr.ind = TRUE)
+        dat$indage0 <- which.min(abs(t(ages) - 1/ns/2 - dat$age0))
+    }
 
     ## pzbm
     ##------------------
