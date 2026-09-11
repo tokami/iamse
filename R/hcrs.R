@@ -43,7 +43,7 @@ gettacs <- function(tacs.=NULL, id.="", TAC.=NA, obs.=NULL) {
                          bmsy.est=NA,bmsy.sd=NA,
                          sdb.est=NA,sdb.sd=NA)
     sdi <- rep(c(NA,NA),nis)
-    names(sdi) <- paste0(rep(c("sdi.est","sdi.sd"),nis),rep(1:nis,each=nis))
+    names(sdi) <- paste0(rep(c("sdi.est","sdi.sd"),nis),rep(1:nis,each=2))
     tactmp <- data.frame(c(tactmp,
                            sdi,
                            sdf.est=NA,sdf.sd=NA,
@@ -273,7 +273,7 @@ def.hcr.conscat <- function(id = "conscat",
 
         tac <- ',constantC,'
         if(!is.numeric(tac)){
-            annualcatch <- spict:::annual(obs$timeC, obs$obsC/obs$dtc, type = "mean") ## CHECK: why not sum?
+            annualcatch <- spict::annual(obs$timeC, obs$obsC/obs$dtc, type = "mean") ## CHECK: why not sum?
             tac <- mean(tail(annualcatch$annvec, ',clyears,'))
             ## accounted for by rep(tac, assessInt) below
             ## ## Account for non-annual assessments
@@ -980,7 +980,7 @@ inp <- obs[c("obsC","timeC","obsI","timeI","obsE","timeE")]
         }else{
             sdi <- rep(c(NA,NA),nis)
         }
-        names(sdi) <- paste0(rep(c("sdi.est","sdi.sd"),nis),rep(1:nis,each=nis))
+        names(sdi) <- paste0(rep(c("sdi.est","sdi.sd"),nis),rep(1:nis,each=2))
         sdf <- try(get.par("logsdf",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
         if(all(is.numeric(sdf))){
             sdf <- round(sdf,2)
@@ -1533,5 +1533,382 @@ def.hcr.pseudo <- function(id = "pseudo-msy",
     assign(value=templati, x=id, envir=env)
 
     ## allow for assigning names
+    invisible(id)
+}
+
+
+#' Define an ICES-style SPiCT harvest control rule
+#'
+#' `def.hcr.spict.ices()` defines a harvest control rule that fits a SPiCT
+#' assessment to the observations of the current MSE year and derives the TAC
+#' with the ICES advice rule for category 1 stocks assessed with a stochastic
+#' surplus-production model, following the ICES technical guidelines
+#' (May 2025).
+#'
+#' Relative to [def.hcr.spict()], which calls `spict:::get.TAC()`, this rule
+#'
+#' * derives the advice with [spict::add.man.scenario()], so that the
+#'   intermediate year is handled explicitly through an assumed catch,
+#' * sets the advice to zero when the biomass at the **start** of the
+#'   management period is more likely than not to be below `blim * Bmsy`, and
+#' * splits a multi-annual management period into one TAC per year, rather
+#'   than issuing a single TAC for the whole period.
+#'
+#' The function is called for its side effects: it creates the HCR function in
+#' `env` under the name `id`. Register it for a run with
+#' `set$hcr <- c(set$hcr, def.hcr.spict.ices(...))`.
+#'
+#' @section Convergence:
+#' The SPiCT fit is rejected, and `nonconvHCR` used instead, when the optimiser
+#' does not converge, when any of the quantities needed for the advice is `NA`,
+#' when the standard deviations are not finite, or when the CV of `K` or `m`
+#' exceeds `maxCV`. The rejection is recorded in the `conv` column of the
+#' returned `tacs` data frame, so a run can be filtered afterwards with
+#' [get.converged()].
+#'
+#' @section Report mode:
+#' The rule needs the `logCpred` time series, the annual catch of the
+#' management scenario and `logBpBmsy`, none of which SPiCT reports when
+#' `inp$reportmode` is 1. The fit is therefore run with `reportmode = 0`. This
+#' is slower, but with `reportmode = 1` the advice silently falls back to
+#' `nonconvHCR` in every year.
+#'
+#' @param id Character string identifying the HCR. Used as the name of the
+#'   created function, in `set$hcr`, and in summaries and plots.
+#' @param fractiles Named list of fractiles applied to the predicted catch
+#'   (`catch`), to \eqn{F/F_{MSY}} (`ffmsy`) and to \eqn{B/B_{MSY}} (`bbmsy`)
+#'   when deriving the advice. Values below 0.5 make the advice more
+#'   precautionary. Default `list(catch = 0.35, ffmsy = 0.5, bbmsy = 0.5)`,
+#'   the ICES default catch fractile.
+#' @param breakpointB Numeric vector of length two, `c(lower, trigger)`, giving
+#'   the breakpoints of the hockey-stick in units of \eqn{B_{MSY}}: below
+#'   `lower` the advice is zero, between `lower` and `trigger` the target
+#'   fishing mortality is reduced linearly. Default `c(0, 0.5)`, i.e. the
+#'   `MSY B_trigger` rule at half of \eqn{B_{MSY}}. Use `c(0, 1)` to put the
+#'   trigger at \eqn{B_{MSY}}.
+#' @param blim Biomass limit in units of \eqn{B_{MSY}} used for the zero-catch
+#'   rule. Default `0.3`.
+#' @param evalBlim Logical; if `TRUE` (default), set the advice to zero when
+#'   \eqn{P(B > blim \cdot B_{MSY})} at the start of the management period is
+#'   `<= 0.5`. Set to `FALSE` to switch the rule off and isolate its effect.
+#' @param dteuler Euler time step of the SPiCT fit. Default `1/4`.
+#' @param priorlogn,priorlogr,priorlogbkfrac,priorlogsdc,priorlogsdb,priorlogsdf,priorlogalpha,priorlogbeta
+#'   Priors of the SPiCT assessment, each a numeric vector
+#'   `c(log mean, log sd, use)` where `use = 0` switches the prior off. The
+#'   defaults switch off `alpha` and `beta` (so that the observation error is
+#'   estimated), put a moderately informative prior on `n`, `sdc` and `sdb`,
+#'   and leave `r` and `bkfrac` unconstrained. A prior on `r` is usually
+#'   needed for short time series, e.g.
+#'   `priorlogr = c(log(0.2), 0.5, 1)`.
+#' @param assessmentInterval Positive integer giving the number of years
+#'   covered by one piece of advice. Values greater than one produce one TAC
+#'   per year of the management period. Defaults to `set.$assessmentInterval`.
+#' @param manstartdY Number of years between the last observation and the
+#'   start of the management period, i.e. the length of the intermediate
+#'   period. Default `0`.
+#' @param maxCV Reject the assessment when the CV of `K` or `m` exceeds this
+#'   value. Default `10`.
+#' @param nonconvHCR HCR used when the assessment is rejected, either the name
+#'   of an HCR or the function itself. Default `"conscat"`, the constant-catch
+#'   rule defined by [def.hcr.conscat()], which therefore has to exist when
+#'   this function is called.
+#' @param set. An `iamse` settings list as returned by [check.set()].
+#' @param env Environment the HCR function is created in. Defaults to
+#'   [globalenv()], where [run.mse()] looks for it.
+#' @param dbg Integer; `> 1` opens a browser after the fit and keeps the full
+#'   SPiCT report so that `plot(fit)` works. Default `0`.
+#'
+#' @return Invisibly the identifier `id`, so that HCRs can be registered with
+#'   `set$hcr <- c(def.hcr.spict.ices(...), def.hcr.spict.ices(...))`.
+#'
+#' @seealso [def.hcr.spict()], [def.hcr.conscat()], [run.mse()]
+#'
+#' @export
+def.hcr.spict.ices <- function(id = "spict-ICES",
+                               fractiles = list(catch = 0.35,
+                                                ffmsy = 0.5,
+                                                bbmsy = 0.5),
+                               breakpointB = c(0, 0.5),
+                               blim = 0.3,
+                               evalBlim = TRUE,
+                               dteuler = 1/4,
+                               priorlogn = c(log(2) - 0.5^2/2, 0.5, 1),
+                               priorlogr = c(0, 0, 0),
+                               priorlogbkfrac = c(0, 0, 0),
+                               priorlogsdc = c(log(0.2) - 0.5^2/2, 0.5, 1),
+                               priorlogsdb = c(log(0.1) - 0.5^2/2, 0.5, 1),
+                               priorlogsdf = c(0, 0, 0),
+                               priorlogalpha = c(0, 0, 0),
+                               priorlogbeta = c(0, 0, 0),
+                               assessmentInterval = set.$assessmentInterval,
+                               manstartdY = 0,
+                               maxCV = 10,
+                               nonconvHCR = "conscat",
+                               set. = check.set(),
+                               env = globalenv(),
+                               dbg = 0){
+
+    if(!requireNamespace("spict", quietly = TRUE))
+        stop("The 'spict' package is required for this function. ",
+             "Please install it from GitHub: DTUAqua/spict/spict.", call. = FALSE)
+
+    if(length(breakpointB) != 2)
+        stop("'breakpointB' has to be a numeric vector of length two: ",
+             "c(lower, trigger).")
+    if(is.null(assessmentInterval) || assessmentInterval < 1)
+        stop("'assessmentInterval' has to be a positive integer.")
+
+    ## resolve the fallback HCR now, so that the function object travels with
+    ## the closure and is available on parallel workers
+    if(is.character(nonconvHCR)){
+        if(!exists(nonconvHCR))
+            stop("The fallback HCR '", nonconvHCR, "' does not exist. ",
+                 "Define it first, e.g. with def.hcr.conscat(set. = set).")
+        nonconvHCR <- get(nonconvHCR)
+    }
+    if(!is.function(nonconvHCR))
+        stop("'nonconvHCR' has to be the name of an HCR or an HCR function.")
+
+    frc <- if(is.null(fractiles$catch)) 0.5 else fractiles$catch
+    frff <- if(is.null(fractiles$ffmsy)) 0.5 else fractiles$ffmsy
+    frbb <- if(is.null(fractiles$bbmsy)) 0.5 else fractiles$bbmsy
+
+    templati <- local({
+
+        id <- id
+        bblim <- breakpointB[1]
+        bbtrigger <- breakpointB[2]
+        blim <- blim
+        evalBlim <- evalBlim
+        frac.c <- frc
+        frac.ffmsy <- frff
+        frac.bbmsy <- frbb
+        nonconvHCR <- nonconvHCR
+        dteuler <- dteuler
+        priors <- list(logn = priorlogn, logr = priorlogr,
+                       logbkfrac = priorlogbkfrac, logsdc = priorlogsdc,
+                       logsdb = priorlogsdb, logsdf = priorlogsdf,
+                       logalpha = priorlogalpha, logbeta = priorlogbeta)
+        assessmentInterval <- assessmentInterval
+        manstartdY <- manstartdY
+        maxCV <- maxCV
+        dbg <- dbg
+
+        ## helper: one estimate + sd pair, NA if not available
+        getpar2 <- function(nm, fit, nms){
+            v <- try(spict::get.par(nm, fit, exp = TRUE)[, c(2,4)], silent = TRUE)
+            if(!inherits(v, "try-error") && all(is.numeric(v)) && length(v) == 2){
+                v <- round(as.numeric(v), 2)
+            }else v <- c(NA_real_, NA_real_)
+            names(v) <- nms
+            v
+        }
+
+        ## P(B > bmsyfrac * Bmsy).  Uses the scalar logBpBmsy (B/Bmsy at the
+        ## start of the management period) rather than the logBBmsy time
+        ## series, which is not reported for every report mode.
+        prob.above <- function(fit, bmsyfrac, par = "logBpBmsy"){
+            lBBmsy <- spict::get.par(par, fit, exp = FALSE)
+            1 - stats::pnorm(log(bmsyfrac), lBBmsy[2], sd = lBBmsy[4])
+        }
+
+        getAnnualCatch <- function(fit){
+            b <- spict::get.par("logB", fit, exp = TRUE)[, 2]
+            f <- spict::get.par("logF", fit, exp = TRUE)[, 2]
+            data.frame(spict::annual(fit$inp$time, b * f * fit$inp$dteuler, sum))
+        }
+
+        get.tac.multi.year <- function(fit, manintervals, tacs = NULL,
+                                       verbose = FALSE){
+
+            ## full management period
+            maninterval <- range(unlist(lapply(manintervals, range)))
+
+            tacs.out <- rep(NA_real_, length(manintervals))
+            names(tacs.out) <- lapply(manintervals, min)
+
+            ## ICES technical guidelines (May 2025): if the biomass at the
+            ## start of the management period is below Blim, the advice is zero
+            if(evalBlim){
+                probi <- tryCatch(prob.above(fit, bmsyfrac = blim),
+                                  error = function(e)
+                                      stop("prob.above() failed: ",
+                                           conditionMessage(e)))
+                if(probi <= 0.5){
+                    tacs.out[] <- 0
+                    return(tacs.out)
+                }
+            }
+
+            ## intermediate period: assume the last preceding TAC is taken
+            ## (in the first projection year that is last year's catch)
+            cpred <- try(spict::get.par("logCpred", fit, exp = TRUE),
+                         silent = TRUE)
+            if(inherits(cpred, "try-error"))
+                stop("Could not extract logCpred from the fit.")
+            if(length(fit$inp$timeCpred) != nrow(cpred))
+                stop("logCpred has ", nrow(cpred), " rows but the fit has ",
+                     length(fit$inp$timeCpred), " prediction times. ",
+                     "Was the assessment run with reportmode > 0?")
+            rownames(cpred) <- fit$inp$timeCpred
+
+            intTime <- fit$inp$timerangeObs[2]:(min(manintervals[[1]]) - 1)
+            if(is.null(tacs)){
+                intC <- as.numeric(cpred[which(fit$inp$timeCpred %in% (intTime - 1)), 1])
+            }else{
+                indi <- grep("TAC", colnames(tacs))
+                intC <- tacs[nrow(tacs), max(indi)]
+            }
+            intList <- list(timeC = intTime,
+                            ## a catch of 0 would be dropped and a catch < 1
+                            ## can make the retape fail
+                            obsC = intC + 1,
+                            dtc = rep(1, length(intTime)))
+
+            fit.tmp <- tryCatch({
+                spict::add.man.scenario(fit,
+                                        maninterval = maninterval,
+                                        fractiles = list(catch = frac.c,
+                                                         ffmsy = frac.ffmsy,
+                                                         bbmsy = frac.bbmsy),
+                                        breakpointB = c(bblim, bbtrigger),
+                                        intermediatePeriodCatchList = intList,
+                                        verbose = verbose)
+            }, error = function(e)
+                stop("add.man.scenario() failed: ", conditionMessage(e)))
+
+            ## one TAC per year of a multi-annual management period
+            cpred <- getAnnualCatch(fit.tmp$man[[1]])
+            indi <- which(cpred$anntime %in% sapply(manintervals, min))
+            if(length(indi) != length(manintervals))
+                stop("The management scenario returned ", length(indi),
+                     " annual catches for ", length(manintervals),
+                     " management years.")
+            tacs.out[] <- cpred$annvec[indi]
+            return(tacs.out)
+        }
+
+
+        function(obs, tacs = NULL, pars = NULL){
+
+            ny <- length(obs$obsC)
+            nyE <- length(obs$obsE)
+
+            ## SPiCT input: catch plus a CPUE index derived from catch/effort
+            inp <- list(obsC = obs$obsC,
+                        timeC = obs$timeC,
+                        obsI = obs$obsC[(ny - nyE + 1):ny] / obs$obsE,
+                        timeI = obs$timeE + 0.5)
+            inp$dteuler <- dteuler
+            inp <- spict::check.inp(inp)
+
+            ## intermediate year + management period (assumes annual catches)
+            assessInt <- assessmentInterval
+            manstart <- inp$timeC[length(inp$timeC)] + 1 + manstartdY
+            inp$maninterval <- c(manstart, manstart + assessInt)
+            inp$maneval <- max(inp$maninterval)
+            if(diff(inp$maninterval) > 1){
+                manintervals <- lapply(seq_len(diff(inp$maninterval)),
+                                       function(x) c(inp$maninterval[1] + x - 1,
+                                                     inp$maninterval[1] + x))
+            }else{
+                manintervals <- list(inp$maninterval)
+            }
+
+            for(nm in names(priors)) inp$priors[[nm]] <- priors[[nm]]
+
+            if(is.list(inp$obsI) && length(inp$obsI) != 0)
+                nis <- length(inp$obsI) else nis <- 1
+
+            ## reportmode 0 is required, see the Report mode section
+            inp$reportmode <- 0
+
+            fit <- tryCatch(spict::fit.spict(inp, verbose = FALSE),
+                            error = function(e){
+                                message("fit.spict() failed: ",
+                                        conditionMessage(e))
+                                NULL
+                            })
+
+            if(dbg > 1) browser()
+
+            ## ---- convergence ------------------------------------------
+            bad <- is.null(fit) || inherits(fit, "try-error") ||
+                is.null(fit$opt$convergence) || is.na(fit$opt$convergence) ||
+                fit$opt$convergence != 0 || any(is.infinite(fit$sd))
+            if(!bad){
+                need <- try(c(spict::get.par("logFm", fit, exp = TRUE)[2],
+                              spict::get.par("logFmsy", fit, exp = TRUE)[2],
+                              spict::get.par("logBmsy", fit, exp = TRUE)[2],
+                              spict::get.par("logFpFmsynotS", fit),
+                              spict::get.par("logBpBmsy", fit),
+                              spict::get.par("logFmFmsynotS", fit),
+                              spict::get.par("logBmBmsy", fit)), silent = TRUE)
+                bad <- inherits(need, "try-error") || anyNA(need)
+            }
+            if(!bad){
+                for(nm in c("logK", "logm")){
+                    cv <- try(spict::get.par(nm, fit, exp = TRUE), silent = TRUE)
+                    if(inherits(cv, "try-error")){ bad <- TRUE; break }
+                    cv <- as.numeric(cv)
+                    if(length(cv) < 5 || any(is.na(cv[5])) || any(cv[5] > maxCV)){
+                        bad <- TRUE; break
+                    }
+                }
+            }
+            if(bad) return(nonconvHCR(inp, tacs, pars))
+
+            ## ---- advice ------------------------------------------------
+            tac <- tryCatch({
+                get.tac.multi.year(fit, manintervals, tacs = tacs,
+                                   verbose = FALSE)
+            }, error = function(e){
+                message("get.tac.multi.year() failed: ", conditionMessage(e))
+                NULL
+            })
+            if(is.null(tac) || inherits(tac, "try-error") || anyNA(tac))
+                return(nonconvHCR(inp, tacs, pars))
+
+            ## ---- estimates recorded alongside the advice ---------------
+            sdi <- try(spict::get.par("logsdi", fit, exp = TRUE)[, c(2,4)],
+                       silent = TRUE)
+            if(!inherits(sdi, "try-error") && all(is.numeric(sdi))){
+                sdi <- as.numeric(t(round(sdi, 2)))
+            }else sdi <- rep(NA_real_, 2 * nis)
+            names(sdi) <- paste0(rep(c("sdi.est","sdi.sd"), nis),
+                                 rep(1:nis, each = 2))
+
+            quantstmp <- c(getpar2("logFmFmsynotS", fit, c("fmfmsy.est","fmfmsy.sd")),
+                           getpar2("logBpBmsy", fit, c("bpbmsy.est","bpbmsy.sd")),
+                           getpar2("logCp", fit, c("cp.est","cp.sd")),
+                           getpar2("logFmsy", fit, c("fmsy.est","fmsy.sd")),
+                           getpar2("logBmsy", fit, c("bmsy.est","bmsy.sd")),
+                           getpar2("logsdb", fit, c("sdb.est","sdb.sd")),
+                           sdi,
+                           getpar2("logsdf", fit, c("sdf.est","sdf.sd")),
+                           getpar2("logsdc", fit, c("sdc.est","sdc.sd")),
+                           getpar2("logBmBmsy", fit, c("bmbmsy.est","bmbmsy.sd")),
+                           getpar2("logn", fit, c("n.est","n.sd")),
+                           getpar2("logK", fit, c("K.est","K.sd")),
+                           getpar2("logm", fit, c("m.est","m.sd")))
+
+            names(tac) <- paste0("TAC", seq_along(tac))
+            tactmp <- data.frame(t(tac), id = id, hitSC = NA,
+                                 red = NA, barID = NA, sd = NA, conv = TRUE)
+            tactmp <- data.frame(c(tactmp, quantstmp,
+                                   indBref = NA, bmID = NA,
+                                   assessInt = assessInt,
+                                   medbpbref = NA, bpbref = NA,
+                                   rwF = NA))
+
+            if(is.null(tacs)) tacs <- tactmp else tacs <- rbind(tacs, tactmp)
+            return(tacs)
+        }
+    })
+
+    class(templati) <- c(class(templati), "hcr")
+    attributes(templati)$id <- id
+    assign(value = templati, x = id, envir = env)
+
     invisible(id)
 }

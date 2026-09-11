@@ -14,6 +14,15 @@ plotiamse.cw(
   hcrs = NA,
   ylim = NULL,
   plot.legend = TRUE,
+  labs = NULL,
+  cols = NULL,
+  yaxt = "s",
+  xaxt = "s",
+  lty.trend = 3,
+  leg.pos = "topright",
+  leg.ncol = 1,
+  leg.cex = 1,
+  leg.bg = NA,
   ylab = "Catch",
   xlab = ""
 )
@@ -50,6 +59,26 @@ plotted catch values.}
 
 \item{plot.legend}{Logical; if `TRUE` (default), add a legend identifying
 the plotted HCRs.}
+
+\item{labs}{Optional character vector (or list of expressions) of length
+`nms` giving the legend labels. If `NULL` (default), the HCR names in
+`set$hcr` are used.}
+
+\item{cols}{Optional vector of colours, one per plotted HCR, recycled if
+shorter. If `NULL` (default), [grDevices::rainbow()] is used.}
+
+\item{yaxt, xaxt}{Axis type passed to [graphics::plot()], e.g. `"n"` to
+suppress the axis when several panels share it. Default `"s"`.}
+
+\item{lty.trend}{Line type of the single-replicate trend line drawn when
+`trendline` is not `FALSE`. Default `3` (dotted), so that it is
+distinguishable from the median.}
+
+\item{leg.pos, leg.ncol, leg.cex}{Position, number of columns and character
+expansion of the legend.}
+
+\item{leg.bg}{Legend background colour. If `NA` (default) the legend is
+drawn without a box; give a colour (e.g. `"white"`) to draw a filled box.}
 
 \item{ylab}{Character string specifying the y-axis label. Default is
 `"Catch"`.}

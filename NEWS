@@ -1,3 +1,54 @@
+iamse v0.1.2 (unreleased)
+============
+
+Bug fixes:
+
+* run.mse(ncores > 1) failed with "object '<hcr>' not found". clusterExport()
+  populates a worker's global environment, but future resets it before every
+  future, so the HCRs never reached the workers. They now travel with the
+  future itself. Any parallel run was affected.
+
+* gettacs() and def.hcr.spict() mis-named the sdi columns when more than two
+  indices were used (rep(1:nis, each = nis) instead of each = 2).
+
+* print.iamse.cond() reported the fitted log rmse of ESB/ESBmsy without
+  removing the level offset when the object was conditioned with
+  target = "shape", which is exactly the offset that target ignores. The rmse
+  is now computed against the criterion that was fitted, and the level offset
+  is printed separately.
+
+New features:
+
+* def.hcr.spict.ices(): SPiCT harvest control rule following the ICES
+  technical guidelines (May 2025). Derives the advice with
+  spict::add.man.scenario(), sets it to zero when the biomass at the start of
+  the management period is more likely than not below blim * Bmsy, and splits
+  a multi-annual management period into one TAC per year.
+
+* combine.resMSE(): merges run.mse() results from several chunks (e.g. one
+  job per seed) into a single object.
+
+* plotiamse.cw(), plotiamse.b() and plotiamse.f() gained labs, cols, yaxt,
+  xaxt, lty.trend, leg.pos, leg.ncol, leg.cex and leg.bg.
+
+* plotiamse.tradeoff() gained labs, cols, pchs, alpha, uncert.type,
+  cross.hcrs, connect, cols.connect, shade, xlab, ylab, yaxt, xaxt, leg.pos,
+  leg.ncol and leg.cex. Uncertainty is now drawn as a filled box by default
+  (uncert.type = "cross" restores the previous crossing segments), a single
+  element of xlim/ylim may be NA to fix only one end of an axis, and
+  automatic limits ignore non-finite confidence intervals instead of failing.
+
+Other changes:
+
+* set$hcr is validated in run.mse(): duplicated or undefined HCR names now
+  raise a clear error, and a named list of HCR functions is accepted and
+  converted to names.
+
+* The single-replicate trend line of plotiamse.cw/b/f is dotted by default
+  (lty.trend = 3) so that it is distinguishable from the median. Pass
+  lty.trend = 1 for the previous appearance.
+
+
 iamse v0.1.1 (Release date: 2020-10-30)
 ============
 

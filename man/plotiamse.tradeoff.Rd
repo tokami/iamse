@@ -10,7 +10,23 @@ plotiamse.tradeoff(
   hcrs = NA,
   plot.legend = TRUE,
   xlim = NULL,
-  ylim = NULL
+  ylim = NULL,
+  labs = NULL,
+  cols = NULL,
+  pchs = NULL,
+  alpha = 0.2,
+  uncert.type = c("box", "cross"),
+  cross.hcrs = NULL,
+  connect = NULL,
+  cols.connect = "grey80",
+  shade = NULL,
+  xlab = NULL,
+  ylab = NULL,
+  yaxt = "s",
+  xaxt = "s",
+  leg.pos = "topright",
+  leg.ncol = 1,
+  leg.cex = 1
 )
 }
 \arguments{
@@ -32,11 +48,50 @@ the plotted HCRs.}
 
 \item{xlim}{Optional numeric vector of length two giving the x-axis limits.
 If `NULL` (default), limits are chosen automatically based on the selected
-metric.}
+metric. A single element may be `NA` to keep the automatic limit on that
+side only.}
 
-\item{ylim}{Optional numeric vector of length two giving the y-axis limits.
-If `NULL` (default), limits are chosen automatically based on the selected
-metric.}
+\item{ylim}{As `xlim`, for the y axis.}
+
+\item{labs}{Optional character vector (or list of expressions) giving the
+legend labels. If `NULL` (default), `names(mets)` are used.}
+
+\item{cols}{Optional vector of colours, one per HCR, recycled if shorter.
+If `NULL` (default), [grDevices::rainbow()] is used.}
+
+\item{pchs}{Optional vector of plotting symbols, one per HCR, recycled if
+shorter. Default `16` for all.}
+
+\item{alpha}{Opacity of the uncertainty boxes. Default `0.2`.}
+
+\item{uncert.type}{How the uncertainty around each point is drawn:
+`"box"` (default) fills the rectangle spanned by the two metrics'
+intervals, `"cross"` draws the two intervals as crossing segments. May be
+a vector of length `nms` to mix the two, which is useful when one rule
+has a much wider interval than the rest.}
+
+\item{cross.hcrs}{Optional character vector of HCR names to draw as crosses
+regardless of `uncert.type`.}
+
+\item{connect}{Optional character vector, or list of such vectors, naming
+HCRs to be joined by a line in the order given. Use it to show how a
+trade-off moves along a series of rules, e.g. decreasing catch fractiles.}
+
+\item{cols.connect}{Colour(s) of the connecting lines, recycled over
+`connect`. Default `"grey80"`.}
+
+\item{shade}{Optional numeric vector of length two or three. The first two
+elements shade a range on the x axis (e.g. a rebuilding-time window);
+a third element adds a vertical reference line.}
+
+\item{xlab, ylab}{Axis labels. If `NULL` (default), the metric names are
+used.}
+
+\item{yaxt, xaxt}{Axis type passed to [graphics::plot()], e.g. `"n"` to
+suppress the axis when several panels share it. Default `"s"`.}
+
+\item{leg.pos, leg.ncol, leg.cex}{Position, number of columns and character
+expansion of the legend.}
 }
 \value{
 This function is called for its side effect of producing a plot.

@@ -357,7 +357,8 @@ age.naas <- function(NAAS, asmax, indage0){
 #'
 #' @title Aggregate a sub-annual time series to annual values
 #'
-#' @description Local replacement for the unexported `spict:::annual()`. For
+#' @description Local replacement for `spict::annual()`, without the
+#'   dependency on spict. For
 #'   every calendar year covered by `time`, returns the mean (or another
 #'   summary) of the values falling within that year.
 #'
@@ -903,12 +904,29 @@ print.iamse.cond <- function(x, ...){
         x$obs$years[ny], " of ", x$obs$nya, " assessment years)\n", sep = "")
     cat("  method / target : ", x$method, " / ", x$target, "\n", sep = "")
     cat("  F random walk sd: ", signif(x$sdF, 3), "\n", sep = "")
-    fit.rmse <- sqrt(mean((log(x$obs$bbmsy) -
-                           log(apply(x$esb, 2, stats::median) / x$esbmsy))^2))
-    cat("  fitted   log rmse ESB/ESBmsy : ", signif(fit.rmse, 3), "\n", sep = "")
+    ## Residuals of the quantity that was actually fitted.  With
+    ## target = "shape" the objective compares the two series after removing
+    ## their geometric means, so the level offset it deliberately ignores must
+    ## be removed here too - otherwise the number looks far worse than the fit.
+    logObs <- log(x$obs$bbmsy)
+    logPred <- log(apply(x$esb, 2, stats::median) / x$esbmsy)
+    if(identical(x$target, "shape")){
+        logObs <- logObs - mean(logObs)
+        logPred <- logPred - mean(logPred)
+    }
+    fit.rmse <- sqrt(mean((logObs - logPred)^2))
+    cat("  fitted   log rmse : ",
+        if(identical(x$target, "shape")) "ESB/ESBmsy, shape only " else "ESB/ESBmsy             ",
+        signif(fit.rmse, 3), "\n", sep = "")
+    if(identical(x$target, "shape"))
+        cat("  level offset      : ",
+            signif(exp(mean(log(apply(x$esb, 2, stats::median) / x$esbmsy)) -
+                       mean(log(x$obs$bbmsy))), 3),
+            " (operating model / assessment, not fitted)\n", sep = "")
     cw.rmse <- sqrt(mean((log(x$obs$cmsy) -
                           log(apply(x$cw, 2, stats::median) / x$msy))^2))
-    cat("  unfitted log rmse C/MSY      : ", signif(cw.rmse, 3), "\n", sep = "")
+    cat("  unfitted log rmse : C/MSY                  ",
+        signif(cw.rmse, 3), "\n", sep = "")
     cat("  Bmsy / unfished : ", signif(x$bmsy.frac[["om"]], 3),
         " (operating model) vs ", signif(x$bmsy.frac[["spict"]], 3),
         " (assessment)\n", sep = "")

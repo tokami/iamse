@@ -1,3 +1,60 @@
+#' Combine MSE results run in separate chunks
+#'
+#' @description Merges several [run.mse()] result objects that hold different
+#'   replicates of the same set of harvest control rules into one object, by
+#'   concatenating the replicates of each HCR. Use it when a run is split over
+#'   several jobs (e.g. one job per seed on a cluster) and the chunks have to
+#'   be analysed together.
+#'
+#' @details All elements of `x` must contain the same harvest control rules,
+#'   in the same order. Replicates are renumbered consecutively, so that the
+#'   result looks like a single run with `sum(sapply(x, function(y)
+#'   length(y[[1]])))` replicates. Remember to set `set$nrep` to that total
+#'   before passing `set` on to [est.metrics()] or the plotting functions.
+#'
+#' @param x A list of objects returned by [run.mse()].
+#'
+#' @return A single object of class `"iamse"`, with the replicates of all
+#'   chunks pooled per HCR.
+#'
+#' @seealso [run.mse()], [get.converged()]
+#'
+#' @export
+combine.resMSE <- function(x){
+
+    if(!inherits(x, "list") || length(x) == 0)
+        stop("'x' has to be a non-empty list of run.mse() results.")
+    x <- x[!vapply(x, is.null, logical(1))]
+    if(length(x) == 0) stop("'x' contains no results.")
+
+    nhcr <- length(x[[1]])
+    hcrs <- names(x[[1]])
+    for(i in seq_along(x)){
+        if(length(x[[i]]) != nhcr)
+            stop("Chunk ", i, " has ", length(x[[i]]), " HCRs, but the first ",
+                 "chunk has ", nhcr, ". All chunks have to hold the same HCRs.")
+        if(!is.null(hcrs) && !identical(names(x[[i]]), hcrs))
+            stop("The HCRs of chunk ", i, " do not match those of the first ",
+                 "chunk (", paste(hcrs, collapse = ", "), ").")
+    }
+
+    res <- x[[1]]
+    if(length(x) > 1){
+        for(i in 2:length(x)){
+            for(j in 1:nhcr){
+                res[[j]] <- c(res[[j]], x[[i]][[j]])
+            }
+        }
+    }
+    for(j in 1:nhcr) names(res[[j]]) <- seq_along(res[[j]])
+
+    names(res) <- hcrs
+    class(res) <- c("list", "iamse")
+
+    return(res)
+}
+
+
 
 
 #' genConvs

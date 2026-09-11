@@ -17,7 +17,8 @@ annual.mean(time, value, fun = mean)
 A list with `time` (integer years) and `value`.
 }
 \description{
-Local replacement for the unexported `spict:::annual()`. For
+Local replacement for `spict::annual()`, without the
+  dependency on spict. For
   every calendar year covered by `time`, returns the mean (or another
   summary) of the values falling within that year.
 }

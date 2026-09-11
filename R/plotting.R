@@ -34,6 +34,20 @@
 #'   plotted catch values.
 #' @param plot.legend Logical; if `TRUE` (default), add a legend identifying
 #'   the plotted HCRs.
+#' @param labs Optional character vector (or list of expressions) of length
+#'   `nms` giving the legend labels. If `NULL` (default), the HCR names in
+#'   `set$hcr` are used.
+#' @param cols Optional vector of colours, one per plotted HCR, recycled if
+#'   shorter. If `NULL` (default), [grDevices::rainbow()] is used.
+#' @param yaxt,xaxt Axis type passed to [graphics::plot()], e.g. `"n"` to
+#'   suppress the axis when several panels share it. Default `"s"`.
+#' @param lty.trend Line type of the single-replicate trend line drawn when
+#'   `trendline` is not `FALSE`. Default `3` (dotted), so that it is
+#'   distinguishable from the median.
+#' @param leg.pos,leg.ncol,leg.cex Position, number of columns and character
+#'   expansion of the legend.
+#' @param leg.bg Legend background colour. If `NA` (default) the legend is
+#'   drawn without a box; give a colour (e.g. `"white"`) to draw a filled box.
 #' @param ylab Character string specifying the y-axis label. Default is
 #'   `"Catch"`.
 #' @param xlab Character string specifying the x-axis label. Default is an
@@ -46,6 +60,10 @@
 plotiamse.cw <- function(dat, set, resMSE,
                          trendline=TRUE, uncert = TRUE, med = TRUE,
                          hcrs=NA, ylim = NULL, plot.legend = TRUE,
+                         labs = NULL, cols = NULL,
+                         yaxt = "s", xaxt = "s", lty.trend = 3,
+                         leg.pos = "topright", leg.ncol = 1,
+                         leg.cex = 1, leg.bg = NA,
                          ylab="Catch", xlab = "") {
     if(any(!is.na(hcrs))){
         resMSEnew <- vector("list",length(hcrs))
@@ -66,7 +84,7 @@ plotiamse.cw <- function(dat, set, resMSE,
     idxhist <- 1:dat$ny
     xall <- 1:(dat$ny+set$nysim)
     if(is.null(ylim)) ylim <- c(0.8,1.2) * range(lapply(res,function(x) x$CW))
-    cols <- rainbow(nms)
+    if(is.null(cols)) cols <- grDevices::rainbow(nms) else cols <- rep_len(cols, nms)
     ## historic
     i <- 1 ## historic pattern the same between mss
     llhist <- res[[i]]$CW[1,idxhist]
@@ -80,6 +98,7 @@ plotiamse.cw <- function(dat, set, resMSE,
          xlim = c(0, dat$ny+set$nysim),
          ylim = ylim,
          ty='n', lwd=2,
+         yaxt = yaxt, xaxt = xaxt,
          ylab=ylab, xlab = xlab)
     polygon(x = c((dat$ny-(dat$nyC-1)):dat$ny,rev((dat$ny-(dat$nyC-1)):dat$ny)),
             y = c(rep(ylim[1]-1e4,dat$nyC),rep(1.5*ylim[2],dat$nyC)),
@@ -105,16 +124,20 @@ plotiamse.cw <- function(dat, set, resMSE,
         if(med) lines(xsim, medsim, lwd=2, col=cols[i])
         if(is.numeric(trendline)){
             for(j in 1:length(trendline))
-                lines(xsim, apply(resMSE[[i]][[trendline[j]]]$CW,1,sum)[idxsim], col=cols[i])
+                lines(xsim, apply(resMSE[[i]][[trendline[j]]]$CW,1,sum)[idxsim],
+                      col=cols[i], lty = lty.trend)
         }else if(trendline)
-            lines(xsim, apply(resMSE[[i]][[1]]$CW,1,sum)[idxsim], col=cols[i])
+            lines(xsim, apply(resMSE[[i]][[1]]$CW,1,sum)[idxsim],
+                  col=cols[i], lty = lty.trend)
     }
     abline(v=dat$ny, col="grey60",lwd=2)
     abline(v=max(which(dat$FM==0)), col="grey60",lwd=2,lty=2)
-    if(plot.legend) legend("topright", legend=set$hcr,
-                           col=cols, bty="n", lwd=2,lty=1)
+    if(plot.legend)
+        legend(leg.pos, legend = if(is.null(labs)) set$hcr else labs,
+               col=cols, lwd=2, lty=1, ncol = leg.ncol, cex = leg.cex,
+               bty = if(is.na(leg.bg)) "n" else "o", bg = leg.bg)
     ## title("Catch")
-    box()
+    box(lwd = 1.5)
 }
 
 
@@ -154,6 +177,20 @@ plotiamse.cw <- function(dat, set, resMSE,
 #'   plotted biomass values.
 #' @param plot.legend Logical; if `TRUE` (default), add a legend identifying
 #'   the plotted HCRs.
+#' @param labs Optional character vector (or list of expressions) of length
+#'   `nms` giving the legend labels. If `NULL` (default), the HCR names in
+#'   `set$hcr` are used.
+#' @param cols Optional vector of colours, one per plotted HCR, recycled if
+#'   shorter. If `NULL` (default), [grDevices::rainbow()] is used.
+#' @param yaxt,xaxt Axis type passed to [graphics::plot()], e.g. `"n"` to
+#'   suppress the axis when several panels share it. Default `"s"`.
+#' @param lty.trend Line type of the single-replicate trend line drawn when
+#'   `trendline` is not `FALSE`. Default `3` (dotted), so that it is
+#'   distinguishable from the median.
+#' @param leg.pos,leg.ncol,leg.cex Position, number of columns and character
+#'   expansion of the legend.
+#' @param leg.bg Legend background colour. If `NA` (default) the legend is
+#'   drawn without a box; give a colour (e.g. `"white"`) to draw a filled box.
 #' @param ylab Character string specifying the y-axis label. Default is
 #'   `"Total biomass"`.
 #' @param xlab Character string specifying the x-axis label. Default is an
@@ -165,8 +202,12 @@ plotiamse.cw <- function(dat, set, resMSE,
 #' @export
 plotiamse.b <- function(dat, set, resMSE,
                         trendline=TRUE, uncert = TRUE, med = TRUE,
-                      hcrs=NA, ylim = NULL, plot.legend = TRUE,
-                      ylab="Total biomass", xlab = "") {
+                        hcrs=NA, ylim = NULL, plot.legend = TRUE,
+                        labs = NULL, cols = NULL,
+                        yaxt = "s", xaxt = "s", lty.trend = 3,
+                        leg.pos = "topright", leg.ncol = 1,
+                        leg.cex = 1, leg.bg = NA,
+                        ylab="Total biomass", xlab = "") {
     if(any(!is.na(hcrs))){
         resMSEnew <- vector("list",length(hcrs))
         for(i in 1:length(hcrs)){
@@ -186,7 +227,7 @@ plotiamse.b <- function(dat, set, resMSE,
     idxhist <- 1:dat$ny
     xall <- 1:(dat$ny+set$nysim)
     if(is.null(ylim)) ylim <- c(0,1.2) * range(lapply(res,function(x) x$TSBfinal))
-    cols <- rainbow(nms)
+    if(is.null(cols)) cols <- grDevices::rainbow(nms) else cols <- rep_len(cols, nms)
     ## historic
     i <- 1 ## historic pattern the same between mss
     llhist <- res[[i]]$TSBfinal[1,idxhist]
@@ -200,6 +241,7 @@ plotiamse.b <- function(dat, set, resMSE,
          xlim = c(0, dat$ny+set$nysim),
          ylim = ylim,
          ty='n', lwd=2,
+         yaxt = yaxt, xaxt = xaxt,
          ylab=ylab, xlab = xlab)
     polygon(x = c((dat$ny-(dat$nyC-1)):dat$ny,rev((dat$ny-(dat$nyC-1)):dat$ny)),
             y = c(rep(-1e8,dat$nyC),rep(1.5*ylim[2],dat$nyC)),
@@ -226,16 +268,20 @@ plotiamse.b <- function(dat, set, resMSE,
         if(med) lines(xsim, medsim, lwd=2, col=cols[i])
         if(is.numeric(trendline)){
             for(j in 1:length(trendline))
-                lines(xsim, resMSE[[i]][[trendline[j]]]$TSBfinal[idxsim], col=cols[i])
+                lines(xsim, resMSE[[i]][[trendline[j]]]$TSBfinal[idxsim],
+                      col=cols[i], lty = lty.trend)
         }else if(trendline)
-            lines(xsim, resMSE[[i]][[1]]$TSBfinal[idxsim], col=cols[i])
+            lines(xsim, resMSE[[i]][[1]]$TSBfinal[idxsim],
+                  col=cols[i], lty = lty.trend)
     }
     abline(v=dat$ny, col="grey60",lwd=2)
     abline(v=max(which(dat$FM==0)), col="grey60",lwd=2,lty=2)
-    if(plot.legend) legend("topright", legend=set$hcr,
-                           col=cols, bty="n", lwd=2,lty=1)
+    if(plot.legend)
+        legend(leg.pos, legend = if(is.null(labs)) set$hcr else labs,
+               col=cols, lwd=2, lty=1, ncol = leg.ncol, cex = leg.cex,
+               bty = if(is.na(leg.bg)) "n" else "o", bg = leg.bg)
     ## title("Biomass")
-    box()
+    box(lwd = 1.5)
 }
 
 
@@ -276,6 +322,20 @@ plotiamse.b <- function(dat, set, resMSE,
 #'   plotted fishing mortality values.
 #' @param plot.legend Logical; if `TRUE` (default), add a legend identifying
 #'   the plotted HCRs.
+#' @param labs Optional character vector (or list of expressions) of length
+#'   `nms` giving the legend labels. If `NULL` (default), the HCR names in
+#'   `set$hcr` are used.
+#' @param cols Optional vector of colours, one per plotted HCR, recycled if
+#'   shorter. If `NULL` (default), [grDevices::rainbow()] is used.
+#' @param yaxt,xaxt Axis type passed to [graphics::plot()], e.g. `"n"` to
+#'   suppress the axis when several panels share it. Default `"s"`.
+#' @param lty.trend Line type of the single-replicate trend line drawn when
+#'   `trendline` is not `FALSE`. Default `3` (dotted), so that it is
+#'   distinguishable from the median.
+#' @param leg.pos,leg.ncol,leg.cex Position, number of columns and character
+#'   expansion of the legend.
+#' @param leg.bg Legend background colour. If `NA` (default) the legend is
+#'   drawn without a box; give a colour (e.g. `"white"`) to draw a filled box.
 #' @param ylab Character string specifying the y-axis label. Default is
 #'   `"Fishing mortality"`.
 #' @param xlab Character string specifying the x-axis label. Default is an
@@ -287,8 +347,12 @@ plotiamse.b <- function(dat, set, resMSE,
 #' @export
 plotiamse.f <- function(dat, set, resMSE,
                         trendline=TRUE, uncert = TRUE, med = TRUE,
-                      hcrs=NA, ylim=NULL, plot.legend = TRUE,
-                      ylab="Fishing mortality", xlab = "") {
+                        hcrs=NA, ylim=NULL, plot.legend = TRUE,
+                        labs = NULL, cols = NULL,
+                        yaxt = "s", xaxt = "s", lty.trend = 3,
+                        leg.pos = "topright", leg.ncol = 1,
+                        leg.cex = 1, leg.bg = NA,
+                        ylab="Fishing mortality", xlab = "") {
     if(any(!is.na(hcrs))){
         resMSEnew <- vector("list",length(hcrs))
         for(i in 1:length(hcrs)){
@@ -309,7 +373,7 @@ plotiamse.f <- function(dat, set, resMSE,
     idxhist <- 1:dat$ny
     xall <- 1:(dat$ny+set$nysim)
     if(is.null(ylim)) ylim <- c(0.8,1.2) * range(lapply(res,function(x) x$FM))
-    cols <- rainbow(nms)
+    if(is.null(cols)) cols <- grDevices::rainbow(nms) else cols <- rep_len(cols, nms)
     ## historic
     i <- 1 ## historic pattern the same between mss
     llhist <- res[[i]]$FM[1,idxhist]
@@ -323,6 +387,7 @@ plotiamse.f <- function(dat, set, resMSE,
          xlim = c(0, dat$ny+set$nysim),
          ylim = ylim,
          ty='n', lwd=2,
+         yaxt = yaxt, xaxt = xaxt,
          ylab=ylab, xlab = xlab)
     polygon(x = c((dat$ny-(dat$nyC-1)):dat$ny,rev((dat$ny-(dat$nyC-1)):dat$ny)),
             y = c(rep(ylim[1]-10,dat$nyC),rep(1.5*ylim[2],dat$nyC)),
@@ -348,16 +413,20 @@ plotiamse.f <- function(dat, set, resMSE,
         if(med) lines(xsim, medsim, lwd=2, col=cols[i])
         if(is.numeric(trendline)){
             for(j in 1:length(trendline))
-                lines(xsim, apply(resMSE[[i]][[trendline[j]]]$FM,1,sum)[idxsim], col=cols[i])
+                lines(xsim, apply(resMSE[[i]][[trendline[j]]]$FM,1,sum)[idxsim],
+                      col=cols[i], lty = lty.trend)
         }else if(trendline)
-            lines(xsim, apply(resMSE[[i]][[1]]$FM,1,sum)[idxsim], col=cols[i])
+            lines(xsim, apply(resMSE[[i]][[1]]$FM,1,sum)[idxsim],
+                  col=cols[i], lty = lty.trend)
     }
     abline(v=dat$ny, col="grey60",lwd=2)
     abline(v=max(which(dat$FM==0)), col="grey60",lwd=2,lty=2)
-    if(plot.legend) legend("topright", legend=set$hcr,
-                           col=cols, bty="n", lwd=2,lty=1)
+    if(plot.legend)
+        legend(leg.pos, legend = if(is.null(labs)) set$hcr else labs,
+               col=cols, lwd=2, lty=1, ncol = leg.ncol, cex = leg.cex,
+               bty = if(is.na(leg.bg)) "n" else "o", bg = leg.bg)
     ## title("Fishing mortality")
-    box()
+    box(lwd = 1.5)
 }
 
 
@@ -388,10 +457,37 @@ plotiamse.f <- function(dat, set, resMSE,
 #'   the plotted HCRs.
 #' @param xlim Optional numeric vector of length two giving the x-axis limits.
 #'   If `NULL` (default), limits are chosen automatically based on the selected
-#'   metric.
-#' @param ylim Optional numeric vector of length two giving the y-axis limits.
-#'   If `NULL` (default), limits are chosen automatically based on the selected
-#'   metric.
+#'   metric. A single element may be `NA` to keep the automatic limit on that
+#'   side only.
+#' @param ylim As `xlim`, for the y axis.
+#' @param labs Optional character vector (or list of expressions) giving the
+#'   legend labels. If `NULL` (default), `names(mets)` are used.
+#' @param cols Optional vector of colours, one per HCR, recycled if shorter.
+#'   If `NULL` (default), [grDevices::rainbow()] is used.
+#' @param pchs Optional vector of plotting symbols, one per HCR, recycled if
+#'   shorter. Default `16` for all.
+#' @param alpha Opacity of the uncertainty boxes. Default `0.2`.
+#' @param uncert.type How the uncertainty around each point is drawn:
+#'   `"box"` (default) fills the rectangle spanned by the two metrics'
+#'   intervals, `"cross"` draws the two intervals as crossing segments. May be
+#'   a vector of length `nms` to mix the two, which is useful when one rule
+#'   has a much wider interval than the rest.
+#' @param cross.hcrs Optional character vector of HCR names to draw as crosses
+#'   regardless of `uncert.type`.
+#' @param connect Optional character vector, or list of such vectors, naming
+#'   HCRs to be joined by a line in the order given. Use it to show how a
+#'   trade-off moves along a series of rules, e.g. decreasing catch fractiles.
+#' @param cols.connect Colour(s) of the connecting lines, recycled over
+#'   `connect`. Default `"grey80"`.
+#' @param shade Optional numeric vector of length two or three. The first two
+#'   elements shade a range on the x axis (e.g. a rebuilding-time window);
+#'   a third element adds a vertical reference line.
+#' @param xlab,ylab Axis labels. If `NULL` (default), the metric names are
+#'   used.
+#' @param yaxt,xaxt Axis type passed to [graphics::plot()], e.g. `"n"` to
+#'   suppress the axis when several panels share it. Default `"s"`.
+#' @param leg.pos,leg.ncol,leg.cex Position, number of columns and character
+#'   expansion of the legend.
 #'
 #' @return This function is called for its side effect of producing a plot.
 #'   Invisibly returns `NULL`.
@@ -399,7 +495,17 @@ plotiamse.f <- function(dat, set, resMSE,
 #' @export
 plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
                                hcrs=NA, plot.legend = TRUE,
-                               xlim = NULL, ylim = NULL){
+                               xlim = NULL, ylim = NULL,
+                               labs = NULL, cols = NULL, pchs = NULL,
+                               alpha = 0.2,
+                               uncert.type = c("box", "cross"),
+                               cross.hcrs = NULL,
+                               connect = NULL, cols.connect = "grey80",
+                               shade = NULL,
+                               xlab = NULL, ylab = NULL,
+                               yaxt = "s", xaxt = "s",
+                               leg.pos = "topright", leg.ncol = 1,
+                               leg.cex = 1){
     if(any(!is.na(hcrs))){
         metsnew <- vector("list",length(hcrs))
         for(i in 1:length(hcrs)){
@@ -416,41 +522,105 @@ plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
     yvar <- metrics[1]
     idx <- which(xvar == allmets)
     idy <- which(yvar == allmets)
-    if(is.null(xlim))
-    xlim <- c(0.9,1.1) * range(lapply(mets, function(x) x[allmets == xvar,1:3]),
-                               na.rm=TRUE)
-    if(is.null(ylim))
-    ylim <- c(0.9,1.1) * range(lapply(mets, function(x) x[allmets == yvar,1:3]),
-                               na.rm=TRUE)
-    cols <- rainbow(nms)
+
+    if(is.null(cols)) cols <- grDevices::rainbow(nms) else cols <- rep_len(cols, nms)
+    colsL <- sapply(cols, function(x) grDevices::adjustcolor(x, alpha))
+    if(is.null(pchs)) pchs <- rep(16, nms) else pchs <- rep_len(pchs, nms)
+
+    ## how to draw the uncertainty of each HCR
+    utype <- rep_len(match.arg(uncert.type, several.ok = TRUE), nms)
+    if(!is.null(cross.hcrs)) utype[names(mets) %in% cross.hcrs] <- "cross"
+
+    ## axis limits: automatic, with either end optionally fixed by the user.
+    ## Confidence intervals of some metrics are infinite when there are few
+    ## replicates, so only finite values are used to set the range.
+    autolim <- function(var){
+        v <- unlist(lapply(mets, function(x) x[allmets == var, 1:3]))
+        v <- v[is.finite(v)]
+        if(length(v) == 0)
+            stop("None of the values of '", var, "' are finite, ",
+                 "cannot set the axis limits. Give 'xlim'/'ylim' explicitly.")
+        c(0.9, 1.1) * range(v)
+    }
+    fixlim <- function(auto, user){
+        if(is.null(user)) return(auto)
+        user <- rep_len(user, 2)
+        c(if(is.na(user[1])) auto[1] else user[1],
+          if(is.na(user[2])) auto[2] else user[2])
+    }
+    xlim <- fixlim(autolim(xvar), xlim)
+    ylim <- fixlim(autolim(yvar), ylim)
+    if(!is.null(shade)) xlim <- range(c(xlim, shade))
+
     ## metric specific settings
     if(length(c(grep("converged",xvar))>1)) xlim <- c(0,100)
     if(length(c(grep("converged",yvar))>1)) ylim <- c(0,100)
+    if(is.null(xlab)) xlab <- xvar
+    if(is.null(ylab)) ylab <- yvar
+
     ## plot
     plot(xlim, ylim,
          xlim = xlim,
          ylim = ylim,
          ty='n', lwd=2,
-         xlab=xvar,
-         ylab=yvar)
+         yaxt = yaxt, xaxt = xaxt,
+         xlab=xlab,
+         ylab=ylab)
+
+    ## shaded range on the x axis (e.g. a rebuilding-time window)
+    if(!is.null(shade)){
+        polygon(c(shade[1], shade[2], shade[2], shade[1]),
+                c(rep(ylim[1] - abs(ylim[1]) - 1e6, 2),
+                  rep(ylim[2] + abs(ylim[2]) + 1e6, 2)),
+                col = grDevices::adjustcolor("gray70", 0.4), border = NA)
+        if(length(shade) >= 3) abline(v = shade[3], lty = 2, col = "gray60")
+    }
+
     ## metric specific lines
     if(length(c(grep("RelCatch",xvar),grep("BBmsy",xvar))>1)) abline(v=1,lty=2)
     if(length(c(grep("RelCatch",yvar),grep("BBmsy",xvar))>1)) abline(h=1,lty=2)
     if(length(grep("PBBlim",xvar)==1)) abline(v=0.05,lty=2)
     if(length(grep("PBBlim",yvar)==1)) abline(h=0.05,lty=2)
-    ## MS
+
+    ## uncertainty
     for(i in 1:nms){
         xs <- mets[[i]][idx,1:3]
         ys <- mets[[i]][idy,1:3]
-        segments(x0 = xs[1], y0 = ys[2], x1 = xs[3], y1 = ys[2], col=cols[i], lwd=1.5)
-        segments(x0 = xs[2], y0 = ys[1], x1 = xs[2], y1 = ys[3], col=cols[i], lwd=1.5)
-        points(xs[2],ys[2], col=cols[i], pch=16, cex=1.5)
+        if(utype[i] == "cross"){
+            segments(x0 = xs[1], y0 = ys[2], x1 = xs[3], y1 = ys[2], col=cols[i], lwd=1.5)
+            segments(x0 = xs[2], y0 = ys[1], x1 = xs[2], y1 = ys[3], col=cols[i], lwd=1.5)
+        }else{
+            polygon(c(xs[1],xs[3],xs[3],xs[1]),
+                    c(ys[1],ys[1],ys[3],ys[3]),
+                    col = colsL[i], border = NA)
+        }
     }
+
+    ## lines joining related HCRs
+    if(length(connect) > 0){
+        if(!inherits(connect,"list")) connect <- list(connect)
+        cols.connect <- rep_len(cols.connect, length(connect))
+        for(i in 1:length(connect)){
+            sel <- mets[match(connect[[i]], names(mets), nomatch = 0)]
+            if(length(sel) < 2) next
+            lines(sapply(sel, function(x) x[idx,2]),
+                  sapply(sel, function(x) x[idy,2]),
+                  ty = "b", pch = NA, col = cols.connect[i])
+        }
+    }
+
+    ## point estimates on top
+    for(i in 1:nms){
+        points(mets[[i]][idx,2], mets[[i]][idy,2],
+               col=cols[i], pch=pchs[i], cex=1.5)
+    }
+
     if(plot.legend)
-        legend("topright", legend=names(mets),
-               col=cols, lwd=2, lty=1,
+        legend(leg.pos, legend = if(is.null(labs)) names(mets) else labs,
+               col=cols, lwd=2, lty=1, pch = pchs, pt.cex = 1.4,
+               x.intersp = 1, ncol = leg.ncol, cex = leg.cex,
                bg = "white")
-    box()
+    box(lwd = 1.5)
 }
 
 
