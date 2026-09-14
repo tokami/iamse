@@ -71,6 +71,10 @@ plotiamse.cw <- function(dat, set, resMSE,
             hcri <- hcrs[i]
             resMSEnew[[i]] <- resMSE[[hcri]]
         }
+        ## keep the names and the class: summary() below is the S3 generic and
+        ## only dispatches to summary.iamse() for an object of class "iamse"
+        names(resMSEnew) <- hcrs
+        class(resMSEnew) <- c("list", "iamse")
         resMSE <- resMSEnew
         set$hcr <- hcrs
     }
@@ -214,6 +218,10 @@ plotiamse.b <- function(dat, set, resMSE,
             hcri <- hcrs[i]
             resMSEnew[[i]] <- resMSE[[hcri]]
         }
+        ## keep the names and the class: summary() below is the S3 generic and
+        ## only dispatches to summary.iamse() for an object of class "iamse"
+        names(resMSEnew) <- hcrs
+        class(resMSEnew) <- c("list", "iamse")
         resMSE <- resMSEnew
         set$hcr <- hcrs
     }
@@ -359,6 +367,10 @@ plotiamse.f <- function(dat, set, resMSE,
             hcri <- hcrs[i]
             resMSEnew[[i]] <- resMSE[[hcri]]
         }
+        ## keep the names and the class: summary() below is the S3 generic and
+        ## only dispatches to summary.iamse() for an object of class "iamse"
+        names(resMSEnew) <- hcrs
+        class(resMSEnew) <- c("list", "iamse")
         resMSE <- resMSEnew
         set$hcr <- hcrs
     }
@@ -481,7 +493,8 @@ plotiamse.f <- function(dat, set, resMSE,
 #'   `connect`. Default `"grey80"`.
 #' @param shade Optional numeric vector of length two or three. The first two
 #'   elements shade a range on the x axis (e.g. a rebuilding-time window);
-#'   a third element adds a vertical reference line.
+#'   a third element adds a vertical reference line. Non-finite entries are
+#'   ignored, so an undefined rebuilding time simply shades nothing.
 #' @param xlab,ylab Axis labels. If `NULL` (default), the metric names are
 #'   used.
 #' @param yaxt,xaxt Axis type passed to [graphics::plot()], e.g. `"n"` to
@@ -534,23 +547,58 @@ plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
     ## axis limits: automatic, with either end optionally fixed by the user.
     ## Confidence intervals of some metrics are infinite when there are few
     ## replicates, so only finite values are used to set the range.
-    autolim <- function(var){
+    finitevals <- function(var){
         v <- unlist(lapply(mets, function(x) x[allmets == var, 1:3]))
-        v <- v[is.finite(v)]
-        if(length(v) == 0)
-            stop("None of the values of '", var, "' are finite, ",
-                 "cannot set the axis limits. Give 'xlim'/'ylim' explicitly.")
-        c(0.9, 1.1) * range(v)
+        v[is.finite(v)]
     }
-    fixlim <- function(auto, user){
+    autolim <- function(var) c(0.9, 1.1) * range(finitevals(var))
+
+    ## A metric can be undefined for every HCR - a rebuilding time when no
+    ## replicate ever fell below the reference level, for instance. Draw an
+    ## annotated empty panel rather than aborting: the caller is usually part
+    ## way through a multi-panel figure.
+    for(var in c(xvar, yvar)){
+        if(length(finitevals(var)) == 0){
+            warning("None of the values of '", var, "' are finite; ",
+                    "the panel is left empty.")
+            plot(0, 0, type = "n", xlab = if(is.null(xlab)) xvar else xlab,
+                 ylab = if(is.null(ylab)) yvar else ylab,
+                 xaxt = "n", yaxt = "n")
+            graphics::text(0, 0, paste0("'", var, "' undefined\nfor all HCRs"),
+                           col = "grey40")
+            graphics::box(lwd = 1.5)
+            return(invisible(NULL))
+        }
+    }
+    ## A user-supplied limit wins, except where it is not a usable number:
+    ## NA means "keep the automatic limit on this side", and an infinite limit
+    ## (which is what range() returns over a metric whose confidence interval
+    ## is undefined) would otherwise kill the plot.
+    fixlim <- function(auto, user, what){
         if(is.null(user)) return(auto)
-        user <- rep_len(user, 2)
-        c(if(is.na(user[1])) auto[1] else user[1],
-          if(is.na(user[2])) auto[2] else user[2])
+        user <- rep_len(as.numeric(user), 2)
+        if(any(is.infinite(user)))
+            warning("Non-finite ", what, " supplied; using the automatic limit ",
+                    "on that side instead.")
+        c(if(is.finite(user[1])) user[1] else auto[1],
+          if(is.finite(user[2])) user[2] else auto[2])
     }
-    xlim <- fixlim(autolim(xvar), xlim)
-    ylim <- fixlim(autolim(yvar), ylim)
-    if(!is.null(shade)) xlim <- range(c(xlim, shade))
+    xlim <- fixlim(autolim(xvar), xlim, "xlim")
+    ylim <- fixlim(autolim(yvar), ylim, "ylim")
+    ## 'shade' often comes from rebuilding-time metrics, which are NA or
+    ## infinite whenever a replicate never reaches the target. Coerce (it may
+    ## arrive as a one-row data frame) and use only the finite entries, so that
+    ## an undefined rebuilding time greys out nothing instead of making the
+    ## axis limits non-finite.
+    if(!is.null(shade)){
+        shade <- as.numeric(unlist(shade))
+        if(!any(is.finite(shade))){
+            warning("'shade' has no finite values; nothing is shaded.")
+            shade <- NULL
+        }else{
+            xlim <- range(c(xlim, shade[is.finite(shade)]))
+        }
+    }
 
     ## metric specific settings
     if(length(c(grep("converged",xvar))>1)) xlim <- c(0,100)
@@ -569,11 +617,13 @@ plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
 
     ## shaded range on the x axis (e.g. a rebuilding-time window)
     if(!is.null(shade)){
-        polygon(c(shade[1], shade[2], shade[2], shade[1]),
-                c(rep(ylim[1] - abs(ylim[1]) - 1e6, 2),
-                  rep(ylim[2] + abs(ylim[2]) + 1e6, 2)),
-                col = grDevices::adjustcolor("gray70", 0.4), border = NA)
-        if(length(shade) >= 3) abline(v = shade[3], lty = 2, col = "gray60")
+        if(length(shade) >= 2 && all(is.finite(shade[1:2])))
+            polygon(c(shade[1], shade[2], shade[2], shade[1]),
+                    c(rep(ylim[1] - abs(ylim[1]) - 1e6, 2),
+                      rep(ylim[2] + abs(ylim[2]) + 1e6, 2)),
+                    col = grDevices::adjustcolor("gray70", 0.4), border = NA)
+        if(length(shade) >= 3 && is.finite(shade[3]))
+            abline(v = shade[3], lty = 2, col = "gray60")
     }
 
     ## metric specific lines

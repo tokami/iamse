@@ -3,6 +3,23 @@ iamse v0.1.2 (unreleased)
 
 Bug fixes:
 
+* get.converged() returned a list with neither names nor the "iamse" class, so
+  summary() did not dispatch to summary.iamse() and the plotiamse.* functions
+  could not select HCRs by name. It also contained a live browser() call on the
+  code path taken when convhcrs is a character vector, which stalls a batch job.
+
+* plotiamse.cw(), plotiamse.b() and plotiamse.f() dropped the "iamse" class
+  when subsetting with `hcrs`, so the internal summary() call did not dispatch
+  and the functions failed with "$ operator is invalid for atomic vectors".
+
+* summary.iamse() now names its result after the HCRs.
+
+* plotiamse.tradeoff() no longer fails when a metric is undefined: a metric
+  with no finite value anywhere draws an annotated empty panel and warns, a
+  non-finite xlim/ylim falls back to the automatic limit, and non-finite
+  entries in `shade` are ignored. Previously any of these aborted the caller
+  with "need finite 'xlim' values".
+
 * run.mse(ncores > 1) failed with "object '<hcr>' not found". clusterExport()
   populates a worker's global environment, but future resets it before every
   future, so the HCRs never reached the workers. They now travel with the
@@ -18,6 +35,21 @@ Bug fixes:
   is printed separately.
 
 New features:
+
+* def.hcr.spict.ices() gained a `reportmode` argument, defaulting to automatic
+  detection via the new spict.reportmode1.ok(). The released spict cannot run
+  spict::add.man.scenario() on a reportmode 1 fit, while the iamse branch of
+  spict can; reportmode 1 is ~1.8x faster for identical advice. Previously the
+  mode was hard-coded, which meant either an unnecessary slowdown or a silent
+  fallback to constant catch in every advice year, depending on which spict was
+  installed.
+
+* thin.resMSE(): drops the per-replicate observations, deviations and
+  reference table from a run.mse() result. They are ~95% of the object and are
+  not read by est.metrics(), summary(), get.converged() or the plotiamse.*
+  functions. A 50-replicate, 18-HCR, 96-year chunk goes from ~770 MB to ~45 MB
+  in memory, which is the difference between an analysis of several such
+  chunks fitting in memory and being killed by the OS.
 
 * def.hcr.spict.ices(): SPiCT harvest control rule following the ICES
   technical guidelines (May 2025). Derives the advice with

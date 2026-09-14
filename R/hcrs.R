@@ -1,3 +1,53 @@
+#' Can the installed spict run a management scenario under reportmode 1?
+#'
+#' @description `spict::add.man.scenario()` is what [def.hcr.spict.ices()] uses
+#'   to derive the advice, and in the released spict it refuses to run unless
+#'   the fit was made with `inp$reportmode = 0`, because it validates the fit
+#'   with `check.man()` at that function's default `reportmode0 = TRUE`.
+#'   Reporting every state is considerably slower, which matters when an
+#'   assessment is fitted in every advice year of every replicate.
+#'
+#' @details The `iamse` branch of spict
+#'   (`remotes::install_github("tokami/spict/spict", ref = "iamse")`) passes
+#'   `reportmode0 = FALSE` there, and additionally `ADREPORT`s `logCpred` and
+#'   `logBBmsy` under reportmode 1, which is everything the advice rule needs.
+#'   This function reports whether the installed spict has that change, so that
+#'   the harvest control rule can use the fast path where it is available and
+#'   fall back where it is not, rather than pinning the analysis to one fork.
+#'
+#'   The result is cached for the session.
+#'
+#' @return `TRUE` if a management scenario can be run on a reportmode 1 fit.
+#'
+#' @seealso [def.hcr.spict.ices()]
+#'
+#' @export
+spict.reportmode1.ok <- function(){
+
+    if(!is.null(.iamse.cache$reportmode1)) return(.iamse.cache$reportmode1)
+
+    ok <- FALSE
+    if(requireNamespace("spict", quietly = TRUE)){
+        f <- try(get("add.man.scenario", envir = asNamespace("spict")), silent = TRUE)
+        if(!inherits(f, "try-error")){
+            src <- paste(deparse(body(f)), collapse = " ")
+            ## add.man.scenario() validates the fit with check.man() in two
+            ## places. Both have to pass reportmode0 = FALSE: the released
+            ## version does so in the first call only, and the second then
+            ## inherits the default TRUE and rejects a reportmode 1 fit.
+            calls <- regmatches(src, gregexpr("check\\.man\\([^)]*\\)", src))[[1]]
+            ok <- length(calls) > 0 &&
+                  all(grepl("reportmode0[[:space:]]*=[[:space:]]*FALSE", calls))
+        }
+    }
+    .iamse.cache$reportmode1 <- ok
+    return(ok)
+}
+
+## session cache for the probe above
+.iamse.cache <- new.env(parent = emptyenv())
+
+
 
 #' est.tac
 #'
@@ -1568,10 +1618,22 @@ def.hcr.pseudo <- function(id = "pseudo-msy",
 #'
 #' @section Report mode:
 #' The rule needs the `logCpred` time series, the annual catch of the
-#' management scenario and `logBpBmsy`, none of which SPiCT reports when
-#' `inp$reportmode` is 1. The fit is therefore run with `reportmode = 0`. This
-#' is slower, but with `reportmode = 1` the advice silently falls back to
-#' `nonconvHCR` in every year.
+#' management scenario and `logBpBmsy`, and it derives the advice with
+#' `spict::add.man.scenario()`.
+#'
+#' In the released spict, `add.man.scenario()` validates the fit with
+#' `check.man()` at that function's default `reportmode0 = TRUE` and so refuses
+#' to run on anything but a `reportmode = 0` fit, which also does not report
+#' `logCpred` as a series. The `iamse` branch
+#' (`remotes::install_github("tokami/spict/spict", ref = "iamse")`) passes
+#' `reportmode0 = FALSE` and `ADREPORT`s `logCpred` and `logBBmsy` under
+#' reportmode 1, which is appreciably faster.
+#'
+#' `reportmode = NA` (the default) detects which of the two is installed with
+#' [spict.reportmode1.ok()] and uses the fast path when it is available. Set it
+#' to 0 or 1 to override. Do not silently run with a mode the installed spict
+#' cannot serve: every advice year would fall back to `nonconvHCR` and the
+#' results would look plausible but be constant catch throughout.
 #'
 #' @param id Character string identifying the HCR. Used as the name of the
 #'   created function, in `set$hcr`, and in summaries and plots.
@@ -1608,6 +1670,10 @@ def.hcr.pseudo <- function(id = "pseudo-msy",
 #'   period. Default `0`.
 #' @param maxCV Reject the assessment when the CV of `K` or `m` exceeds this
 #'   value. Default `10`.
+#' @param reportmode SPiCT report mode for the assessment: `NA` (default)
+#'   detects what the installed spict supports, see the Report mode section;
+#'   `0` reports every state and works everywhere but is slower; `1` is faster
+#'   and needs the `iamse` branch of spict.
 #' @param nonconvHCR HCR used when the assessment is rejected, either the name
 #'   of an HCR or the function itself. Default `"conscat"`, the constant-catch
 #'   rule defined by [def.hcr.conscat()], which therefore has to exist when
@@ -1643,6 +1709,7 @@ def.hcr.spict.ices <- function(id = "spict-ICES",
                                assessmentInterval = set.$assessmentInterval,
                                manstartdY = 0,
                                maxCV = 10,
+                               reportmode = NA,
                                nonconvHCR = "conscat",
                                set. = check.set(),
                                env = globalenv(),
@@ -1669,6 +1736,25 @@ def.hcr.spict.ices <- function(id = "spict-ICES",
     if(!is.function(nonconvHCR))
         stop("'nonconvHCR' has to be the name of an HCR or an HCR function.")
 
+    ## Which spict reportmode to fit with. Reporting every state (0) is slow,
+    ## and the released spict refuses to run a management scenario on anything
+    ## else; the iamse branch lifts that restriction. Resolve once here rather
+    ## than per assessment. See spict.reportmode1.ok().
+    if(is.na(reportmode)){
+        reportmode <- if(spict.reportmode1.ok()) 1 else 0
+    }else{
+        reportmode <- as.integer(reportmode)
+        if(!reportmode %in% c(0L, 1L))
+            stop("'reportmode' has to be 0, 1, or NA to detect it automatically.")
+        if(reportmode == 1L && !spict.reportmode1.ok())
+            warning("reportmode = 1 was requested, but the installed spict ",
+                    "rejects a management scenario on a reportmode 1 fit, so ",
+                    "every advice year will fall back to '", 
+                    if(is.character(nonconvHCR)) nonconvHCR else "nonconvHCR",
+                    "'. Install the iamse branch of spict, or use ",
+                    "reportmode = 0.")
+    }
+
     frc <- if(is.null(fractiles$catch)) 0.5 else fractiles$catch
     frff <- if(is.null(fractiles$ffmsy)) 0.5 else fractiles$ffmsy
     frbb <- if(is.null(fractiles$bbmsy)) 0.5 else fractiles$bbmsy
@@ -1692,6 +1778,7 @@ def.hcr.spict.ices <- function(id = "spict-ICES",
         assessmentInterval <- assessmentInterval
         manstartdY <- manstartdY
         maxCV <- maxCV
+        reportmode <- reportmode
         dbg <- dbg
 
         ## helper: one estimate + sd pair, NA if not available
@@ -1820,8 +1907,8 @@ def.hcr.spict.ices <- function(id = "spict-ICES",
             if(is.list(inp$obsI) && length(inp$obsI) != 0)
                 nis <- length(inp$obsI) else nis <- 1
 
-            ## reportmode 0 is required, see the Report mode section
-            inp$reportmode <- 0
+            ## see the Report mode section and spict.reportmode1.ok()
+            inp$reportmode <- reportmode
 
             fit <- tryCatch(spict::fit.spict(inp, verbose = FALSE),
                             error = function(e){

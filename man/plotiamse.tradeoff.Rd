@@ -82,7 +82,8 @@ trade-off moves along a series of rules, e.g. decreasing catch fractiles.}
 
 \item{shade}{Optional numeric vector of length two or three. The first two
 elements shade a range on the x axis (e.g. a rebuilding-time window);
-a third element adds a vertical reference line.}
+a third element adds a vertical reference line. Non-finite entries are
+ignored, so an undefined rebuilding time simply shades nothing.}
 
 \item{xlab, ylab}{Axis labels. If `NULL` (default), the metric names are
 used.}

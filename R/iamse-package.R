@@ -20,8 +20,7 @@
 #' @import Rcpp
 #' @importFrom Rcpp evalCpp
 #' @importFrom grDevices adjustcolor col2rgb n2mfrow rainbow rgb
-#' @importFrom graphics abline box hist legend lines mtext par points polygon
-#'   segments
+#' @importFrom graphics abline box hist legend lines mtext par points polygon segments
 #' @importFrom stats median nlminb optimise pnorm quantile
 #' @keywords internal
 "_PACKAGE"

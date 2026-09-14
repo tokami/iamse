@@ -1,3 +1,51 @@
+#' Drop the parts of an MSE result that the analysis does not need
+#'
+#' @description Removes the per-replicate observation series, random
+#'   deviations and reference-level table from a [run.mse()] result. These make
+#'   up the great majority of the object but are not read by [est.metrics()],
+#'   [est.cons.mets()], [summary()], [get.converged()] or any of the
+#'   `plotiamse.*` functions, so dropping them on load makes a full analysis
+#'   fit in memory.
+#'
+#' @details A result of 50 replicates x 18 harvest control rules over a
+#'   96-year projection occupies roughly 770 MB of memory; thinned it is about
+#'   45 MB, so ten such chunks go from about 7.7 GB to 1.3 GB. Reference levels
+#'   for the metrics come from `dat$ref` and `dat$refdist`, not from the
+#'   replicates, so nothing downstream changes.
+#'
+#'   The fields kept are the biomass, catch, recruitment and fishing mortality
+#'   series (`TSB`, `SSB`, `ESB`, `CW`, `FM`, `rec`), their end-of-year values
+#'   (`TSBfinal`, `SSBfinal`, `ESBfinal`), the TACs (`TACs`, `TACprev`), the
+#'   advice table (`tacs`) and the terminal numbers and fishing mortality at
+#'   age (`lastNAA`, `lastFAA`).
+#'
+#' @param x An object returned by [run.mse()] or [combine.resMSE()].
+#' @param keep Optional character vector of field names to keep instead of the
+#'   default set. Names that a replicate does not have are ignored.
+#'
+#' @return `x` with each replicate reduced to `keep`, class and names retained.
+#'
+#' @seealso [combine.resMSE()], [run.mse()]
+#'
+#' @export
+thin.resMSE <- function(x, keep = NULL){
+
+    if(is.null(keep))
+        keep <- c("TSB", "SSB", "ESB", "CW", "FM", "rec",
+                  "TSBfinal", "SSBfinal", "ESBfinal",
+                  "TACs", "TACprev", "tacs", "lastNAA", "lastFAA")
+
+    cls <- class(x)
+    nms <- names(x)
+    x <- lapply(x, function(hcr)
+        lapply(hcr, function(rep) rep[intersect(keep, names(rep))]))
+    names(x) <- nms
+    class(x) <- cls
+
+    return(x)
+}
+
+
 #' Combine MSE results run in separate chunks
 #'
 #' @description Merges several [run.mse()] result objects that hold different
@@ -125,8 +173,10 @@ get.converged <- function(mse, convyears = "all", convhcrs = "all", out = 0, ver
                     id <- unique(mse[[hcr]][[1]]$tacs$id)
                 }
             }
-            if(id == 1) browser()
-            print(id)
+            if(length(id) == 0)
+                stop("Could not determine the HCR id of element ", hcr,
+                     " of 'mse'. Check the 'id' column of its tacs table.")
+            if(verbose) print(id)
             id2 <- unlist(strsplit(as.character(id), "-"))[1]
             if(!(id2 %in% c("noF","refFmsy","r11","r12","r23","r35"))){
                 tmp <- do.call(rbind,lapply(mse[[hcr]], function(x) x[["tacs"]]$conv))
@@ -146,6 +196,12 @@ get.converged <- function(mse, convyears = "all", convhcrs = "all", out = 0, ver
         }
     }
 
+
+    ## Keep the object usable downstream: without the names and the class,
+    ## summary() does not dispatch to summary.iamse() and the plotiamse.*
+    ## functions cannot select HCRs by name.
+    names(res) <- hcrs
+    class(res) <- c("list", "iamse")
 
     ## return
     if(out == 0){

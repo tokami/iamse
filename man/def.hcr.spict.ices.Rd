@@ -22,6 +22,7 @@ def.hcr.spict.ices(
   assessmentInterval = set.$assessmentInterval,
   manstartdY = 0,
   maxCV = 10,
+  reportmode = NA,
   nonconvHCR = "conscat",
   set. = check.set(),
   env = globalenv(),
@@ -72,6 +73,11 @@ period. Default `0`.}
 
 \item{maxCV}{Reject the assessment when the CV of `K` or `m` exceeds this
 value. Default `10`.}
+
+\item{reportmode}{SPiCT report mode for the assessment: `NA` (default)
+detects what the installed spict supports, see the Report mode section;
+`0` reports every state and works everywhere but is slower; `1` is faster
+and needs the `iamse` branch of spict.}
 
 \item{nonconvHCR}{HCR used when the assessment is rejected, either the name
 of an HCR or the function itself. Default `"conscat"`, the constant-catch
@@ -124,10 +130,22 @@ returned `tacs` data frame, so a run can be filtered afterwards with
 \section{Report mode}{
 
 The rule needs the `logCpred` time series, the annual catch of the
-management scenario and `logBpBmsy`, none of which SPiCT reports when
-`inp$reportmode` is 1. The fit is therefore run with `reportmode = 0`. This
-is slower, but with `reportmode = 1` the advice silently falls back to
-`nonconvHCR` in every year.
+management scenario and `logBpBmsy`, and it derives the advice with
+`spict::add.man.scenario()`.
+
+In the released spict, `add.man.scenario()` validates the fit with
+`check.man()` at that function's default `reportmode0 = TRUE` and so refuses
+to run on anything but a `reportmode = 0` fit, which also does not report
+`logCpred` as a series. The `iamse` branch
+(`remotes::install_github("tokami/spict/spict", ref = "iamse")`) passes
+`reportmode0 = FALSE` and `ADREPORT`s `logCpred` and `logBBmsy` under
+reportmode 1, which is appreciably faster.
+
+`reportmode = NA` (the default) detects which of the two is installed with
+[spict.reportmode1.ok()] and uses the fast path when it is available. Set it
+to 0 or 1 to override. Do not silently run with a mode the installed spict
+cannot serve: every advice year would fall back to `nonconvHCR` and the
+results would look plausible but be constant catch throughout.
 }
 
 \seealso{

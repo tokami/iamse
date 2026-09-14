@@ -54,6 +54,7 @@ summary.iamse <- function(object, ...){
         names(res) <- quants
         resList[[i]] <- res
     }
+    names(resList) <- names(object)
 
     return(resList)
 }
