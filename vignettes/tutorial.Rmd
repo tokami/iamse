@@ -46,7 +46,7 @@ head(stocklist$mlh)
 
 We start from the built-in multi-species life-history table `stocklist$mlh`.
 For this demo, we add a simple assumption about length variation and then
-prepare the data with `check.dat()`.
+prepare the data with `check_dat()`.
 
 ```{r}
 dat0 <- stocklist$mlh
@@ -55,17 +55,17 @@ dat0 <- stocklist$mlh
 dat0$CVlen <- 0.1
 
 ## Check and prepare data for iamse
-dat <- check.dat(dat0)
+dat <- check_dat(dat0)
 str(dat, 1)
 ```
 
 # Simulation settings
 
-Next we define the simulation settings with `check.set()`. For the vignette
+Next we define the simulation settings with `check_set()`. For the vignette
 we use a small number of projection years and replicates.
 
 ```{r}
-set <- check.set()
+set <- check_set()
 
 ## Number of projection years
 set$nysim <- 20
@@ -109,7 +109,7 @@ used for the reference calculation.
 set$refN <- 100
 
 ## Estimate stochastic reference levels
-dat <- est.ref.levels(
+dat <- est_ref_levels(
   dat, set,
   fmax = 5,
   ncores = 2,
@@ -135,8 +135,8 @@ We now define a few simple HCRs:
 ## Select HCRs to evaluate: no fishing ("noF") and fishing at the true
 ## Fmsy ("refFmsy")
 set$hcr <- list(
-  iamse::def.hcr.ref(set. = set),
-  iamse::def.hcr.ref(consF = "fmsy", set. = set)
+  iamse::def_hcr_ref(set. = set),
+  iamse::def_hcr_ref(consF = "fmsy", set. = set)
 )
 
 set$hcr
@@ -149,7 +149,7 @@ MSE. For the vignette we keep `ncores = 1` to avoid parallelization issues
 on some systems.
 
 ```{r}
-resMSE <- run.mse(
+resMSE <- run_mse(
   dat, set,
   ncores  = 1,
   verbose = TRUE
@@ -177,7 +177,7 @@ The package provides helper plotting functions to visualize the evolution
 of fishing mortality, catch, and biomass over time for the different HCRs.
 
 ```{r, fig.height = 7}
-plotiamse(dat, set, resMSE)
+plot_iamse(dat, set, resMSE)
 ```
 
 The shaded period is the history; the reference lines are those of the
@@ -185,18 +185,18 @@ operating model. Relative to the reference points (`rel = TRUE`), and as a
 stock status (Kobe) plot:
 
 ```{r, fig.height = 7}
-plotiamse(dat, set, resMSE, rel = TRUE)
+plot_iamse(dat, set, resMSE, rel = TRUE)
 ```
 
 ```{r, fig.height = 5}
-plotiamse.kobe(dat, set, resMSE)
+plot_iamse_kobe(dat, set, resMSE)
 ```
 
 The distribution over the replicates of, for example, the mean catch of
-the projection is shown by `plotiamse.boxplot()`:
+the projection is shown by `plot_iamse_boxplot()`:
 
 ```{r}
-plotiamse.boxplot(dat, set, resMSE, quant = "CW", rel = TRUE)
+plot_iamse_boxplot(dat, set, resMSE, quant = "CW", rel = TRUE)
 ```
 
 These plots show how the different management strategies affect the
@@ -212,7 +212,7 @@ such as:
 - Interannual catch variability (AAV of catch)
 
 ```{r}
-mets <- est.metrics(
+mets <- est_metrics(
   resMSE, dat, set,
   mets = c("catch", "risk", "aavc")
 )
@@ -221,19 +221,19 @@ head(mets)
 ```
 
 We can then visualize trade-offs between pairs of metrics using
-`plotiamse.tradeoff()`.
+`plot_iamse_tradeoff()`.
 
 ```{r}
 par(mfrow = c(1, 2))
 
 ## Catch vs risk
-plotiamse.tradeoff(
+plot_iamse_tradeoff(
     mets, c("catch", "risk"),
     plot.legend = FALSE
 )
 
 ## Catch vs interannual variability (AAVC)
-plotiamse.tradeoff(
+plot_iamse_tradeoff(
     mets, c("catch", "aavc")
 )
 ```

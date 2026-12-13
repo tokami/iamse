@@ -1,22 +1,22 @@
 #' Consistency of performance metrics across numbers of replicates
 #'
-#' @description `est.cons.mets()` estimates the performance metrics from
+#' @description `est_cons_mets()` estimates the performance metrics from
 #'   random subsets of the replicates, to check whether the number of
 #'   replicates suffices for the metrics to be stable. The rules `"noF"` and
 #'   `"refFmsy"` always keep all replicates (they are the reference of the
 #'   relative catch).
 #'
-#' @param mse MSE results, see [run.mse()].
-#' @param dat Data list with reference points, see [est.ref.levels()].
-#' @param mets Metrics to estimate, see [est.metrics()]. Default `"all"`.
+#' @param mse MSE results, see [run_mse()].
+#' @param dat Data list with reference points, see [est_ref_levels()].
+#' @param mets Metrics to estimate, see [est_metrics()]. Default `"all"`.
 #' @param sampleSizes Proportions of the replicates to sample. Default
 #'   `c(0.1, 0.25, 0.5, 0.75, 1)`.
 #'
 #' @return A list with one element per sample size, each the output of
-#'   [est.metrics()] for that subset.
+#'   [est_metrics()] for that subset.
 #'
 #' @export
-est.cons.mets <- function(mse, dat, mets = "all",
+est_cons_mets <- function(mse, dat, mets = "all",
                         sampleSizes = c(0.1,0.25,0.5,0.75,1)){
 
     nsamp <- length(sampleSizes)
@@ -35,7 +35,7 @@ est.cons.mets <- function(mse, dat, mets = "all",
         names(msei) <- names(mse)
         names(mse[[1]])
         names(msei[[1]])
-        res[[samp]] <- est.metrics(msei, dat = dat, mets = mets)
+        res[[samp]] <- est_metrics(msei, dat = dat, mets = mets)
     }
 
     return(res)
@@ -46,16 +46,16 @@ est.cons.mets <- function(mse, dat, mets = "all",
 
 #' Performance metrics of an MSE
 #'
-#' @description `est.metrics()` summarises the performance of every harvest
+#' @description `est_metrics()` summarises the performance of every harvest
 #'   control rule over the replicates of an MSE: the catch, the risk of the
 #'   biomass falling below \eqn{B_{lim}}, the variability of the catch, the
 #'   status relative to the MSY reference points and recovery times.
 #'
-#' @param mse MSE results, see [run.mse()]; for many metrics only the
-#'   converged replicates (see [get.converged()]).
+#' @param mse MSE results, see [run_mse()]; for many metrics only the
+#'   converged replicates (see [get_converged()]).
 #' @param dat Data list with reference points (`dat$ref`, with `Blim` for
-#'   the risk metrics), see [est.ref.levels()].
-#' @param set Settings list, see [check.set()]; gives the number of
+#'   the risk metrics), see [est_ref_levels()].
+#' @param set Settings list, see [check_set()]; gives the number of
 #'   projection years. Default `NULL`: derived from the advice tables.
 #' @param mets Character vector of the metrics to estimate, or `"all"`
 #'   (default). The main ones, over all projection years:
@@ -94,15 +94,15 @@ est.cons.mets <- function(mse, dat, mets = "all",
 #'   one row per metric and the columns `loCI`, `mu`, `upCI` (lower bound,
 #'   estimate, upper bound), `se` (standard error) and `n` (number of
 #'   replicates). For the quantile metrics the three first columns are the
-#'   quantiles `kobe.probs`. See [plotiamse.tradeoff()].
+#'   quantiles `kobe.probs`. See [plot_iamse_tradeoff()].
 #'
-#' @seealso [run.mse()], [get.converged()], [plotiamse.tradeoff()]
+#' @seealso [run_mse()], [get_converged()], [plot_iamse_tradeoff()]
 #'
 #' @importFrom stats wilcox.test median var prop.test quantile qnorm qt sd
 #' @importFrom utils tail
 #'
 #' @export
-est.metrics <- function(mse, dat, set = NULL,
+est_metrics <- function(mse, dat, set = NULL,
                         mets = "all",
                         gen.time = NULL,
                         nysim = NULL,
@@ -273,7 +273,7 @@ est.metrics <- function(mse, dat, set = NULL,
     nt <- ny * ns
     nyall <- ny + nysim
     ntall <- nyall * ns
-    refs <- extend.refs(refs, nyall)
+    refs <- extend_refs(refs, nyall)
     ##
     res2 <- vector("list", nhcr)
 for(hcr in 1:nhcr){

@@ -1,6 +1,6 @@
 #' Check and complete the simulation settings
 #'
-#' @description `check.set()` completes the settings list `set` of the
+#' @description `check_set()` completes the settings list `set` of the
 #'   simulations with defaults: the noise of all processes and observations,
 #'   the settings of the reference point estimation, the number of
 #'   replicates and projection years and the timing of the advice. The
@@ -12,7 +12,7 @@
 #' @details Noise: `set$noise$time` holds the noise over time within a
 #'   replicate and `set$noise$rep` the noise between replicates (drawn once
 #'   per replicate). Each element is a vector `c(sd, rho, bias.cor)` of the
-#'   log-normal noise of [gen.noise()] (default `c(0, 0, 0)`, no noise):
+#'   log-normal noise of [gen_noise()] (default `c(0, 0, 0)`, no noise):
 #'   `R` recruitment, `F` fishing mortality, `M` natural mortality, `H`
 #'   steepness, `R0` unfished recruitment, `Alpha`, `Beta` the parameters of
 #'   the stock-recruitment function, `Mat` maturity, `Sel` selectivity, `W`
@@ -25,7 +25,7 @@
 #' \describe{
 #'   \item{nysim, nrep}{Number of projection years (35) and replicates (50).}
 #'   \item{seed}{Seed of the simulations (`NA`: one is drawn by
-#'     [run.mse()]).}
+#'     [run_mse()]).}
 #'   \item{burnin}{Years simulated before the historical period, starting
 #'     from the equilibrium of the first year, to settle the stock under the
 #'     historical noise (500).}
@@ -37,7 +37,7 @@
 #'     for the F of a TAC (5).}
 #' }
 #'
-#' Reference points, see [est.ref.levels()]:
+#' Reference points, see [est_ref_levels()]:
 #' \describe{
 #'   \item{refN}{Number of stochastic replicates (1000).}
 #'   \item{refYears}{Years simulated to equilibrium (300, at least 100).}
@@ -55,7 +55,7 @@
 #'     of the advice year and seasons 1 and 2 of the next. Until then the
 #'     fishing mortality of the previous advice applies (in the first
 #'     projection year, the seasonal pattern of the last historical year).
-#'     Seasons are counted from the spawning season, see [check.dat()].}
+#'     Seasons are counted from the spawning season, see [check_dat()].}
 #'   \item{assessmentInterval}{Years between assessments (default 1).}
 #' }
 #'
@@ -64,21 +64,21 @@
 #'
 #' @return The completed settings list `set`.
 #'
-#' @seealso [check.dat()], [gen.noise()], [run.mse()]
+#' @seealso [check_dat()], [gen_noise()], [run_mse()]
 #'
 #' @examples
-#' set <- check.set()
+#' set <- check_set()
 #' set$nysim <- 20
 #' set$nrep <- 10
 #' set$noise$time$R <- c(0.6, 0.3, 1)  ## sd, rho, bias correction
 #'
 #' @export
-check.set <- function(set = NULL) {
+check_set <- function(set = NULL) {
 
     ## empty list
     if(is.null(set)) set <- list()
 
-    ## noise vectors c(sd, rho, bias.cor), see gen.noise(); missing or
+    ## noise vectors c(sd, rho, bias.cor), see gen_noise(); missing or
     ## malformed ones are no noise
     noise.slots <- c("R", "F", "M", "H", "R0", "Alpha", "Beta", "Mat", "Sel",
                      "W", "Imp", "C", "I", "CmvA", "CmvL", "ImvA", "ImvL", "E")
@@ -91,7 +91,7 @@ check.set <- function(set = NULL) {
                 set$noise[[type]][[slot]] <- c(0, 0, 0)
             }else if(length(val) != 3 || !is.numeric(val)){
                 writeLines(paste0("'set$noise$", type, "$", slot,
-                                  "' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!"))
+                                  "' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen_noise). Setting to c(0,0,0)!"))
                 set$noise[[type]][[slot]] <- c(0, 0, 0)
             }
         }
@@ -132,9 +132,9 @@ check.set <- function(set = NULL) {
     if(is.null(set$assessmentIntYear)) set$assessmentIntYear <- 0
 
     ## HCR
-    if(is.null(set$hcr)) set$hcr <- NULL ## c(def.hcr.ref(),def.hcr.ref(consF = "fmsy"))
+    if(is.null(set$hcr)) set$hcr <- NULL ## c(def_hcr_ref(),def_hcr_ref(consF = "fmsy"))
     ## define constant catch rule
-    ## def.hcr.conscat()
+    ## def_hcr_conscat()
     if(is.null(set$stab)) set$stab <- FALSE
 
     ## burn in period

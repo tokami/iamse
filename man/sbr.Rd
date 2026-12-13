@@ -10,7 +10,7 @@ sbr(FM, dat, out = 0, year = NULL)
 \item{FM}{Annual fishing mortality (fully selected); a vector gives one
 result per value.}
 
-\item{dat}{Data list as returned by [check.dat()].}
+\item{dat}{Data list as returned by [check_dat()].}
 
 \item{out}{`0` (default) for the spawning output per recruit, otherwise
 the yield per recruit.}
@@ -18,7 +18,7 @@ the yield per recruit.}
 \item{year}{Conditions of this year (natural mortality, selectivity,
 weights). Default `NULL`: as in the reference point simulations,
 per-year weights, M, `h` and `R0` averaged over the historical years
-(see [est.ref.levels()]) and the first element of `dat$Msel` and
+(see [est_ref_levels()]) and the first element of `dat$Msel` and
 `dat$sel`.}
 }
 \value{
@@ -28,9 +28,9 @@ The spawning output or yield per recruit, one value per element
 \description{
 `sbr()` computes the equilibrium spawning output or yield
   per recruit of the operating model under a constant fishing mortality:
-  the same age-season dynamics as [initpop()] and [simpop()], i.e. with
+  the same age-season dynamics as [init_pop()] and [sim_pop()], i.e. with
   seasons, the plus group, the spawning maturity (`dat$matw`, see
-  [check.dat()]), fecundity, the mortality before spawning (`dat$pzbm`)
+  [check_dat()]), fecundity, the mortality before spawning (`dat$pzbm`)
   and the catch weight (`dat$weightF`).
 }
 \details{
@@ -39,11 +39,11 @@ Recruitment is one fish per year, split over the seasons by
   \eqn{\sum N w m f e^{-p_{zbm} Z}} at the start of each spawning season,
   averaged over the spawning seasons with the weights `dat$spawning`; the
   yield per recruit is the annual catch in weight. Without noise and with
-  `dat$SR = "average"`, [simpop()] with `R0 = 1` converges to these
+  `dat$SR = "average"`, [sim_pop()] with `R0 = 1` converges to these
   values.
 }
 \examples{
-dat <- check.dat(stocklist$mlh, verbose = FALSE)
+dat <- check_dat(stocklist$mlh, verbose = FALSE)
 ## spawning potential ratio at F = 0.2
 sbr(0.2, dat) / sbr(0, dat)
 ## yield per recruit curve

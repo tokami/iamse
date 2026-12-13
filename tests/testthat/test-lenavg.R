@@ -1,7 +1,7 @@
-## Averages over the lengths within the age-season groups (check.dat())
+## Averages over the lengths within the age-season groups (check_dat())
 
 lw.stock <- function(CV = 0.15, ...){
-    check.dat(utils::modifyList(
+    check_dat(utils::modifyList(
         list(ny = 10, ns = 4, amax = 8, Linf = 80, K = 0.5, t0 = 0,
              CVlen = CV, lwa = 0.01, lwb = 3, Lm50 = 40, Lm95 = 48,
              Ls50 = 48, Ls95 = 58), list(...)), verbose = FALSE)
@@ -21,7 +21,7 @@ test_that("weight at age is the mean weight of the group", {
     dat <- lw.stock(CV = 0.15)
     ## for b = 3 exactly E[L^3] = mu^3 (1 + 3 cv^2)
     expect_equal(dat$weight, 0.01 * dat$LA^3 * (1 + 3 * 0.15^2), tolerance = 1e-6)
-    expect_equal(len.moment(c(5, 50), 0.1, 2.7),
+    expect_equal(len_moment(c(5, 50), 0.1, 2.7),
                  grid.mean(c(5, 50), 0.1, function(L) L^2.7), tolerance = 1e-6)
 })
 
@@ -54,19 +54,19 @@ test_that("the operating model uses the spawning maturity", {
     ## constant recruitment: the numbers do not depend on the SSB, so doubling
     ## matw doubles every SSB and leaves the total biomass as it is
     dat <- lw.stock(CV = 0.15, SR = "average", R0 = 1e6)
-    set <- zero.noise(check.set())
+    set <- zero_noise(check_set())
     set$burnin <- 0
-    p1 <- initpop(dat, set, verbose = FALSE)
+    p1 <- init_pop(dat, set, verbose = FALSE)
     d2 <- dat; d2$matw <- 2 * dat$matw
-    p2 <- initpop(d2, set, verbose = FALSE)
+    p2 <- init_pop(d2, set, verbose = FALSE)
     expect_equal(p2$SSB, 2 * p1$SSB)
     expect_equal(p2$SSBfinal, 2 * p1$SSBfinal)
     expect_equal(p2$TSB, p1$TSB)
     ## ... and so do the equilibrium simulations of the reference points
-    set$errs <- list(time = get.errs(dat, set, 1:set$refYears),
-                     rep = get.errs(dat, set, 1, rep = TRUE))
-    s1 <- simpop(log(0.3), dat, set, 0)
-    s2 <- simpop(log(0.3), d2, set, 0)
+    set$errs <- list(time = get_errs(dat, set, 1:set$refYears),
+                     rep = get_errs(dat, set, 1, rep = TRUE))
+    s1 <- sim_pop(log(0.3), dat, set, 0)
+    s2 <- sim_pop(log(0.3), d2, set, 0)
     expect_equal(s2$SSB, 2 * s1$SSB)
 })
 
@@ -83,7 +83,7 @@ test_that("time-varying selectivity gives a catch weight per year", {
 test_that("without length-based processes nothing changes", {
     ## processes at age, no growth parameters
     na <- 9
-    dat <- check.dat(list(ny = 10, ns = 1, amax = na - 1,
+    dat <- check_dat(list(ny = 10, ns = 1, amax = na - 1,
                           weight = seq(0.1, 2, length.out = na),
                           weightF = seq(0.2, 2, length.out = na),
                           mat = matrix(seq(0, 1, length.out = na), na, 1),
@@ -100,7 +100,7 @@ test_that("fixProcs keeps the averaged processes", {
     dat$fixProcs <- TRUE
     dat$weightF <- dat$weightF * 2
     dat$matw <- dat$matw * 0.5
-    d2 <- check.dat(dat, verbose = FALSE)
+    d2 <- check_dat(dat, verbose = FALSE)
     expect_equal(d2$weightF, dat$weightF)
     expect_equal(d2$matw, dat$matw)
 })

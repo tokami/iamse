@@ -1,6 +1,6 @@
 #' Estimate reference points
 #'
-#' `est.ref.levels()` estimates the MSY-based reference points
+#' `est_ref_levels()` estimates the MSY-based reference points
 #' \eqn{F_{MSY}}, \eqn{B_{MSY}}, MSY, \eqn{ESB_{MSY}}, \eqn{SSB_{MSY}} and the
 #' unfished biomass \eqn{B_0} (\eqn{ESB_0}) of the operating model, by
 #' simulating it to equilibrium for `set$refYears` years.
@@ -21,22 +21,22 @@
 #' pattern (`dat$Msel`), selectivity (`dat$sel`) change over the years,
 #' or weight at age, steepness or \eqn{R_0}, given per year, the reference
 #' points are estimated for each distinct combination of them over the
-#' years ([tv.combos()]) and `dat$ref` holds those of each year
+#' years ([tv_combos()]) and `dat$ref` holds those of each year
 #' (`timevarying = TRUE`, default). By default, the projection keeps the
-#' conditions of the last historical year, and [run.mse()] uses its
+#' conditions of the last historical year, and [run_mse()] uses its
 #' reference points. Conditions given for projection years (see
-#' [add.future()]) get their own reference points: `dat$ref` then has a row
-#' for each of those years too, which [run.mse()], the rules that use the
-#' true reference points ([def.hcr.ref()], [def.hcr.escape()]) and
-#' [est.metrics()] follow.
+#' [add_future()]) get their own reference points: `dat$ref` then has a row
+#' for each of those years too, which [run_mse()], the rules that use the
+#' true reference points ([def_hcr_ref()], [def_hcr_escape()]) and
+#' [est_metrics()] follow.
 #' With `timevarying = FALSE`, one set of reference points for the average
 #' conditions of the historical years is used for all years; with
 #' `get.final = TRUE`, the one for the conditions of the last historical
 #' year.
 #'
-#' @param dat Data object as returned by [check.dat()].
-#' @param set Settings list as returned by [check.set()]; default
-#'   `check.set()`. Used are the noise settings, `refN`, `refYears`,
+#' @param dat Data object as returned by [check_dat()].
+#' @param set Settings list as returned by [check_set()]; default
+#'   `check_set()`. Used are the noise settings, `refN`, `refYears`,
 #'   `refYearsMSY` and `refMethod`.
 #' @param stochastic Logical; if `TRUE` (default), stochastic reference
 #'   points with the noise in `set`, else deterministic ones.
@@ -54,33 +54,33 @@
 #' @param get.final Logical; reference points for the conditions of the last
 #'   historical year. Default is `FALSE`.
 #' @param plot Logical; plot the reference points (see
-#'   [plotiamse.refs()]). Default is `FALSE`.
+#'   [plot_iamse_refs()]). Default is `FALSE`.
 #' @param fvec Deprecated: a vector of fishing mortalities, whose maximum is
 #'   used as `fmax`.
 #'
 #' @return `dat` with `dat$ref`, a data frame with one row per year (the
 #'   historical years and any projection years with given conditions, see
-#'   [add.future()]) and one column per reference level, `dat$refdist`, a list with one
+#'   [add_future()]) and one column per reference level, `dat$refdist`, a list with one
 #'   matrix per reference level (replicates x combinations of time-varying
 #'   processes), and `dat$refyear`, the combination of each year.
 #'
-#' @seealso [est.productivity()], [plotiamse.refs()]
+#' @seealso [est_productivity()], [plot_iamse_refs()]
 #' @examples
 #' \donttest{
 #' data(stocklist)
-#' dat <- check.dat(stocklist$mlh, verbose = FALSE)
-#' dat <- est.ref.levels(dat)
+#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' dat <- est_ref_levels(dat)
 #' dat$ref[1, ]
 #' }
 #' @importFrom parallel detectCores mclapply
 #' @export
-est.ref.levels <- function(dat, set = NULL, stochastic = TRUE,
+est_ref_levels <- function(dat, set = NULL, stochastic = TRUE,
                            fmax = 10, fmax.limit = 100, ncores = 1,
                            ref = c("Fmsy","Bmsy","MSY","ESBmsy","SSBmsy","B0","ESB0"),
                            timevarying = TRUE, get.final = FALSE,
                            plot = FALSE, fvec = NULL) {
 
-    if(is.null(set)) set <- check.set()
+    if(is.null(set)) set <- check_set()
     if(!is.null(fvec)){
         if(!is.numeric(fvec) || max(fvec) <= 0.001)
             stop("fvec has to contain fishing mortalities larger than 0.001.")
@@ -95,8 +95,8 @@ est.ref.levels <- function(dat, set = NULL, stochastic = TRUE,
              ". Use any of: ", paste(refall, collapse = ", "), ".")
 
     ## a single replicate if deterministic or without noise
-    if(!stochastic || !has.noise(set)){
-        set <- zero.noise(set)
+    if(!stochastic || !has_noise(set)){
+        set <- zero_noise(set)
         set$refN <- 1
     }
     nrep <- set$refN
@@ -106,7 +106,7 @@ est.ref.levels <- function(dat, set = NULL, stochastic = TRUE,
     avg <- if(set$refMethod == "mean") mean else stats::median
 
     ## conditions for which reference points are estimated
-    dats <- ref.conditions(dat, timevarying = timevarying, get.final = get.final)
+    dats <- ref_conditions(dat, timevarying = timevarying, get.final = get.final)
     ncomb <- length(dats$dat)
 
     ## the equilibrium runs draw their own errors over set$refYears; errors
@@ -115,8 +115,8 @@ est.ref.levels <- function(dat, set = NULL, stochastic = TRUE,
     errs <- list()
     errs$time <- errs$rep <- vector("list", nrep)
     for(i in 1:nrep){
-        errs$time[[i]] <- get.errs(dat, set, 1:nyref)
-        errs$rep[[i]] <- get.errs(dat, set, 1, rep = TRUE)
+        errs$time[[i]] <- get_errs(dat, set, 1:nyref)
+        errs$rep[[i]] <- get_errs(dat, set, 1, rep = TRUE)
     }
     setrep <- function(x){
         setx <- set
@@ -134,10 +134,10 @@ est.ref.levels <- function(dat, set = NULL, stochastic = TRUE,
         res <- run(function(x){
             setx <- setrep(x)
             lapply(dats$dat, function(datx){
-                opt <- search.fmsy(function(lf) unlist(simpop(lf, datx, setx, out = 1)),
+                opt <- search_fmsy(function(lf) unlist(sim_pop(lf, datx, setx, out = 1)),
                                    fmax = fmax, fmax.limit = fmax.limit)
                 fmsy <- exp(opt$maximum)
-                p <- simpop(log(fmsy), datx, setx, out = 0)
+                p <- sim_pop(log(fmsy), datx, setx, out = 0)
                 c(fmsy, avg(tail(p$CW, nyrefmsy)), avg(tail(p$TSB, nyrefmsy)),
                   avg(tail(p$ESB, nyrefmsy)), avg(tail(p$SSB, nyrefmsy)))
             })
@@ -154,7 +154,7 @@ est.ref.levels <- function(dat, set = NULL, stochastic = TRUE,
         res <- run(function(x){
             setx <- setrep(x)
             lapply(dats$dat, function(datx){
-                p <- simpop(log(1e-20), datx, setx, out = 0)
+                p <- sim_pop(log(1e-20), datx, setx, out = 0)
                 c(avg(tail(p$TSB, nyrefmsy)), avg(tail(p$ESB, nyrefmsy)))
             })
         })
@@ -175,48 +175,29 @@ est.ref.levels <- function(dat, set = NULL, stochastic = TRUE,
     dat$ref <- as.data.frame(lapply(meds, function(m) m[dats$year]))
     dat$refyear <- dats$year
 
-    if(plot) plotiamse.refs(dat)
+    if(plot) plot_iamse_refs(dat)
 
     return(dat)
 }
 
-
-#' Estimate stochastic reference points (deprecated)
-#'
-#' @description Deprecated: use [est.ref.levels()], which is stochastic by
-#'   default.
-#' @param dat,set,fmax,fmax.limit,ref,plot,get.final see [est.ref.levels()]
-#' @param ncores Number of cores; default `parallel::detectCores() - 1`
-#' @return see [est.ref.levels()]
-#' @export
-est.ref.levels.stochastic <- function(dat, set = NULL, fmax = 10,
-                                      ncores = parallel::detectCores() - 1,
-                                      fmax.limit = 100,
-                                      ref = c("Fmsy","Bmsy","MSY","B0","ESBmsy","SSBmsy","ESB0"),
-                                      plot = FALSE, get.final = FALSE){
-    deprecated.msg("est.ref.levels.stochastic()", "est.ref.levels()")
-    est.ref.levels(dat, set, stochastic = TRUE, fmax = fmax,
-                   fmax.limit = fmax.limit, ncores = ncores, ref = ref,
-                   get.final = get.final, plot = plot)
-}
 
 
 #' Conditions for reference points and productivity
 #'
 #' @description Operating model inputs, one per set of conditions for which
 #'   reference points or production curves are estimated, see
-#'   [est.ref.levels()].
+#'   [est_ref_levels()].
 #' @param dat data list
 #' @param timevarying one per distinct combination of the time-varying
-#'   inputs over the years ([tv.combos()]), including any projection years
-#'   they cover ([cond.years()], [add.future()])
+#'   inputs over the years ([tv_combos()]), including any projection years
+#'   they cover ([cond_years()], [add_future()])
 #' @param get.final only the conditions of the last historical year
 #' @return list with `dat` (list of data lists) and `year` (index into `dat`
-#'   for each year: with `timevarying = TRUE` each year of [cond.years()],
+#'   for each year: with `timevarying = TRUE` each year of [cond_years()],
 #'   otherwise each historical year)
 #' @keywords internal
-ref.conditions <- function(dat, timevarying = TRUE, get.final = FALSE){
-    tv <- tv.combos(dat)
+ref_conditions <- function(dat, timevarying = TRUE, get.final = FALSE){
+    tv <- tv_combos(dat)
     ny <- dat$ny
     ## the conditions of year y
     at.year <- function(y){
@@ -238,7 +219,7 @@ ref.conditions <- function(dat, timevarying = TRUE, get.final = FALSE){
         list(dat = lapply(tv$first, at.year), year = tv$year)
     }else{
         ## average conditions over the years
-        base <- ref.dat(dat, FALSE)
+        base <- ref_dat(dat, FALSE)
         yrs <- seq_len(ny)
         avgl <- function(l){
             if(!is.list(l) || length(l) == 1) return(l)
@@ -256,38 +237,25 @@ ref.conditions <- function(dat, timevarying = TRUE, get.final = FALSE){
 #' @param set settings list
 #' @return logical
 #' @keywords internal
-has.noise <- function(set){
+has_noise <- function(set){
     any(vapply(c("time", "rep"), function(lev)
         any(vapply(set$noise[[lev]], function(x) x[1] != 0, logical(1))),
         logical(1)))
 }
 
 
-#' Message about a deprecated function, once per session
-#' @param old,new names of the deprecated and the new function
-#' @keywords internal
-deprecated.msg <- function(old, new){
-    key <- paste0("deprecated_", old)
-    if(is.null(.iamse.env[[key]])){
-        message(old, " is deprecated; use ", new, " instead.")
-        assign(key, TRUE, envir = .iamse.env)
-    }
-    invisible(NULL)
-}
-
-.iamse.env <- new.env(parent = emptyenv())
 
 
 #' Reference points for all years
 #'
 #' @description `dat$ref` has one row per historical year, and per
-#'   projection year with given conditions ([add.future()]). Extends it to
+#'   projection year with given conditions ([add_future()]). Extends it to
 #'   `nyall` years with the reference points of its last row.
 #' @param refs data frame `dat$ref`
 #' @param nyall number of years (historical and projection)
 #' @return data frame with at least `nyall` rows
 #' @keywords internal
-extend.refs <- function(refs, nyall){
+extend_refs <- function(refs, nyall){
     n <- nrow(refs)
     if(n < nyall) refs <- refs[c(seq_len(n), rep(n, nyall - n)), , drop = FALSE]
     rownames(refs) <- NULL
@@ -295,7 +263,7 @@ extend.refs <- function(refs, nyall){
 }
 
 
-zero.noise <- function(set){
+zero_noise <- function(set){
     for(lev in c("time", "rep")){
         for(nm in names(set$noise[[lev]])){
             set$noise[[lev]][[nm]][1] <- 0
@@ -311,15 +279,15 @@ zero.noise <- function(set){
 #'     for the reference point simulations: their average over the historical
 #'     period, or with `get.final = TRUE` their value in the last year.
 #'
-#' @param dat data list as returned by [check.dat()].
+#' @param dat data list as returned by [check_dat()].
 #' @param get.final logical; use the last year instead of the average.
 #'
 #' @return `dat` with time-invariant inputs.
 #'
 #' @keywords internal
-ref.dat <- function(dat, get.final = FALSE){
+ref_dat <- function(dat, get.final = FALSE){
     ## the historical years only: per-year inputs can reach into the
-    ## projection (add.future())
+    ## projection (add_future())
     ny <- dat$ny
     hy <- function(n) seq_len(min(ny, n))
     if(get.final){
@@ -345,9 +313,9 @@ ref.dat <- function(dat, get.final = FALSE){
 #'
 #' @description `sbr()` computes the equilibrium spawning output or yield
 #'   per recruit of the operating model under a constant fishing mortality:
-#'   the same age-season dynamics as [initpop()] and [simpop()], i.e. with
+#'   the same age-season dynamics as [init_pop()] and [sim_pop()], i.e. with
 #'   seasons, the plus group, the spawning maturity (`dat$matw`, see
-#'   [check.dat()]), fecundity, the mortality before spawning (`dat$pzbm`)
+#'   [check_dat()]), fecundity, the mortality before spawning (`dat$pzbm`)
 #'   and the catch weight (`dat$weightF`).
 #'
 #' @details Recruitment is one fish per year, split over the seasons by
@@ -355,25 +323,25 @@ ref.dat <- function(dat, get.final = FALSE){
 #'   \eqn{\sum N w m f e^{-p_{zbm} Z}} at the start of each spawning season,
 #'   averaged over the spawning seasons with the weights `dat$spawning`; the
 #'   yield per recruit is the annual catch in weight. Without noise and with
-#'   `dat$SR = "average"`, [simpop()] with `R0 = 1` converges to these
+#'   `dat$SR = "average"`, [sim_pop()] with `R0 = 1` converges to these
 #'   values.
 #'
 #' @param FM Annual fishing mortality (fully selected); a vector gives one
 #'   result per value.
-#' @param dat Data list as returned by [check.dat()].
+#' @param dat Data list as returned by [check_dat()].
 #' @param out `0` (default) for the spawning output per recruit, otherwise
 #'   the yield per recruit.
 #' @param year Conditions of this year (natural mortality, selectivity,
 #'   weights). Default `NULL`: as in the reference point simulations,
 #'   per-year weights, M, `h` and `R0` averaged over the historical years
-#'   (see [est.ref.levels()]) and the first element of `dat$Msel` and
+#'   (see [est_ref_levels()]) and the first element of `dat$Msel` and
 #'   `dat$sel`.
 #'
 #' @return The spawning output or yield per recruit, one value per element
 #'   of `FM`.
 #'
 #' @examples
-#' dat <- check.dat(stocklist$mlh, verbose = FALSE)
+#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
 #' ## spawning potential ratio at F = 0.2
 #' sbr(0.2, dat) / sbr(0, dat)
 #' ## yield per recruit curve
@@ -388,7 +356,7 @@ sbr <- function(FM, dat, out = 0, year = NULL) {
     spawning <- dat$spawning
     pick <- function(x, y) if(is.list(x)) x[[min(y, length(x))]] else x
     if(is.null(year)){
-        d <- ref.dat(dat)
+        d <- ref_dat(dat)
         y <- 1
     }else{
         if(length(year) != 1 || !is.finite(year) || year < 1)
@@ -400,16 +368,16 @@ sbr <- function(FM, dat, out = 0, year = NULL) {
     weight <- col(d$weight)
     weightF <- col(d$weightF)
     M <- d$M[min(y, nrow(d$M)), ]
-    MAA <- M[dat$as2s] * as.age.season(pick(d$Msel, y))
-    sel <- as.age.season(pick(d$sel, y))
-    mat <- spawn.mat(dat) * fecun.of(dat)
+    MAA <- M[dat$as2s] * as_age_season(pick(d$Msel, y))
+    sel <- as_age_season(pick(d$sel, y))
+    mat <- spawn_mat(dat) * fecun_of(dat)
     pzbm <- if(is.null(dat$pzbm)) 0 else dat$pzbm
     if(any(!is.finite(c(MAA, sel, weight, mat))))
         stop("sbr() needs finite natural mortality, selectivity, weight and maturity at age.")
     one <- function(f){
         FAA <- f / ns * sel
         ZAA <- MAA + FAA
-        N <- initdistR(MAA, FAA, ns, asmax, indage0, spawning, 1)
+        N <- init_dist_r(MAA, FAA, ns, asmax, indage0, spawning, 1)
         phi <- yield <- 0
         for(s in 1:ns){
             if(spawning[s] > 0)
@@ -417,7 +385,7 @@ sbr <- function(FM, dat, out = 0, year = NULL) {
                     sum(N * weight * mat * exp(-pzbm * ZAA))
             N[indage0] <- spawning[s]
             yield <- yield + sum(FAA / ZAA * N * (1 - exp(-ZAA)) * weightF)
-            N <- age.naas(N * exp(-ZAA), asmax, indage0)
+            N <- age_naas(N * exp(-ZAA), asmax, indage0)
         }
         if(out == 0) phi / sum(spawning[spawning > 0]) else yield
     }
@@ -436,7 +404,7 @@ sbr <- function(FM, dat, out = 0, year = NULL) {
 #' @param fmin lower bound
 #' @return the result of [optimise()] on the log scale
 #' @keywords internal
-search.fmsy <- function(fn, fmax = 10, fmax.limit = 100, fmin = 0.001){
+search_fmsy <- function(fn, fmax = 10, fmax.limit = 100, fmin = 0.001){
     upper <- max(fmax, 10 * fmin)
     fmax.limit <- max(fmax.limit, upper)
     ## a collapsed stock can give NaN: no yield

@@ -2,6 +2,40 @@
 
 ## Breaking changes
 
+* All functions are renamed to snake_case, e.g. check_dat(), run_mse(),
+  init_pop(), advance_pop(), sim_pop(), plot_iamse_cw(); there are no aliases
+  for the old names. Arguments and the elements of dat and set keep their
+  names. The deprecated est.ref.levels.stochastic() and
+  est.productivity.stochastic() are removed (use est_ref_levels() and
+  est_productivity()). Old -> new: add.future() -> add_future(), advancepop()
+  -> advance_pop(), check.dat() -> check_dat(), check.set() -> check_set(),
+  check.spict.dat() -> check_spict_dat(), combine.resMSE() ->
+  combine_res_mse(), condition.on.spict() -> condition_on_spict(),
+  def.hcr.conscat() -> def_hcr_conscat(), def.hcr.escape() ->
+  def_hcr_escape(), def.hcr.index() -> def_hcr_index(), def.hcr.pseudo() ->
+  def_hcr_pseudo(), def.hcr.ref() -> def_hcr_ref(), def.hcr.sam() ->
+  def_hcr_sam(), def.hcr.spict() -> def_hcr_spict(), def.hcr.spict.ices() ->
+  def_hcr_spict_ices(), est.cons.mets() -> est_cons_mets(), est.depletion() ->
+  est_depletion(), est.metrics() -> est_metrics(), est.productivity() ->
+  est_productivity(), est.ref.levels() -> est_ref_levels(), est.tac() ->
+  est_tac(), fpat() -> f_pat(), gen.noise() -> gen_noise(), get.converged() ->
+  get_converged(), get.errs() -> get_errs(), get.f() -> get_f(),
+  get.leslie.r() -> get_leslie_r(), get.spict.targets() ->
+  get_spict_targets(), get.ssb0() -> get_ssb0(), gettacs() -> get_tacs(),
+  hcr.ids() -> hcr_ids(), iamse.col() -> iamse_col(), iamse.cols() ->
+  iamse_cols(), iamse.par() -> iamse_par(), initdistR() -> init_dist_r(),
+  initpop() -> init_pop(), is.hcr() -> is_hcr(), muconv() -> mu_conv(),
+  plotiamse() -> plot_iamse(), plotiamse.b() -> plot_iamse_b(),
+  plotiamse.boxplot() -> plot_iamse_boxplot(), plotiamse.conditioning() ->
+  plot_iamse_conditioning(), plotiamse.cw() -> plot_iamse_cw(), plotiamse.f()
+  -> plot_iamse_f(), plotiamse.kobe() -> plot_iamse_kobe(), plotiamse.lh() ->
+  plot_iamse_lh(), plotiamse.prod() -> plot_iamse_prod(), plotiamse.quant() ->
+  plot_iamse_quant(), plotiamse.refs() -> plot_iamse_refs(),
+  plotiamse.tradeoff() -> plot_iamse_tradeoff(), plotiamse.ts() ->
+  plot_iamse_ts(), recfunc() -> rec_func(), run.mse() -> run_mse(), sdconv()
+  -> sd_conv(), simpop() -> sim_pop(), spict.reportmode1.ok() ->
+  spict_reportmode1_ok(), thin.resMSE() -> thin_res_mse().
+
 * HCRs are now objects. def.hcr.*() return a rule of class "hcr" (a function
   with attributes id and type) instead of assigning a function to the global
   environment and returning its name. set$hcr is a list of rules:

@@ -10,7 +10,7 @@
 
 #' Colours of the iamse plots
 #'
-#' @description `iamse.cols()` returns the categorical palette of the
+#' @description `iamse_cols()` returns the categorical palette of the
 #'   package, derived from the colours of its logo: blue, orange, green, rose,
 #'   plum, gold, sky and wine, in that order. The order is fixed: the first
 #'   three colours remain distinguishable for readers with red-green colour
@@ -19,7 +19,7 @@
 #'   of the plotting functions. Beyond eight rules, the colours repeat and the
 #'   plotting functions switch to dashed lines.
 #'
-#'   `iamse.col()` returns the colours of other plot elements: `"ink"`
+#'   `iamse_col()` returns the colours of other plot elements: `"ink"`
 #'   (text, axes, the historical period; the navy of the logo), `"muted"`
 #'   (secondary text), `"grid"`, `"hist"` (shading of the historical
 #'   period), `"ref"` (reference points).
@@ -31,12 +31,12 @@
 #' @return A character vector of colours.
 #'
 #' @examples
-#' iamse.cols(3)
-#' barplot(rep(1, 8), col = iamse.cols(), border = NA, axes = FALSE)
-#' iamse.col("ink")
+#' iamse_cols(3)
+#' barplot(rep(1, 8), col = iamse_cols(), border = NA, axes = FALSE)
+#' iamse_col("ink")
 #'
 #' @export
-iamse.cols <- function(n = 8, alpha = 1){
+iamse_cols <- function(n = 8, alpha = 1){
     pal <- c(blue = "#0769A2", orange = "#DD7614", green = "#076E23",
              rose = "#C94362", plum = "#7449A9", gold = "#CDA608",
              sky = "#5CACEA", wine = "#922943")
@@ -46,9 +46,9 @@ iamse.cols <- function(n = 8, alpha = 1){
 }
 
 
-#' @rdname iamse.cols
+#' @rdname iamse_cols
 #' @export
-iamse.col <- function(what = c("ink", "muted", "grid", "hist", "ref")){
+iamse_col <- function(what = c("ink", "muted", "grid", "hist", "ref")){
     what <- match.arg(what)
     switch(what,
            ink = "#0B2545",     ## navy of the logo
@@ -61,17 +61,17 @@ iamse.col <- function(what = c("ink", "muted", "grid", "hist", "ref")){
 
 ## Colours of the HCRs: follow the rule, not its position in a subset, so
 ## that a rule keeps its colour when others are left out of a plot
-hcr.cols <- function(all, shown = all, cols = NULL){
+hcr_cols <- function(all, shown = all, cols = NULL){
     n <- length(all)
     if(is.null(cols)){
-        cols <- iamse.cols(n)
+        cols <- iamse_cols(n)
     }else cols <- rep_len(cols, n)
     names(cols) <- all
     cols[shown]
 }
 
 ## line types: solid up to eight rules, then dashed for the repeated colours
-hcr.lty <- function(all, shown = all){
+hcr_lty <- function(all, shown = all){
     lty <- ifelse(seq_along(all) > 8, 2, 1)
     names(lty) <- all
     lty[shown]
@@ -83,21 +83,21 @@ hcr.lty <- function(all, shown = all){
 #' @description Sets [graphics::par()] to the style of the package plots:
 #'   horizontal axis labels, short ticks, axis lines in the navy of the logo,
 #'   and narrow margins. Returns the previous settings, so that
-#'   `op <- iamse.par(); ...; par(op)` restores them.
+#'   `op <- iamse_par(); ...; par(op)` restores them.
 #'
 #' @param ... Further arguments to [graphics::par()], e.g. `mfrow`.
 #'
 #' @return The previous graphical parameters, invisibly.
 #'
 #' @examples
-#' op <- iamse.par(mfrow = c(1, 2))
-#' plot(1:10, col = iamse.cols(1), pch = 16)
-#' plot(10:1, col = iamse.cols(2)[2], pch = 16)
+#' op <- iamse_par(mfrow = c(1, 2))
+#' plot(1:10, col = iamse_cols(1), pch = 16)
+#' plot(10:1, col = iamse_cols(2)[2], pch = 16)
 #' par(op)
 #'
 #' @export
-iamse.par <- function(...){
-    ink <- iamse.col("ink")
+iamse_par <- function(...){
+    ink <- iamse_col("ink")
     graphics::par(las = 1, tcl = -0.25, mgp = c(2.4, 0.5, 0),
                   mar = c(3.6, 4.2, 1.2, 1), col.axis = ink, col.lab = ink,
                   fg = ink, cex.axis = 0.85, ...)
@@ -106,21 +106,21 @@ iamse.par <- function(...){
 
 ## an empty panel in the package style: light horizontal grid lines, axes
 ## without the box
-empty.panel <- function(xlim, ylim, xlab = "", ylab = "", xaxt = "s",
+empty_panel <- function(xlim, ylim, xlab = "", ylab = "", xaxt = "s",
                         yaxt = "s", log = "", grid = TRUE, ...){
-    ink <- iamse.col("ink")
+    ink <- iamse_col("ink")
     graphics::plot(NA, xlim = xlim, ylim = ylim, ann = FALSE,
                    xaxt = "n", yaxt = "n", bty = "n", log = log, ...)
     usr <- graphics::par("usr")
     yt <- graphics::axTicks(2)
-    if(grid) graphics::abline(h = yt, col = iamse.col("grid"), lwd = 1)
-    ## the axes carry their own style, also without iamse.par()
+    if(grid) graphics::abline(h = yt, col = iamse_col("grid"), lwd = 1)
+    ## the axes carry their own style, also without iamse_par()
     ax <- function(side, at = NULL, labels = TRUE)
         graphics::axis(side, at = at, labels = labels, col = ink, col.ticks = ink,
                        col.axis = ink, lwd = 0, lwd.ticks = 1, las = 1,
                        tcl = -0.25, mgp = c(2.4, 0.5, 0), cex.axis = 0.85)
     if(xaxt != "n") ax(1)
-    ylabs <- axis.labels(yt)
+    ylabs <- axis_labels(yt)
     if(yaxt != "n") ax(2, at = yt, labels = ylabs)
     wl <- if(yaxt != "n") max(graphics::strwidth(ylabs, units = "inches", cex = 0.85)) /
                               graphics::par("csi") else 0
@@ -134,7 +134,7 @@ empty.panel <- function(xlim, ylim, xlab = "", ylab = "", xaxt = "s",
 }
 
 ## compact axis labels: 1200000 -> 1.2M
-axis.labels <- function(x){
+axis_labels <- function(x){
     ax <- max(abs(x), na.rm = TRUE)
     if(!is.finite(ax) || ax < 1e4) return(format(x, trim = TRUE, scientific = FALSE,
                                                  drop0trailing = TRUE))
@@ -155,7 +155,7 @@ band <- function(x, lo, up, col){
 
 ## labels in the right margin at the given heights, moved apart so that they
 ## do not overlap
-margin.labels <- function(y, labels, cols, cex = 0.8){
+margin_labels <- function(y, labels, cols, cex = 0.8){
     ok <- is.finite(y)
     if(!any(ok)) return(invisible(NULL))
     y <- y[ok]; labels <- labels[ok]; cols <- cols[ok]
@@ -172,17 +172,17 @@ margin.labels <- function(y, labels, cols, cex = 0.8){
 }
 
 ## legend in the package style
-iamse.legend <- function(pos, legend, col, lwd = 2, lty = 1, pch = NA,
+iamse_legend <- function(pos, legend, col, lwd = 2, lty = 1, pch = NA,
                          ncol = 1, cex = 0.85, bg = NA, ...){
     graphics::legend(pos, legend = legend, col = col, lwd = lwd, lty = lty,
                      pch = pch, ncol = ncol, cex = cex, seg.len = 1.6,
-                     text.col = iamse.col("ink"), inset = 0.01,
+                     text.col = iamse_col("ink"), inset = 0.01,
                      bty = if(is.na(bg)) "n" else "o", bg = bg,
-                     box.col = if(is.na(bg)) NA else iamse.col("grid"), ...)
+                     box.col = if(is.na(bg)) NA else iamse_col("grid"), ...)
 }
 
 ## text with a white halo, readable on top of lines
-halo.text <- function(x, y, labels, col = iamse.col("ink"), cex = 0.8, ...){
+halo_text <- function(x, y, labels, col = iamse_col("ink"), cex = 0.8, ...){
     d <- graphics::strheight("M", cex = cex) * 0.08
     dx <- graphics::strwidth("M", cex = cex) * 0.08
     for(a in seq(0, 2 * pi, length.out = 9)[-9])

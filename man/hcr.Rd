@@ -2,13 +2,13 @@
 % Please edit documentation in R/hcr.R
 \name{hcr}
 \alias{hcr}
-\alias{is.hcr}
+\alias{is_hcr}
 \alias{print.hcr}
 \title{Create a harvest control rule}
 \usage{
 hcr(fun, id, type = c("tac", "f", "escapement"))
 
-is.hcr(x)
+is_hcr(x)
 
 \method{print}{hcr}(x, ...)
 }
@@ -16,7 +16,7 @@ is.hcr(x)
 \item{fun}{A function with the arguments `obs`, `tacs` and `pars`, see
 Details.}
 
-\item{id}{Character string identifying the rule, in [run.mse()] results,
+\item{id}{Character string identifying the rule, in [run_mse()] results,
 summaries and plots. Has to be unique among the rules of one run.}
 
 \item{type}{`"tac"` (default), `"f"` or `"escapement"`, see Details.}
@@ -31,7 +31,7 @@ The function with class `"hcr"` and the attributes `id` and
 }
 \description{
 `hcr()` turns a function into a harvest control rule (HCR)
-  that can be evaluated with [run.mse()]. The `def.hcr.*()` functions use it
+  that can be evaluated with [run_mse()]. The `def_hcr_*()` functions use it
   to create the built-in rules; use it directly for your own rules.
 }
 \details{
@@ -48,28 +48,28 @@ An HCR is called in every assessment year of the projection with
       selectivity and weight at age-season (`n`, `m`, `sel`, `weight`), the
       number of seasons `ns`}
   }
-  It returns `tacs` with one row added by [gettacs()]. A rule of
-  `type = "tac"` gives its advice as a catch (`TAC.` of [gettacs()]),
+  It returns `tacs` with one row added by [get_tacs()]. A rule of
+  `type = "tac"` gives its advice as a catch (`TAC.` of [get_tacs()]),
   which the operating model converts to the fishing mortality that takes
   it. A rule of `type = "f"` gives its advice as an annual fishing
-  mortality (`F.` of [gettacs()]), which is applied directly; the realised
+  mortality (`F.` of [get_tacs()]), which is applied directly; the realised
   catch is recorded as its TAC. A rule of `type = "escapement"` gives its
   advice as the total biomass to leave at the end of the advice period
-  (`B.` of [gettacs()]); the operating model fishes at the fishing
+  (`B.` of [get_tacs()]); the operating model fishes at the fishing
   mortality that leaves it (none if the stock is below it), at most at the
   annual F in `F.` (if given), and records the realised catch as its TAC.
 }
 \examples{
 ## advise the same catch every year
 constTAC <- hcr(function(obs, tacs = NULL, pars = NULL)
-                    gettacs(tacs. = tacs, id. = "constTAC", TAC. = 1000,
+                    get_tacs(tacs. = tacs, id. = "constTAC", TAC. = 1000,
                             obs. = obs),
                 id = "constTAC")
 constTAC
 
 ## fish at half of Fmsy
 halfFmsy <- hcr(function(obs, tacs = NULL, pars = NULL)
-                    gettacs(tacs. = tacs, id. = "halfFmsy",
+                    get_tacs(tacs. = tacs, id. = "halfFmsy",
                             F. = 0.5 * pars$fmsy, obs. = obs),
                 id = "halfFmsy", type = "f")
 
@@ -77,5 +77,5 @@ halfFmsy <- hcr(function(obs, tacs = NULL, pars = NULL)
 
 }
 \seealso{
-[gettacs()], [run.mse()], `vignette("hcrs", package = "iamse")`
+[get_tacs()], [run_mse()], `vignette("hcrs", package = "iamse")`
 }

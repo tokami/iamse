@@ -1,7 +1,7 @@
 #' Example stock list for iamse
 #'
 #' Life-history parameters of three example stocks, for use with
-#' [check.dat()]: `dat <- check.dat(stocklist$mlh)`.
+#' [check_dat()]: `dat <- check_dat(stocklist$mlh)`.
 #'
 #' @format A named list of three stocks, each a list of parameters:
 #' \describe{
@@ -9,7 +9,7 @@
 #'   \item{mlh}{medium life history (pollack, *Pollachius pollachius*)}
 #'   \item{slh}{slow life history}
 #' }
-#' The parameters read by [check.dat()] are `Linf` and `K` (von Bertalanffy
+#' The parameters read by [check_dat()] are `Linf` and `K` (von Bertalanffy
 #' growth, cm and 1/year), `amax` (maximum age), `M` (natural mortality),
 #' `Lm50`, `Lm95` (length at 50% and 95% maturity, also used for gear
 #' selectivity, as no `Ls50`/`Ls95` are given), `lwa`, `lwb` (length-weight
@@ -18,7 +18,7 @@
 #' including duplicates such as `linf`, `k` and `a0`, are kept from the source
 #' of the table and are not used by iamse.
 #'
-#' `M` is the average natural mortality of the adults; [check.dat()] scales
+#' `M` is the average natural mortality of the adults; [check_dat()] scales
 #' Gislason's size-dependent natural mortality to it, so younger fish have a
 #' higher M.
 #'

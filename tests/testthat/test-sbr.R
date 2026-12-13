@@ -10,22 +10,22 @@ sbr.setup <- function(ns, spawning, pzbm = 0, fecun = 1){
     d0$pzbm <- pzbm
     d0$spawning <- spawning
     d0$fecun <- fecun
-    dat <- check.dat(d0, verbose = FALSE)
-    set <- zero.noise(check.set())
+    dat <- check_dat(d0, verbose = FALSE)
+    set <- zero_noise(check_set())
     set$refYears <- 300
-    set$errs <- list(time = get.errs(dat, set, 1:300),
-                     rep = get.errs(dat, set, 1, rep = TRUE))
+    set$errs <- list(time = get_errs(dat, set, 1:300),
+                     rep = get_errs(dat, set, 1, rep = TRUE))
     list(dat = dat, set = set)
 }
 
-test_that("sbr() is the equilibrium of simpop() per recruit", {
+test_that("sbr() is the equilibrium of sim_pop() per recruit", {
     cases <- list(list(ns = 1, spawning = 1, pzbm = 0),
                   list(ns = 4, spawning = c(0, 0, 0, 1), pzbm = 0.3))
     for(cs in cases){
         s <- sbr.setup(cs$ns, cs$spawning, cs$pzbm,
                        fecun = seq(0.5, 2, length.out = 9))
-        sp <- simpop(log(0.3), ref.dat(s$dat), s$set, out = 0)
-        ## simpop's SSB2 is the spawning output of the last season
+        sp <- sim_pop(log(0.3), ref_dat(s$dat), s$set, out = 0)
+        ## sim_pop's SSB2 is the spawning output of the last season
         expect_equal(sbr(0.3, s$dat), tail(sp$SSB2, 1), tolerance = 1e-8)
         expect_equal(sbr(0.3, s$dat, out = 1), tail(sp$CW, 1), tolerance = 1e-8)
     }
@@ -33,7 +33,7 @@ test_that("sbr() is the equilibrium of simpop() per recruit", {
 
 test_that("sbr() averages over the spawning seasons and is vectorised", {
     s <- sbr.setup(4, c(0.2, 0.5, 0.3, 0))
-    sp <- simpop(log(0.3), ref.dat(s$dat), s$set, out = 0)
+    sp <- sim_pop(log(0.3), ref_dat(s$dat), s$set, out = 0)
     expect_equal(sbr(0.3, s$dat, out = 1), tail(sp$CW, 1), tolerance = 1e-8)
     fs <- c(0, 0.2, 0.5)
     expect_equal(sbr(fs, s$dat), sapply(fs, sbr, dat = s$dat))
@@ -60,23 +60,23 @@ test_that("with pzbm > 0 an unfished stock recruits R0 and Beverton-Holt follows
         d0$h <- 0.7
         d0$pzbm <- 0.3
         d0$spawning <- if(ns == 1) 1 else c(0, 0.6, 0, 0.4)
-        dat <- check.dat(d0, verbose = FALSE)
-        set <- zero.noise(check.set())
+        dat <- check_dat(d0, verbose = FALSE)
+        set <- zero_noise(check_set())
         set$refYears <- 300
-        set$errs <- list(time = get.errs(dat, set, 1:300),
-                         rep = get.errs(dat, set, 1, rep = TRUE))
-        datr <- ref.dat(dat)
-        ## unfished: simpop() (rec of the last season) and initpop()
-        sp0 <- simpop(log(1e-12), datr, set, out = 0)
+        set$errs <- list(time = get_errs(dat, set, 1:300),
+                         rep = get_errs(dat, set, 1, rep = TRUE))
+        datr <- ref_dat(dat)
+        ## unfished: sim_pop() (rec of the last season) and init_pop()
+        sp0 <- sim_pop(log(1e-12), datr, set, out = 0)
         expect_equal(tail(sp0$rec, 1) / dat$spawning[ns], 1e6,
                      tolerance = 1e-9)
         dat0 <- dat
         dat0$FM[] <- 0
-        ip <- initpop(dat0, set, verbose = FALSE)
+        ip <- init_pop(dat0, set, verbose = FALSE)
         expect_equal(tail(rowSums(ip$rec), 1), 1e6, tolerance = 1e-9)
         ## fished, one spawning season: equilibrium recruitment from sbr()
         if(ns == 1){
-            sp <- simpop(log(0.3), datr, set, out = 0)
+            sp <- sim_pop(log(0.3), datr, set, out = 0)
             r <- sbr(0.3, dat) / sbr(0, dat)
             h <- 0.7
             expect_equal(tail(sp$rec, 1), 1e6 * (4*h*r - (1-h)) / ((5*h-1) * r),
@@ -95,9 +95,9 @@ test_that("an unfished stock recruits R0 in every one of several spawning season
         d0$h <- 0.7
         d0$pzbm <- pz
         d0$spawning <- c(0.3, 0.2, 0.5, 0)
-        dat <- check.dat(d0, verbose = FALSE)
+        dat <- check_dat(d0, verbose = FALSE)
         dat$FM[] <- 0
-        ip <- initpop(dat, zero.noise(check.set()), verbose = FALSE)
+        ip <- init_pop(dat, zero_noise(check_set()), verbose = FALSE)
         expect_equal(as.numeric(tail(ip$rec, 1)), 1e6 * dat$spawning,
                      tolerance = 1e-9)
     }

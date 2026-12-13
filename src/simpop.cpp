@@ -5,7 +5,7 @@
 using namespace Rcpp;
 
 // [[Rcpp::export]]
-NumericVector initdist(NumericVector MAA, NumericVector FAA, double R0, NumericVector spawning, int indage0){
+NumericVector init_dist(NumericVector MAA, NumericVector FAA, double R0, NumericVector spawning, int indage0){
 
   int asmax = MAA.size();
   int ns = spawning.size();
@@ -48,7 +48,7 @@ NumericVector initdist(NumericVector MAA, NumericVector FAA, double R0, NumericV
   // plus group: each season's contribution is discounted by the number of
   // seasons it has already spent in the plus group at the start of season 1,
   // then accumulated over all past years at the plus group's annual survival
-  // exp(-ns * ZAA(asmax-1)). Must stay identical to initdistR() in R/utility.R.
+  // exp(-ns * ZAA(asmax-1)). Must stay identical to init_dist_r() in R/utility.R.
   double plusdenom = 1 - exp(-ns * ZAA(asmax-1));
   for(int s=0; s<ns; s++){
     int d = ((sstar - s) % ns + ns) % ns;
@@ -70,7 +70,7 @@ NumericVector initdist(NumericVector MAA, NumericVector FAA, double R0, NumericV
 
 // Recruitment from the stock-recruitment function for spawning biomass SSB.
 // SPR (unfished spawning biomass per recruit) is only used by "bevholt".
-// Used both by simpop() and by eqrec(), so the two cannot diverge.
+// Used both by sim_pop() and by eq_rec_cpp(), so the two cannot diverge.
 double srfun(std::string SR, double SSB, double SPR, double R0, double h,
              double bp, double recBeta, double recGamma){
   double rec = 0.0;
@@ -94,16 +94,16 @@ double srfun(std::string SR, double SSB, double SPR, double R0, double h,
 }
 
 
-// Unfished spawning biomass per recruit in season s, as simpop() computes it
+// Unfished spawning biomass per recruit in season s, as sim_pop() computes it
 // for the Beverton-Holt function.
-double sprseason(NumericVector MAA, NumericVector mat, NumericVector weight,
+double spr_season(NumericVector MAA, NumericVector mat, NumericVector weight,
                  NumericVector spawning, int indage0, int s, double fecun,
                  double pzbm){
   int asmax = MAA.size();
   NumericVector F0(asmax);
-  NumericVector N = initdist(MAA, F0, 1.0, spawning, indage0);
+  NumericVector N = init_dist(MAA, F0, 1.0, spawning, indage0);
   // the season loop up to the start of season s, with the recruits of the
-  // earlier spawning seasons (as get.ssb0() in R)
+  // earlier spawning seasons (as get_ssb0() in R)
   for(int k=0; k<s; k++){
     N(indage0-1) = spawning(k);
     for(int a=0; a<asmax; a++){
@@ -125,8 +125,8 @@ double sprseason(NumericVector MAA, NumericVector mat, NumericVector weight,
 
 // Equilibrium annual recruitment under constant mortality.
 //
-// With constant recruitment R the population is R * initdist(MAA, FAA, 1),
-// an exact equilibrium of simpop()'s season loop, so the spawning biomass in
+// With constant recruitment R the population is R * init_dist(MAA, FAA, 1),
+// an exact equilibrium of sim_pop()'s season loop, so the spawning biomass in
 // season s is R * phi(s), with phi(s) the spawning biomass per recruit. The
 // equilibrium R solves R = SR(R * phi(s)). For all implemented functions
 // SR(S)/S does not increase with S, so q(R) = SR(R phi)/R - 1 has at most one
@@ -135,7 +135,7 @@ double sprseason(NumericVector MAA, NumericVector mat, NumericVector weight,
 // the stock cannot persist.
 //
 // [[Rcpp::export]]
-double eqrec(NumericVector MAA, NumericVector FAA, NumericVector mat,
+double eq_rec_cpp(NumericVector MAA, NumericVector FAA, NumericVector mat,
              NumericVector weight, double pzbm, NumericVector spawning,
              int indage0, std::string SR, double R0, double h, double bp,
              double recBeta, double recGamma){
@@ -144,17 +144,17 @@ double eqrec(NumericVector MAA, NumericVector FAA, NumericVector mat,
   int ns = spawning.size();
   double fecun = 1.0;
   NumericVector ZAA = MAA + FAA;
-  NumericVector N = initdist(MAA, FAA, 1.0, spawning, indage0);
+  NumericVector N = init_dist(MAA, FAA, 1.0, spawning, indage0);
   NumericVector phi(ns);
   NumericVector spr(ns);
 
-  // one year of simpop()'s season loop with recruitment 1
+  // one year of sim_pop()'s season loop with recruitment 1
   for(int s=0; s<ns; s++){
     phi(s) = 0.0;
     for(int a=0; a<asmax; a++){
       phi(s) += N(a) * mat(a) * weight(a) * exp(-pzbm * ZAA(a));
     }
-    spr(s) = sprseason(MAA, mat, weight, spawning, indage0, s, fecun, pzbm);
+    spr(s) = spr_season(MAA, mat, weight, spawning, indage0, s, fecun, pzbm);
     N(indage0-1) = spawning(s);
     for(int a=0; a<asmax; a++){
       N(a) = N(a) * exp(-ZAA(a));
@@ -201,20 +201,20 @@ double eqrec(NumericVector MAA, NumericVector FAA, NumericVector mat,
 }
 
 
-//' @name simpop
+//' @name sim_pop
 //'
 //' @title Simulate an age-based population
 //'
-//' @description `simpop()` simulates the population of `dat` under a
+//' @description `sim_pop()` simulates the population of `dat` under a
 //'   constant fishing mortality for `set$refYears` years, with the noise in
 //'   `set$errs`. It is the fast C++ engine of the equilibrium simulations of
-//'   [est.ref.levels()] and [est.productivity()], which optimise its yield
+//'   [est_ref_levels()] and [est_productivity()], which optimise its yield
 //'   over `logFM`. Only the first element of `dat$Msel` and `dat$sel` is
 //'   used; time-varying stocks are handled per year by the caller.
 //'
 //' @param logFM Log of the annual fishing mortality.
-//' @param dat Data list, see [check.dat()].
-//' @param set Settings list, see [check.set()], with the noise of the
+//' @param dat Data list, see [check_dat()].
+//' @param set Settings list, see [check_set()], with the noise of the
 //'   simulation in `set$errs`.
 //' @param out `1` returns the mean or median (`set$refMethod`) surplus
 //'   production (the yield at equilibrium) over the last `set$refYearsMSY`
@@ -230,7 +230,7 @@ double eqrec(NumericVector MAA, NumericVector FAA, NumericVector mat,
 
 
 // [[Rcpp::export]]
-List simpop(double logFM, List dat, List set, int out) {
+List sim_pop(double logFM, List dat, List set, int out) {
 
   double FM = exp(logFM);
 
@@ -257,10 +257,10 @@ List simpop(double logFM, List dat, List set, int out) {
   List selList = as<List>(dat["sel"]);
   IntegerVector s1vec = as<IntegerVector>(dat["s1vec"]);
   // maturity in the spawning biomass: the biomass-weighted maturity matw
-  // (see check.dat()), or the proportion mature for lists without it
+  // (see check_dat()), or the proportion mature for lists without it
   NumericVector mat = dat.containsElementNamed("matw") ?
     as<NumericVector>(dat["matw"]) : as<NumericVector>(dat["mat"]);
-  // relative fecundity per unit of mature biomass (see check.dat()); a single
+  // relative fecundity per unit of mature biomass (see check_dat()); a single
   // value is recycled
   NumericVector fecin = dat.containsElementNamed("fecun") ?
     as<NumericVector>(dat["fecun"]) : NumericVector::create(1.0);
@@ -386,9 +386,9 @@ List simpop(double logFM, List dat, List set, int out) {
     mate(a) = mat(a) * eRepMat * fec(a);  // spawning output per unit biomass
     weighte(a) = weight(a) * eRepW;
   }
-  double Req = eqrec(MAAe, FAAe, mate, weighte, pzbm, spawning, indage0, SR,
+  double Req = eq_rec_cpp(MAAe, FAAe, mate, weighte, pzbm, spawning, indage0, SR,
                      R0 * eRepR0, h * eRepH, bp, recBeta, recGamma);
-  NumericVector NAAS = initdist(MAAe, FAAe, Req, spawning, indage0);
+  NumericVector NAAS = init_dist(MAAe, FAAe, Req, spawning, indage0);
 
   // for(int a=0; a<asmax; a++){
   //   std::cout << "NAAS(" << a << "): " << NAAS(a) << std::endl;
@@ -439,9 +439,9 @@ List simpop(double logFM, List dat, List set, int out) {
       // SR
       if(SR == "bevholt"){
         double R0t = R0y * eTimeR0(y) * eRepR0;
-        NAAStmp = initdist(MAA, F0, R0t, spawning, indage0);
+        NAAStmp = init_dist(MAA, F0, R0t, spawning, indage0);
         // the season loop up to the start of season s, with the recruits
-        // of the earlier spawning seasons (as get.ssb0() in R)
+        // of the earlier spawning seasons (as get_ssb0() in R)
         for(int k=0; k<s; k++){
           NAAStmp(indage0-1) = R0t * spawning(k);
           for(int a=0; a<asmax; a++){

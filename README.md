@@ -21,7 +21,7 @@ and mortality can be included where data allow.
 link length-based observations to age-based dynamics.
 
 - **Stochastic reference points**: Simulation-based estimation of reference
-points (e.g. MSY, F_MSY, B_MSY, B_0) using `est.ref.levels()`.
+points (e.g. MSY, F_MSY, B_MSY, B_0) using `est_ref_levels()`.
 
 - **Dynamic (time-varying) processes and reference points**: Time-varying
 life-history parameters and reference points to reflect changing productivity.
@@ -54,12 +54,12 @@ remotes::install_github("tokami/iamse", build_vignettes = TRUE)
 
 Once the package is installed and loaded, a typical workflow is:
 
-1. Prepare life-history and stock data with `check.dat()`.
-2. Set up simulation and noise settings with `check.set()`.
+1. Prepare life-history and stock data with `check_dat()`.
+2. Set up simulation and noise settings with `check_set()`.
 3. Estimate reference points (deterministic or stochastic).
-4. Define one or more HCRs (e.g. `def.hcr.conscat()`, `def.hcr.ref()`, `def.hcr.spict()`, or your own with `hcr()`) and put them into `set$hcr` as a list.
-5. Run the MSE with `run.mse()`.
-6. Summarise and visualise results using the `plotiamse.*()` and `est.metrics()` functions.
+4. Define one or more HCRs (e.g. `def_hcr_conscat()`, `def_hcr_ref()`, `def_hcr_spict()`, or your own with `hcr()`) and put them into `set$hcr` as a list.
+5. Run the MSE with `run_mse()`.
+6. Summarise and visualise results using the `plot_iamse_*()` and `est_metrics()` functions.
 
 A basic example (mirroring the demo vignette):
 
@@ -70,10 +70,10 @@ library(iamse)
 data("stocklist")
 dat0 <- stocklist$mlh
 dat0$CVlen <- 0.1
-dat  <- check.dat(dat0)
+dat  <- check_dat(dat0)
 
 ## Simulation settings
-set <- check.set()
+set <- check_set()
 set$nysim   <- 20   # projection years
 set$nrep    <- 10   # number of replicates (low for demo)
 set$refMethod <- "median"
@@ -89,24 +89,24 @@ set$noise$time$C <- c(0.1, 0, 1)
 
 ## Stochastic reference points
 set$refN <- 100
-dat <- est.ref.levels(dat, set, fmax = 5,
+dat <- est_ref_levels(dat, set, fmax = 5,
                                  ncores = 2, plot = TRUE)
 
 dat$ref$Blim <- 0.2 * dat$ref$B0
 
 ## Define some HCRs
 set$hcr <- list(
-  iamse::def.hcr.ref(set. = set),                   # "noF"
-  iamse::def.hcr.ref(consF = "fmsy", set. = set),   # "refFmsy"
-  iamse::def.hcr.conscat(set. = set)                # "conscat"
+  iamse::def_hcr_ref(set. = set),                   # "noF"
+  iamse::def_hcr_ref(consF = "fmsy", set. = set),   # "refFmsy"
+  iamse::def_hcr_conscat(set. = set)                # "conscat"
 )
 
 
 ## Run MSE (single core for portability)
-resMSE <- run.mse(dat, set, ncores = 1, verbose = TRUE)
+resMSE <- run_mse(dat, set, ncores = 1, verbose = TRUE)
 
 ## Plot time series
-plotiamse(dat, set, resMSE)
+plot_iamse(dat, set, resMSE)
 ```
 
 # Documentation
@@ -128,7 +128,7 @@ articles cover:
 
 The [function reference](https://tokami.github.io/iamse/reference/) lists all
 functions by topic. In R, the help pages are available as usual, e.g.
-`?check.dat`, `?run.mse` or `?def.hcr.conscat`, and the articles with
+`?check_dat`, `?run_mse` or `?def_hcr_conscat`, and the articles with
 `browseVignettes("iamse")` (if the vignettes were installed).
 
 # Package requirements

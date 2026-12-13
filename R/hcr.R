@@ -1,7 +1,7 @@
 #' Create a harvest control rule
 #'
 #' @description `hcr()` turns a function into a harvest control rule (HCR)
-#'   that can be evaluated with [run.mse()]. The `def.hcr.*()` functions use it
+#'   that can be evaluated with [run_mse()]. The `def_hcr_*()` functions use it
 #'   to create the built-in rules; use it directly for your own rules.
 #'
 #' @details An HCR is called in every assessment year of the projection with
@@ -17,39 +17,39 @@
 #'       selectivity and weight at age-season (`n`, `m`, `sel`, `weight`), the
 #'       number of seasons `ns`}
 #'   }
-#'   It returns `tacs` with one row added by [gettacs()]. A rule of
-#'   `type = "tac"` gives its advice as a catch (`TAC.` of [gettacs()]),
+#'   It returns `tacs` with one row added by [get_tacs()]. A rule of
+#'   `type = "tac"` gives its advice as a catch (`TAC.` of [get_tacs()]),
 #'   which the operating model converts to the fishing mortality that takes
 #'   it. A rule of `type = "f"` gives its advice as an annual fishing
-#'   mortality (`F.` of [gettacs()]), which is applied directly; the realised
+#'   mortality (`F.` of [get_tacs()]), which is applied directly; the realised
 #'   catch is recorded as its TAC. A rule of `type = "escapement"` gives its
 #'   advice as the total biomass to leave at the end of the advice period
-#'   (`B.` of [gettacs()]); the operating model fishes at the fishing
+#'   (`B.` of [get_tacs()]); the operating model fishes at the fishing
 #'   mortality that leaves it (none if the stock is below it), at most at the
 #'   annual F in `F.` (if given), and records the realised catch as its TAC.
 #'
 #' @param fun A function with the arguments `obs`, `tacs` and `pars`, see
 #'   Details.
-#' @param id Character string identifying the rule, in [run.mse()] results,
+#' @param id Character string identifying the rule, in [run_mse()] results,
 #'   summaries and plots. Has to be unique among the rules of one run.
 #' @param type `"tac"` (default), `"f"` or `"escapement"`, see Details.
 #'
 #' @return The function with class `"hcr"` and the attributes `id` and
 #'   `type`.
 #'
-#' @seealso [gettacs()], [run.mse()], `vignette("hcrs", package = "iamse")`
+#' @seealso [get_tacs()], [run_mse()], `vignette("hcrs", package = "iamse")`
 #'
 #' @examples
 #' ## advise the same catch every year
 #' constTAC <- hcr(function(obs, tacs = NULL, pars = NULL)
-#'                     gettacs(tacs. = tacs, id. = "constTAC", TAC. = 1000,
+#'                     get_tacs(tacs. = tacs, id. = "constTAC", TAC. = 1000,
 #'                             obs. = obs),
 #'                 id = "constTAC")
 #' constTAC
 #'
 #' ## fish at half of Fmsy
 #' halfFmsy <- hcr(function(obs, tacs = NULL, pars = NULL)
-#'                     gettacs(tacs. = tacs, id. = "halfFmsy",
+#'                     get_tacs(tacs. = tacs, id. = "halfFmsy",
 #'                             F. = 0.5 * pars$fmsy, obs. = obs),
 #'                 id = "halfFmsy", type = "f")
 #'
@@ -76,7 +76,7 @@ hcr <- function(fun, id, type = c("tac", "f", "escapement")){
 #' @rdname hcr
 #' @param x An object.
 #' @export
-is.hcr <- function(x) inherits(x, "hcr")
+is_hcr <- function(x) inherits(x, "hcr")
 
 
 #' @rdname hcr
@@ -98,13 +98,13 @@ print.hcr <- function(x, ...){
 #' @description Returns the identifiers of the rules in `set$hcr`, for labels
 #'   and to select results.
 #'
-#' @param x An HCR created with [hcr()] or a `def.hcr.*()` function, a list of
+#' @param x An HCR created with [hcr()] or a `def_hcr_*()` function, a list of
 #'   them (e.g. `set$hcr`), or a character vector of identifiers.
 #'
 #' @return A character vector of identifiers.
 #'
 #' @export
-hcr.ids <- function(x){
+hcr_ids <- function(x){
     if(is.null(x)) return(character(0))
     if(is.character(x)) return(x)
     if(is.function(x)) x <- list(x)
@@ -126,10 +126,10 @@ hcr.ids <- function(x){
 #' @param envir where to look up HCRs given by name
 #' @return A list of HCRs, named by their identifiers.
 #' @keywords internal
-as.hcr.list <- function(x, envir = globalenv()){
+as_hcr_list <- function(x, envir = globalenv()){
     if(is.null(x) || length(x) == 0)
         stop("Please define at least one HCR in set$hcr, e.g. ",
-             "set$hcr <- list(def.hcr.ref(set. = set)).")
+             "set$hcr <- list(def_hcr_ref(set. = set)).")
     if(is.function(x)) x <- list(x)
     if(is.character(x)) x <- as.list(x)
     if(!is.list(x)) stop("set$hcr has to be a list of HCRs.")
@@ -139,14 +139,14 @@ as.hcr.list <- function(x, envir = globalenv()){
             if(length(h) != 1 || is.na(h) || !nzchar(h))
                 stop("set$hcr contains an empty HCR name.")
             if(!exists(h, envir = envir, mode = "function"))
-                stop("HCR '", h, "' not found. The def.hcr.*() functions ",
+                stop("HCR '", h, "' not found. The def_hcr_*() functions ",
                      "return the HCR instead of storing it in the global ",
                      "environment; pass it on directly, e.g. ",
-                     "set$hcr <- list(def.hcr.ref(set. = set)).",
+                     "set$hcr <- list(def_hcr_ref(set. = set)).",
                      call. = FALSE)
             byname <<- c(byname, h)
             fun <- get(h, envir = envir, mode = "function")
-            if(!is.hcr(fun)){
+            if(!is_hcr(fun)){
                 id <- attr(fun, "id")
                 fun <- hcr(fun, id = if(is.null(id)) h else as.character(id),
                            type = if(is.null(attr(fun, "type"))) "tac" else
@@ -155,11 +155,11 @@ as.hcr.list <- function(x, envir = globalenv()){
             return(fun)
         }
         if(!is.function(h)) stop("set$hcr contains an element that is not an HCR.")
-        if(!is.hcr(h)){
+        if(!is_hcr(h)){
             id <- attr(h, "id")
             if(is.null(id))
                 stop("set$hcr contains a function without an 'id'. Create ",
-                     "HCRs with hcr() or the def.hcr.*() functions.")
+                     "HCRs with hcr() or the def_hcr_*() functions.")
             h <- hcr(h, id = as.character(id),
                      type = if(is.null(attr(h, "type"))) "tac" else attr(h, "type"))
         }
@@ -168,7 +168,7 @@ as.hcr.list <- function(x, envir = globalenv()){
     if(length(byname))
         message("Looking up HCR(s) by name (", paste(byname, collapse = ", "),
                 "). This is deprecated: put the HCRs themselves into set$hcr.")
-    ids <- hcr.ids(out)
+    ids <- hcr_ids(out)
     if(anyDuplicated(ids))
         stop("set$hcr contains duplicated HCR ids: ",
              paste(unique(ids[duplicated(ids)]), collapse = ", "), ".")
@@ -177,7 +177,7 @@ as.hcr.list <- function(x, envir = globalenv()){
 }
 
 
-#' Finish an HCR created by a def.hcr.*() function
+#' Finish an HCR created by a def_hcr_*() function
 #'
 #' @description Forces the arguments the rule was defined with (so that it
 #'   does not depend on objects that change later), drops the settings list
@@ -191,7 +191,7 @@ as.hcr.list <- function(x, envir = globalenv()){
 #' @param drop names of objects to remove from the rule's environments
 #' @return the HCR
 #' @keywords internal
-new.hcr <- function(fun, id, type = "tac", env = NULL, drop = c("set.", "template")){
+new_hcr <- function(fun, id, type = "tac", env = NULL, drop = c("set.", "template")){
     e <- environment(fun)
     while(!identical(e, globalenv()) && !identical(e, emptyenv()) &&
           !isNamespace(e) && !identical(e, baseenv())){
@@ -210,24 +210,24 @@ new.hcr <- function(fun, id, type = "tac", env = NULL, drop = c("set.", "templat
 #' Resolve the fallback rule of an assessment-based HCR
 #'
 #' @param nonconvHCR `NULL` (constant catch with the defaults of
-#'   [def.hcr.conscat()]), an HCR, or the name of an HCR function in the
+#'   [def_hcr_conscat()]), an HCR, or the name of an HCR function in the
 #'   global environment
 #' @param set. settings list
 #' @return an HCR
 #' @keywords internal
-resolve.fallback <- function(nonconvHCR, set.){
+resolve_fallback <- function(nonconvHCR, set.){
     if(is.null(nonconvHCR))
-        return(def.hcr.conscat(set. = set.))
+        return(def_hcr_conscat(set. = set.))
     if(is.character(nonconvHCR)){
         if(length(nonconvHCR) == 1 && nonconvHCR == "conscat" &&
            !exists("conscat", envir = globalenv(), mode = "function"))
-            return(def.hcr.conscat(set. = set.))
+            return(def_hcr_conscat(set. = set.))
         if(!exists(nonconvHCR[1], envir = globalenv(), mode = "function"))
             stop("The fallback HCR '", nonconvHCR[1], "' was not found. Pass ",
-                 "the HCR itself, e.g. nonconvHCR = def.hcr.conscat(set. = set).")
+                 "the HCR itself, e.g. nonconvHCR = def_hcr_conscat(set. = set).")
         nonconvHCR <- get(nonconvHCR[1], envir = globalenv(), mode = "function")
     }
     if(!is.function(nonconvHCR))
-        stop("'nonconvHCR' has to be an HCR, e.g. def.hcr.conscat(set. = set).")
+        stop("'nonconvHCR' has to be an HCR, e.g. def_hcr_conscat(set. = set).")
     nonconvHCR
 }

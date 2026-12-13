@@ -59,13 +59,13 @@ sprat <- list(
 
 # Setting up seasons
 
-The number of seasons is set with `ns` before `check.dat()`. With quarterly
+The number of seasons is set with `ns` before `check_dat()`. With quarterly
 seasons, every age class is split into four age-season groups:
 
 ```{r}
 d <- sprat
 d$ns <- 4
-dat <- check.dat(d, verbose = FALSE)
+dat <- check_dat(d, verbose = FALSE)
 
 dat$asmax          ## number of age-season groups: (amax + 1) * ns
 round(dat$ages, 3) ## mean age of each age class (rows) in each season
@@ -96,7 +96,7 @@ Reference points for different numbers of seasons, with everything else
 unchanged:
 
 ```{r}
-set <- check.set()
+set <- check_set()
 set$refYears <- 150      ## years simulated per reference point evaluation
 set$refYearsMSY <- 50    ## years at the end used for long-term means
 
@@ -104,7 +104,7 @@ refs <- sapply(c(annual = 1, halfyear = 2, quarter = 4, month = 12),
                function(ns){
   d <- sprat
   d$ns <- ns
-  r <- est.ref.levels(check.dat(d, verbose = FALSE), set)$ref[1, ]
+  r <- est_ref_levels(check_dat(d, verbose = FALSE), set)$ref[1, ]
   c(Fmsy = r$Fmsy, MSY = r$MSY / 1e9, B0 = r$B0 / 1e9)
 })
 round(refs, 3)
@@ -129,13 +129,13 @@ high in the second half of the year, with the same annual total:
 ```{r}
 d <- sprat
 d$ns <- 4
-datM <- check.dat(d, verbose = FALSE)
+datM <- check_dat(d, verbose = FALSE)
 shape <- c(1, 1, 2, 2)
 datM$M <- matrix(sprat$M * shape / sum(shape), datM$ny, 4, byrow = TRUE)
 datM$M[1, ]
 
-rbind(even = unlist(est.ref.levels(dat, set)$ref[1, ]),
-      seasonal = unlist(est.ref.levels(datM, set)$ref[1, ]))[
+rbind(even = unlist(est_ref_levels(dat, set)$ref[1, ]),
+      seasonal = unlist(est_ref_levels(datM, set)$ref[1, ]))[
   , c("Fmsy", "MSY", "Bmsy", "B0")]
 ```
 
@@ -146,7 +146,7 @@ produce.
 # Seasonal fishing in the historical period
 
 The historical fishing mortality `dat$FM` can follow any seasonal pattern.
-`check.dat()` creates the fishing history of a developing fishery, peaking
+`check_dat()` creates the fishing history of a developing fishery, peaking
 at the natural mortality of the exploited ages and spread equally over the
 seasons; here we keep its annual level and concentrate fishing in the second
 half of the year:
@@ -156,21 +156,21 @@ d <- sprat
 d$ns <- 4
 d$catchSeasons <- 4          ## quarterly catch observations
 d$surveyTimes <- c(1/8, 5/8) ## mid-Q1 and mid-Q3 surveys
-dat <- check.dat(d, verbose = FALSE)
+dat <- check_dat(d, verbose = FALSE)
 
 Fannual <- rowSums(dat$FM)
 dat$FM <- outer(Fannual, c(0.1, 0.2, 0.4, 0.3))
 round(tail(dat$FM, 2), 3)
 ```
 
-`initpop()` simulates the historical period. The result has biomass, catch
+`init_pop()` simulates the historical period. The result has biomass, catch
 and recruitment per year and season:
 
 ```{r}
-set <- check.set()
-set$errs <- list(time = get.errs(dat, set, 1:dat$ny),
-                 rep = get.errs(dat, set, 1, rep = TRUE))
-pop <- initpop(dat, set, verbose = FALSE)
+set <- check_set()
+set$errs <- list(time = get_errs(dat, set, 1:dat$ny),
+                 rep = get_errs(dat, set, 1, rep = TRUE))
+pop <- init_pop(dat, set, verbose = FALSE)
 
 dim(pop$TSB)
 yrs <- 21:30
@@ -219,9 +219,9 @@ for the quarterly operating model and compare fishing at its true
 ```{r}
 d <- sprat
 d$ns <- 4
-dat <- check.dat(d, verbose = FALSE)
+dat <- check_dat(d, verbose = FALSE)
 
-set <- check.set()
+set <- check_set()
 set$nysim <- 20
 set$nrep <- 20
 set$seed <- 1
@@ -230,31 +230,31 @@ set$refYears <- 150
 set$refYearsMSY <- 50
 set$refN <- 20
 
-dat <- est.ref.levels(dat, set, ncores = 1)
+dat <- est_ref_levels(dat, set, ncores = 1)
 dat$ref$Blim <- 0.5 * dat$ref$Bmsy
 
 Fannual <- round(refs["Fmsy", "annual"], 2)
 c(quarterly = dat$ref$Fmsy[1], annual = Fannual)
 ```
 
-`def.hcr.ref()` defines reference rules: no fishing, fishing at the
+`def_hcr_ref()` defines reference rules: no fishing, fishing at the
 operating model's \(F_{MSY}\), and fishing at a fixed F.
 
 ```{r}
-set$hcr <- list(def.hcr.ref(set. = set),
-                def.hcr.ref(consF = "fmsy", set. = set),
-                def.hcr.ref(consF = Fannual, set. = set))
-hcr.ids(set$hcr)
+set$hcr <- list(def_hcr_ref(set. = set),
+                def_hcr_ref(consF = "fmsy", set. = set),
+                def_hcr_ref(consF = Fannual, set. = set))
+hcr_ids(set$hcr)
 
-res <- run.mse(dat, set, verbose = FALSE)
+res <- run_mse(dat, set, verbose = FALSE)
 ```
 
 ```{r, fig.height = 7}
-plotiamse(dat, set, res)
+plot_iamse(dat, set, res)
 ```
 
 ```{r}
-mets <- est.metrics(res, dat, set, mets = c("catch", "risk"))
+mets <- est_metrics(res, dat, set, mets = c("catch", "risk"))
 sapply(mets, function(x) x[, "mu"])
 ```
 

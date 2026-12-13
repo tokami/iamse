@@ -1,10 +1,10 @@
 #' Drop the parts of an MSE result that the analysis does not need
 #'
 #' @description Removes the per-replicate observation series, random
-#'   deviations and reference-level table from a [run.mse()] result. These make
-#'   up the great majority of the object but are not read by [est.metrics()],
-#'   [est.cons.mets()], [summary()], [get.converged()] or any of the
-#'   `plotiamse.*` functions, so dropping them on load makes a full analysis
+#'   deviations and reference-level table from a [run_mse()] result. These make
+#'   up the great majority of the object but are not read by [est_metrics()],
+#'   [est_cons_mets()], [summary()], [get_converged()] or any of the
+#'   `plot_iamse_*` functions, so dropping them on load makes a full analysis
 #'   fit in memory.
 #'
 #' @details A result of 50 replicates x 18 harvest control rules over a
@@ -24,16 +24,16 @@
 #'   advice table (`tacs`) and the terminal numbers and fishing mortality at
 #'   age (`lastNAA`, `lastFAA`).
 #'
-#' @param x An object returned by [run.mse()] or [combine.resMSE()].
+#' @param x An object returned by [run_mse()] or [combine_res_mse()].
 #' @param keep Optional character vector of field names to keep instead of the
 #'   default set. Names that a replicate does not have are ignored.
 #'
 #' @return `x` with each replicate reduced to `keep`, class and names retained.
 #'
-#' @seealso [combine.resMSE()], [run.mse()]
+#' @seealso [combine_res_mse()], [run_mse()]
 #'
 #' @export
-thin.resMSE <- function(x, keep = NULL){
+thin_res_mse <- function(x, keep = NULL){
 
     if(is.null(keep))
         keep <- c("TSB", "SSB", "ESB", "CW", "FM", "rec",
@@ -53,7 +53,7 @@ thin.resMSE <- function(x, keep = NULL){
 
 #' Combine MSE results run in separate chunks
 #'
-#' @description Merges several [run.mse()] result objects that hold different
+#' @description Merges several [run_mse()] result objects that hold different
 #'   replicates of the same set of harvest control rules into one object, by
 #'   concatenating the replicates of each HCR. Use it when a run is split over
 #'   several jobs (e.g. one job per seed on a cluster) and the chunks have to
@@ -63,20 +63,20 @@ thin.resMSE <- function(x, keep = NULL){
 #'   in the same order. Replicates are renumbered consecutively, so that the
 #'   result looks like a single run with `sum(sapply(x, function(y)
 #'   length(y[[1]])))` replicates. Remember to set `set$nrep` to that total
-#'   before passing `set` on to [est.metrics()] or the plotting functions.
+#'   before passing `set` on to [est_metrics()] or the plotting functions.
 #'
-#' @param x A list of objects returned by [run.mse()].
+#' @param x A list of objects returned by [run_mse()].
 #'
 #' @return A single object of class `"iamse"`, with the replicates of all
 #'   chunks pooled per HCR.
 #'
-#' @seealso [run.mse()], [get.converged()]
+#' @seealso [run_mse()], [get_converged()]
 #'
 #' @export
-combine.resMSE <- function(x){
+combine_res_mse <- function(x){
 
     if(!inherits(x, "list") || length(x) == 0)
-        stop("'x' has to be a non-empty list of run.mse() results.")
+        stop("'x' has to be a non-empty list of run_mse() results.")
     x <- x[!vapply(x, is.null, logical(1))]
     if(length(x) == 0) stop("'x' contains no results.")
 
@@ -112,12 +112,12 @@ combine.resMSE <- function(x){
 
 #' Converged replicates of an MSE
 #'
-#' @description `get.converged()` keeps the replicates in which the
+#' @description `get_converged()` keeps the replicates in which the
 #'   assessments of the harvest control rules converged (column `conv` of the
-#'   advice table, see [gettacs()]), so that the rules are compared on the
+#'   advice table, see [get_tacs()]), so that the rules are compared on the
 #'   same replicates.
 #'
-#' @param mse MSE results, see [run.mse()].
+#' @param mse MSE results, see [run_mse()].
 #' @param convyears Projection years (advice rows) in which the assessment
 #'   has to have converged; `"all"` (default) all of them, `NA` none (all
 #'   replicates are kept).
@@ -135,10 +135,10 @@ combine.resMSE <- function(x){
 #'   original number, as an object of class `"iamse"`; with `out = 1`, the
 #'   number of replicates per rule.
 #'
-#' @seealso [est.metrics()]
+#' @seealso [est_metrics()]
 #'
 #' @export
-get.converged <- function(mse, convyears = "all", convhcrs = "all", out = 0, verbose = FALSE) {
+get_converged <- function(mse, convyears = "all", convhcrs = "all", out = 0, verbose = FALSE) {
 
     nhcr <- length(mse)
     hcrs <- names(mse)
@@ -232,7 +232,7 @@ get.converged <- function(mse, convyears = "all", convhcrs = "all", out = 0, ver
 
 
     ## Keep the object usable downstream: without the names and the class,
-    ## summary() does not dispatch to summary.iamse() and the plotiamse.*
+    ## summary() does not dispatch to summary.iamse() and the plot_iamse_*
     ## functions cannot select HCRs by name.
     names(res) <- hcrs
     class(res) <- c("list", "iamse")
@@ -258,15 +258,15 @@ get.converged <- function(mse, convyears = "all", convhcrs = "all", out = 0, ver
 #'
 #' @return The standard deviation on the log scale.
 #'
-#' @seealso [muconv()]
+#' @seealso [mu_conv()]
 #'
 #' @examples
-#' sdl <- sdconv(1, 0.3)
-#' mul <- muconv(1, 0.3)
+#' sdl <- sd_conv(1, 0.3)
+#' mul <- mu_conv(1, 0.3)
 #' c(mean = exp(mul + sdl^2 / 2), sd = sqrt((exp(sdl^2) - 1) * exp(2 * mul + sdl^2)))
 #'
 #' @export
-sdconv <- function(mu, sd) (log(1 + ((sd^2)/(mu^2))))^0.5
+sd_conv <- function(mu, sd) (log(1 + ((sd^2)/(mu^2))))^0.5
 
 
 #' Log-scale mean of a log-normal distribution
@@ -280,19 +280,19 @@ sdconv <- function(mu, sd) (log(1 + ((sd^2)/(mu^2))))^0.5
 #'
 #' @return The mean on the log scale.
 #'
-#' @seealso [sdconv()]
+#' @seealso [sd_conv()]
 #'
 #' @export
-muconv <- function(mu, sd) log(mu) - 0.5 * log(1 + ((sd^2)/(mu^2)))
+mu_conv <- function(mu, sd) log(mu) - 0.5 * log(1 + ((sd^2)/(mu^2)))
 
 
 #' Generate (auto-correlated) log-normal noise
 #'
-#' @description `gen.noise()` draws multiplicative log-normal noise, either
+#' @description `gen_noise()` draws multiplicative log-normal noise, either
 #'   a time series with first-order auto-correlation or, with `mv = TRUE`, a
 #'   vector per age (or length class) with a correlation that decreases with
 #'   the distance between ages. It generates every noise of the simulations,
-#'   see `set$noise` in [check.set()].
+#'   see `set$noise` in [check_set()].
 #'
 #' @param n Number of values (time steps, or rows with `mv = TRUE`).
 #' @param sd Standard deviation on the log scale.
@@ -300,12 +300,12 @@ muconv <- function(mu, sd) log(mu) - 0.5 * log(1 + ((sd^2)/(mu^2)))
 #'   between neighbouring ages (\eqn{\rho^{|i - j|}}). Default `0`.
 #' @param bias.cor Bias correction: `0` (default) none, the median of the
 #'   noise is 1; `1` the log-scale mean is \eqn{-sd^2/2}, so that the mean
-#'   is 1; `2` the noise is drawn with [muconv()] and [sdconv()], with mean 1
+#'   is 1; `2` the noise is drawn with [mu_conv()] and [sd_conv()], with mean 1
 #'   and standard deviation `sd` on the natural scale. With `mv = TRUE` only
 #'   `0` and `1`.
 #' @param mv Logical; multivariate noise over ages or lengths. Default
 #'   `FALSE`.
-#' @param dat Data list, see [check.dat()]; needed with `mv = TRUE` for the
+#' @param dat Data list, see [check_dat()]; needed with `mv = TRUE` for the
 #'   number of ages (`amax + 1`), age-season groups (`asmax`) or length
 #'   classes. Default `NULL`.
 #' @param by.asmax Logical; with `mv = TRUE`, one value per age-season
@@ -318,7 +318,7 @@ muconv <- function(mu, sd) log(mu) - 0.5 * log(1 + ((sd^2)/(mu^2)))
 #'
 #' @details With `rho > 0`, the log noise is an AR(1) process around the
 #'   log-scale mean (`bias.cor`) with stationary standard deviation `sd`
-#'   (`sdconv(1, sd)` with `bias.cor = 2`), so the bias correction holds for
+#'   (`sd_conv(1, sd)` with `bias.cor = 2`), so the bias correction holds for
 #'   autocorrelated noise as well.
 #'
 #' @return A vector of `n` values on the natural scale, or with `mv = TRUE`
@@ -327,7 +327,7 @@ muconv <- function(mu, sd) log(mu) - 0.5 * log(1 + ((sd^2)/(mu^2)))
 #'
 #' @examples
 #' set.seed(1)
-#' e <- gen.noise(1000, sd = 0.3, rho = 0.5, bias.cor = 1)
+#' e <- gen_noise(1000, sd = 0.3, rho = 0.5, bias.cor = 1)
 #' mean(e)
 #'
 #' @importFrom MASS mvrnorm
@@ -335,7 +335,7 @@ muconv <- function(mu, sd) log(mu) - 0.5 * log(1 + ((sd^2)/(mu^2)))
 #' @importFrom utils tail
 #'
 #' @export
-gen.noise <- function(n,
+gen_noise <- function(n,
                       sd,
                       rho = 0,
                       bias.cor = 0,
@@ -386,7 +386,7 @@ gen.noise <- function(n,
         }else if(bias.cor == 1){
             mu <- -sd^2/2; sdl <- sd
         }else if(bias.cor == 2){
-            mu <- muconv(1, sd); sdl <- sdconv(1, sd)
+            mu <- mu_conv(1, sd); sdl <- sd_conv(1, sd)
         }else stop("bias.cor has to be 0, 1, or 2. Please check the different set$noise* settings.")
 
         if(rho > 0){
@@ -417,19 +417,19 @@ gen.noise <- function(n,
 
 #' Noise of one replicate or time step
 #'
-#' @description `get.errs()` returns the noise of all processes and
+#' @description `get_errs()` returns the noise of all processes and
 #'   observations for the time steps `x`: the values of `set$errs` if given
 #'   (to reproduce or condition a simulation), otherwise new noise drawn with
-#'   [gen.noise()] from `set$noise`. With `hist`, auto-correlated noise
+#'   [gen_noise()] from `set$noise`. With `hist`, auto-correlated noise
 #'   continues from the last value of `hist$errs`, and the new values are
 #'   appended to it.
 #'
-#' @param dat Data list, see [check.dat()].
-#' @param set Settings list, see [check.set()].
+#' @param dat Data list, see [check_dat()].
+#' @param set Settings list, see [check_set()].
 #' @param x Indices of the years (`set$errs$time`) or replicate
 #'   (`set$errs$rep`) to return.
 #' @param hist The state of the stock with the noise so far (`hist$errs`),
-#'   see [initpop()]. Default `NULL`.
+#'   see [init_pop()]. Default `NULL`.
 #' @param rep Logical; noise between replicates (`set$noise$rep`,
 #'   `set$errs$rep`) instead of over time. Default `FALSE`.
 #'
@@ -443,7 +443,7 @@ gen.noise <- function(n,
 #' @importFrom utils tail
 #'
 #' @export
-get.errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
+get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
 
     n <- length(x)
   nsurv <- length(dat$surveyTimes)
@@ -546,59 +546,59 @@ get.errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
     }
     eE <- errs.in$eE[x]
 
-    if(is.null(eF) || all(is.na(eF))) eF <- gen.noise(n, noise$F[1], noise$F[2],
+    if(is.null(eF) || all(is.na(eF))) eF <- gen_noise(n, noise$F[1], noise$F[2],
                                                       bias.cor = noise$F[3],
                                                       hist = tail(hist.errs$eF,1))
-    if(is.null(eR) || all(is.na(eR))) eR <- gen.noise(n, noise$R[1], noise$R[2],
+    if(is.null(eR) || all(is.na(eR))) eR <- gen_noise(n, noise$R[1], noise$R[2],
                                                       bias.cor = noise$R[3],
                                                       hist = tail(hist.errs$eR,1))
-    if(is.null(eM) || all(is.na(eM))) eM <- gen.noise(n, noise$M[1], noise$M[2],
+    if(is.null(eM) || all(is.na(eM))) eM <- gen_noise(n, noise$M[1], noise$M[2],
                                                       bias.cor = noise$M[3],
                                                       hist = tail(hist.errs$eM,1))
-    if(is.null(eH) || all(is.na(eH))) eH <- gen.noise(n, noise$H[1], noise$H[2],
+    if(is.null(eH) || all(is.na(eH))) eH <- gen_noise(n, noise$H[1], noise$H[2],
                                                       bias.cor = noise$H[3],
                                                       hist = tail(hist.errs$eH,1))
-    if(is.null(eR0) || all(is.na(eR0))) eR0 <- gen.noise(n, noise$R0[1], noise$R0[2],
+    if(is.null(eR0) || all(is.na(eR0))) eR0 <- gen_noise(n, noise$R0[1], noise$R0[2],
                                                          bias.cor = noise$R0[3],
                                                          hist = tail(hist.errs$eR0,1))
-    if(is.null(eAlpha) || all(is.na(eAlpha))) eAlpha <- gen.noise(n, noise$Alpha[1], noise$Alpha[2],
+    if(is.null(eAlpha) || all(is.na(eAlpha))) eAlpha <- gen_noise(n, noise$Alpha[1], noise$Alpha[2],
                                                                   bias.cor = noise$Alpha[3],
                                                                   hist = tail(hist.errs$eAlpha,1))
-    if(is.null(eBeta) || all(is.na(eBeta))) eBeta <- gen.noise(n, noise$Beta[1], noise$Beta[2],
+    if(is.null(eBeta) || all(is.na(eBeta))) eBeta <- gen_noise(n, noise$Beta[1], noise$Beta[2],
                                                                bias.cor = noise$Beta[3],
                                                                hist = tail(hist.errs$eBeta,1))
-    if(is.null(eMat) || all(is.na(eMat))) eMat <- gen.noise(n, noise$Mat[1], noise$Mat[2],
+    if(is.null(eMat) || all(is.na(eMat))) eMat <- gen_noise(n, noise$Mat[1], noise$Mat[2],
                                                             bias.cor = noise$Mat[3],
                                                             hist = tail(hist.errs$eMat,1))
-    if(is.null(eSel) || all(is.na(eSel))) eSel <- gen.noise(n, noise$Sel[1], noise$Sel[2],
+    if(is.null(eSel) || all(is.na(eSel))) eSel <- gen_noise(n, noise$Sel[1], noise$Sel[2],
                                                             bias.cor = noise$Sel[3],
                                                           , hist = tail(hist.errs$eSel,1))
-    if(is.null(eW) || all(is.na(eW))) eW <- gen.noise(n, noise$W[1], noise$W[2],
+    if(is.null(eW) || all(is.na(eW))) eW <- gen_noise(n, noise$W[1], noise$W[2],
                                                       bias.cor = noise$W[3],
                                                       hist = tail(hist.errs$eW,1))
-    if(is.null(eImp) || all(is.na(eImp))) eImp <- gen.noise(n, noise$Imp[1], noise$Imp[2],
+    if(is.null(eImp) || all(is.na(eImp))) eImp <- gen_noise(n, noise$Imp[1], noise$Imp[2],
                                                             bias.cor = noise$Imp[3],
                                                             hist = tail(hist.errs$eImp,1))
-    if(is.null(eC) || all(is.na(eC))) eC <- gen.noise(n, noise$C[1], noise$C[2],
+    if(is.null(eC) || all(is.na(eC))) eC <- gen_noise(n, noise$C[1], noise$C[2],
                                                       bias.cor = noise$C[3],
                                                       hist = tail(hist.errs$eC,1))
     if(is.null(eI) || length(eI) == 0 || all(is.na(eI))){
         eI <- list()
         for(i in 1:nsurv){
-            eI[[i]] <- gen.noise(n, noise$I[1], noise$I[2],
+            eI[[i]] <- gen_noise(n, noise$I[1], noise$I[2],
                                  bias.cor = noise$I[3],
                                  hist = tail(hist.errs$eI[[i]],1))
         }
     }
     if(is.null(eCmvA) || all(is.na(eCmvA)))
-        eCmvA <- gen.noise(n, noise$CmvA[1], noise$CmvA[2],
+        eCmvA <- gen_noise(n, noise$CmvA[1], noise$CmvA[2],
                            bias.cor = noise$CmvA[3],
                            mv = TRUE, dat = dat,
                            by.asmax = FALSE,
                            hist = tail(hist.errs$eCmvA,1))
     if((is.null(eCmvL) || all(is.na(eCmvL))) &&
        !is.null(dat$plba))
-        eCmvL <- gen.noise(n, noise$CmvL[1], noise$CmvL[2],
+        eCmvL <- gen_noise(n, noise$CmvL[1], noise$CmvL[2],
                            bias.cor = noise$CmvL[3],
                            mv = TRUE, dat = dat,
                            by.length = TRUE,
@@ -606,7 +606,7 @@ get.errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
     if(is.null(eImvA) || all(is.na(eImvA))){
         eImvA <- list()
         for(i in 1:nsurv){
-            eImvA[[i]] <- gen.noise(n, noise$ImvA[1], noise$ImvA[2],
+            eImvA[[i]] <- gen_noise(n, noise$ImvA[1], noise$ImvA[2],
                                     bias.cor = noise$ImvA[3],
                                     mv = TRUE, dat = dat,
                                     by.asmax = FALSE,
@@ -618,14 +618,14 @@ get.errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
        !is.null(dat$plba)){
         eImvL <- list()
         for(i in 1:nsurv){
-            eImvL[[i]] <- gen.noise(n, noise$ImvL[1], noise$ImvL[2],
+            eImvL[[i]] <- gen_noise(n, noise$ImvL[1], noise$ImvL[2],
                                     bias.cor = noise$ImvL[3],
                                     mv = TRUE, dat = dat,
                                     by.asmax = TRUE,
                                     hist = tail(hist.errs$eImvL[[i]],1))
         }
     }
-    if(is.null(eE) || all(is.na(eE))) eE <- gen.noise(n, noise$E[1], noise$E[2],
+    if(is.null(eE) || all(is.na(eE))) eE <- gen_noise(n, noise$E[1], noise$E[2],
                                                       bias.cor = noise$E[3],
                                                       hist = tail(hist.errs$eE,1))
 
@@ -686,7 +686,7 @@ get.errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
 
 #' Estimate depletion under alternative fishing mortalities
 #'
-#' `est.depletion()` evaluates the depletion level (typically biomass relative
+#' `est_depletion()` evaluates the depletion level (typically biomass relative
 #' to unfished biomass, \eqn{B/B_0}, or a related quantity) for a range of
 #' fishing mortalities. The function simulates the IAMSE operating model over
 #' a grid of fishing mortality values between `fmin` and `fmax`, using
@@ -697,9 +697,9 @@ get.errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
 #' mortality that leads to a target depletion level, controlled by the
 #' convergence tolerance `tol` and the flag `do.opt`.
 #'
-#' @param dat Data object as returned by [check.dat()], containing life-history
+#' @param dat Data object as returned by [check_dat()], containing life-history
 #'   and stock information for the operating model.
-#' @param set Optional settings list as returned by [check.set()]. If `NULL`
+#' @param set Optional settings list as returned by [check_set()]. If `NULL`
 #'   (default), internal defaults are used where possible. When supplied,
 #'   `set` controls aspects such as the number of years, projection horizon,
 #'   and noise structure.
@@ -734,15 +734,15 @@ get.errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
 #'   side effects (e.g. storing results in `dat`).
 #'
 #' @export
-est.depletion <- function(dat, set=NULL, fmin = 0.0001,
+est_depletion <- function(dat, set=NULL, fmin = 0.0001,
                           fmax = 100, nrep = 100, verbose = TRUE,
                           method = "percentile", B0K = FALSE,
                           tol = 0.0001, do.opt = TRUE) {
 
-    if(!any(names(dat) == "ref")) stop("Reference points are missing in dat. Use est.ref.levels() to estimate reference points.")
+    if(!any(names(dat) == "ref")) stop("Reference points are missing in dat. Use est_ref_levels() to estimate reference points.")
 
     if(is.null(set)){
-        set <- check.set()
+        set <- check_set()
         nrep <- 1
     }
     refs <- dat$ref
@@ -770,8 +770,8 @@ est.depletion <- function(dat, set=NULL, fmin = 0.0001,
     errs <- list()
     errs$time <- errs$rep <- vector("list", nrep)
     for(i in 1:nrep){
-        errs$time[[i]] <- get.errs(dat, set, 1:ny)
-        errs$rep[[i]] <- get.errs(dat, set, 1, rep = TRUE)
+        errs$time[[i]] <- get_errs(dat, set, 1:ny)
+        errs$rep[[i]] <- get_errs(dat, set, 1, rep = TRUE)
     }
 
     frel <- dat$FM/max(dat$FM)
@@ -780,12 +780,12 @@ est.depletion <- function(dat, set=NULL, fmin = 0.0001,
                    set, errs, outopt, optFn=1){
         datx <- dat
         setx <- set
-        fpat <- frel * exp(logfabs) / dat$ns
-        datx$FM <- fpat
+        f_pat <- frel * exp(logfabs) / dat$ns
+        datx$FM <- f_pat
         dreal <- sapply(1:nrep, function(x){
             setx$errs <- list(time = errs$time[[x]],
                               rep = errs$rep[[x]])
-            initpop(datx, setx, out.opt = outopt)
+            init_pop(datx, setx, out.opt = outopt)
         })
         if(method == "mean"){
             drealQ <- mean(dreal)
@@ -835,7 +835,7 @@ est.depletion <- function(dat, set=NULL, fmin = 0.0001,
 
 #' Estimate production curves
 #'
-#' `est.productivity()` relates the equilibrium biomass of the operating
+#' `est_productivity()` relates the equilibrium biomass of the operating
 #' model to its surplus production: for `nf` fishing mortalities between 0
 #' and `fmax`, the stock is simulated for `set$refYears` years, and the means
 #' of biomass (TSB, SSB, ESB), catch (CW) and surplus production (SP) over
@@ -848,11 +848,11 @@ est.depletion <- function(dat, set=NULL, fmin = 0.0001,
 #' quantiles `prob`; without noise or with `stochastic = FALSE`, a single
 #' deterministic replicate is used. If natural mortality, its age pattern or
 #' selectivity vary over the years, one curve is estimated for each
-#' distinct combination ([tv.combos()]), as in [est.ref.levels()].
+#' distinct combination ([tv_combos()]), as in [est_ref_levels()].
 #'
-#' @param dat Data object as returned by [check.dat()].
-#' @param set Settings list as returned by [check.set()]; default
-#'   `check.set()`.
+#' @param dat Data object as returned by [check_dat()].
+#' @param set Settings list as returned by [check_set()]; default
+#'   `check_set()`.
 #' @param stochastic Logical; stochastic (default) or deterministic curves.
 #' @param fmax Largest annual fishing mortality. Default is `10`.
 #' @param nf Number of fishing mortalities between 0 and `fmax`. Default is
@@ -860,7 +860,7 @@ est.depletion <- function(dat, set=NULL, fmin = 0.0001,
 #' @param prob Lower and upper quantile of the replicates. Default is
 #'   `c(0.1, 0.9)`.
 #' @param ncores Number of cores for the replicates. Default is `1`.
-#' @param plot Logical; plot the curves with [plotiamse.prod()]. Default is
+#' @param plot Logical; plot the curves with [plot_iamse_prod()]. Default is
 #'   `TRUE`.
 #' @param ny,tsSplit Not used, kept for compatibility.
 #'
@@ -871,24 +871,24 @@ est.depletion <- function(dat, set=NULL, fmin = 0.0001,
 #'   of each replicate) and `blim` (their median); `year` (the combination of
 #'   each historical year); `stochastic`, `nrep` and `prob`.
 #'
-#' @seealso [plotiamse.prod()], [est.ref.levels()]
+#' @seealso [plot_iamse_prod()], [est_ref_levels()]
 #' @examples
 #' \donttest{
 #' data(stocklist)
-#' dat <- check.dat(stocklist$mlh, verbose = FALSE)
-#' pr <- est.productivity(dat, nf = 30, plot = FALSE)
+#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' pr <- est_productivity(dat, nf = 30, plot = FALSE)
 #' pr$blim
 #' }
 #' @importFrom parallel mclapply
 #' @export
-est.productivity <- function(dat, set = NULL, stochastic = TRUE,
+est_productivity <- function(dat, set = NULL, stochastic = TRUE,
                              fmax = 10, nf = 100, prob = c(0.1, 0.9),
                              ncores = 1, plot = TRUE,
                              ny = NULL, tsSplit = NULL) {
 
-    if(is.null(set)) set <- check.set()
-    if(!stochastic || !has.noise(set)){
-        set <- zero.noise(set)
+    if(is.null(set)) set <- check_set()
+    if(!stochastic || !has_noise(set)){
+        set <- zero_noise(set)
         set$refN <- 1
     }
     nrep <- set$refN
@@ -900,11 +900,11 @@ est.productivity <- function(dat, set = NULL, stochastic = TRUE,
     errs <- list()
     errs$time <- errs$rep <- vector("list", nrep)
     for(i in 1:nrep){
-        errs$time[[i]] <- get.errs(dat, set, 1:nyref)
-        errs$rep[[i]] <- get.errs(dat, set, 1, rep = TRUE)
+        errs$time[[i]] <- get_errs(dat, set, 1:nyref)
+        errs$rep[[i]] <- get_errs(dat, set, 1, rep = TRUE)
     }
 
-    conds <- ref.conditions(dat, timevarying = TRUE)
+    conds <- ref_conditions(dat, timevarying = TRUE)
     fms <- seq(0, fmax, length.out = nf)
     vars <- c("TSB", "SSB", "ESB", "CW", "SP")
     summ <- function(arr, fun) {
@@ -920,7 +920,7 @@ est.productivity <- function(dat, set = NULL, stochastic = TRUE,
             setx <- set
             setx$errs <- list(time = errs$time[[x]], rep = errs$rep[[x]])
             t(vapply(fms, function(f){
-                pop <- simpop(log(max(f, 1e-30)), datx, setx, out = 0)
+                pop <- sim_pop(log(max(f, 1e-30)), datx, setx, out = 0)
                 ## long-term means, as for the reference points
                 c(mean(tail(pop$TSB, nyl)), mean(tail(pop$SSB, nyl)),
                   mean(tail(pop$ESB, nyl)), mean(tail(pop$CW, nyl)),
@@ -948,30 +948,15 @@ est.productivity <- function(dat, set = NULL, stochastic = TRUE,
                           nrep = nrep, prob = prob,
                           ests = meds),
                      class = "iamse.prod")
-    if(plot) plotiamse.prod(res)
+    if(plot) plot_iamse_prod(res)
     res
 }
 
 
-#' Estimate stochastic production curves (deprecated)
-#'
-#' @description Deprecated: use [est.productivity()], which is stochastic by
-#'   default.
-#' @param dat,set,fmax,nf,prob,ncores,plot see [est.productivity()]
-#' @return see [est.productivity()]
-#' @export
-est.productivity.stochastic <- function(dat, set = NULL, fmax = 10, nf = 1e3,
-                                        prob = c(0.1, 0.9), ncores = 1,
-                                        plot = TRUE){
-    deprecated.msg("est.productivity.stochastic()", "est.productivity()")
-    est.productivity(dat, set, stochastic = TRUE, fmax = fmax, nf = nf,
-                     prob = prob, ncores = ncores, plot = plot)
-}
-
 
 #' Patterns of historical fishing mortality
 #'
-#' @description `fpat()` returns a stylised history of the annual fishing
+#' @description `f_pat()` returns a stylised history of the annual fishing
 #'   mortality: 20 years without fishing, 10 years of increasing fishing up
 #'   to `fmax`, and then a flat, decreasing or increasing pattern.
 #'
@@ -983,10 +968,10 @@ est.productivity.stochastic <- function(dat, set = NULL, fmax = 10, nf = 1e3,
 #' @return A vector of 50 annual fishing mortalities.
 #'
 #' @examples
-#' plot(fpat(0.5, 2), type = "l", xlab = "Year", ylab = "F")
+#' plot(f_pat(0.5, 2), type = "l", xlab = "Year", ylab = "F")
 #'
 #' @export
-fpat <- function(fmax, fscen = 1) {
+f_pat <- function(fmax, fscen = 1) {
     fscen <- as.character(fscen)
     switch(fscen,
            "1" = {  ## flat
@@ -1034,7 +1019,7 @@ baranov <- function(F, M, N){
 
 #' Predict catch over a TAC period
 #'
-#' `predCatch()` computes the predicted catch over a TAC period, given fishing
+#' `pred_catch()` computes the predicted catch over a TAC period, given fishing
 #' mortality, numbers at age, natural mortality, selectivity, and other
 #' biological and stock–recruitment parameters. If a target TAC is supplied,
 #' the function can also return the difference between the predicted catch and
@@ -1055,7 +1040,7 @@ baranov <- function(F, M, N){
 #' @param weight Stock weight per age-season group, for the spawning and
 #'   total biomass (and the catch if `weightF` is not given).
 #' @param weightF Catch weight per age-season group, the mean weight of the
-#'   caught fish (see [check.dat()]), to convert numbers caught into catch
+#'   caught fish (see [check_dat()]), to convert numbers caught into catch
 #'   biomass. Default: `weight`.
 #' @param seasons Integer vector with the season indices included in the TAC
 #'   period (e.g. quarters or months within a year).
@@ -1106,7 +1091,7 @@ baranov <- function(F, M, N){
 #'
 #' @keywords internal
 #'
-predCatch <- function(logFM,
+pred_catch <- function(logFM,
                       NAA, MAA,
                       sel, weight, weightF = weight,
                       seasons, ns, y, h2, asmax, mat, pzbm, spawning,
@@ -1126,11 +1111,11 @@ predCatch <- function(logFM,
         ## next year when the period wraps, add recruits
         if(spawning[s] > 0 && i > 1){
             ## Survivors from previous season/year
-            SSB0 <- get.ssb0(MAA, mat, weight,
+            SSB0 <- get_ssb0(MAA, mat, weight,
                              fecun=1, asmax, ns, spawning,
                              R0, indage0, s, pzbm = pzbm)
             SSBtmp <- sum(NAAtmp * weight * mat * exp(-pzbm * Ztmp))
-            rec <- recfunc(h = h2, SSBPR0 = SSB0/R0, SSB = SSBtmp,
+            rec <- rec_func(h = h2, SSBPR0 = SSB0/R0, SSB = SSBtmp,
                            R0 = R0, method = SR, bp = bp,
                            beta = recBeta, gamma = recGamma)
             rec[rec<0] <- 1e-10
@@ -1158,10 +1143,10 @@ predCatch <- function(logFM,
 
 #' Solve for fishing mortality corresponding to a target TAC
 #'
-#' `get.f()` finds the fishing mortality (FM) that produces a given total
+#' `get_f()` finds the fishing mortality (FM) that produces a given total
 #' allowable catch (TAC) over a TAC period, accounting for seasonal structure,
 #' natural mortality, selectivity, and recruitment. Internally, it repeatedly
-#' calls the catch-prediction logic (e.g. [predCatch()]) and uses a numerical
+#' calls the catch-prediction logic (e.g. [pred_catch()]) and uses a numerical
 #' root-finding or optimisation routine to match predicted catch to the target
 #' `TAC`.
 #'
@@ -1180,7 +1165,7 @@ predCatch <- function(logFM,
 #' @param weight Stock weight per age-season group, for the spawning and
 #'   total biomass (and the catch if `weightF` is not given).
 #' @param weightF Catch weight per age-season group, the mean weight of the
-#'   caught fish (see [check.dat()]), to convert numbers caught into catch
+#'   caught fish (see [check_dat()]), to convert numbers caught into catch
 #'   biomass. Default: `weight`.
 #' @param seasons Integer vector with the season indices included in the TAC
 #'   period (e.g. quarters or months within a year).
@@ -1240,7 +1225,7 @@ predCatch <- function(logFM,
 #'   the given biological and seasonal assumptions.
 #'
 #' @export
-get.f <- function(TAC,
+get_f <- function(TAC,
                   NAA, MAA,
                   sel, weight, weightF = weight,
                   seasons, ns, y, h, asmax, mat,
@@ -1252,7 +1237,7 @@ get.f <- function(TAC,
 
     if(what == "TSB"){
         ## escapement: no fishing if the stock ends below the target anyway
-        b0 <- predCatch(-30, NAA = NAA, MAA = MAA, sel = sel, weight = weight,
+        b0 <- pred_catch(-30, NAA = NAA, MAA = MAA, sel = sel, weight = weight,
                         weightF = weightF, seasons = seasons, ns = ns, y = y, h2 = h,
                         asmax = asmax, mat = mat, pzbm = pzbm,
                         spawning = spawning, R0 = R0, SR = SR, bp = bp,
@@ -1260,7 +1245,7 @@ get.f <- function(TAC,
                         indage0 = indage0, out = 0, what = "TSB")
         if(!is.finite(TAC) || b0 <= TAC) return(0)
     }
-    opt <- nlminb(start = log(lastFM), objective = predCatch,
+    opt <- nlminb(start = log(lastFM), objective = pred_catch,
                   NAA = NAA, MAA = MAA,
                   sel = sel, weight = weight, weightF = weightF,
                   seasons = seasons, ns = ns, y = y,
@@ -1281,7 +1266,7 @@ get.f <- function(TAC,
 
 #' Selectivity at age from selectivity at length
 #'
-#' @description `getSel()` computes a logistic selectivity at length from
+#' @description `get_sel()` computes a logistic selectivity at length from
 #'   the lengths at 50\% and 95\% selectivity and converts it to
 #'   selectivity per age-season group with the probability of length at age.
 #'
@@ -1294,7 +1279,7 @@ get.f <- function(TAC,
 #'   each element of `L50`, `L95`.
 #'
 #' @keywords internal
-getSel <- function(L50, L95, mids, plba) {
+get_sel <- function(L50, L95, mids, plba) {
     n <- max(c(length(L50),length(L95)))
     sel <- vector("list", n)
     for(i in 1:n){
@@ -1314,7 +1299,7 @@ getSel <- function(L50, L95, mids, plba) {
 
 #' Maturity at age from maturity at length
 #'
-#' @description `getMat()` computes a logistic maturity at length from the
+#' @description `get_mat()` computes a logistic maturity at length from the
 #'   lengths at 50\% and 95\% maturity and converts it to maturity per
 #'   age-season group with the probability of length at age.
 #'
@@ -1326,7 +1311,7 @@ getSel <- function(L50, L95, mids, plba) {
 #' @return A vector of maturity per age-season group.
 #'
 #' @keywords internal
-getMat <- function(Lm50, Lm95, mids, plba) {
+get_mat <- function(Lm50, Lm95, mids, plba) {
     ## maturity at length
     matL <- (1 /(1 + exp(-log(19)*(mids - Lm50)/(Lm95 - Lm50))))
     ## maturity at age
@@ -1343,7 +1328,7 @@ getMat <- function(Lm50, Lm95, mids, plba) {
 
 #' Maximum natural mortality from Gislason's equation
 #'
-#' @description `getM()` returns the maximum over the length classes of the
+#' @description `get_m()` returns the maximum over the length classes of the
 #'   natural mortality at length of Gislason et al. (2010),
 #'   \eqn{\log M = a - b \log L + c \log L_\infty + \log K}, with the
 #'   lengths below 10 cm set to 10 cm.
@@ -1359,7 +1344,7 @@ getMat <- function(Lm50, Lm95, mids, plba) {
 #'
 #' @keywords internal
 #'
-getM <- function(Linf, K, mids, a = 0.55, b = 1.61, c = 1.44) {
+get_m <- function(Linf, K, mids, a = 0.55, b = 1.61, c = 1.44) {
     n <- max(c(length(a),length(b),length(c)))
     maxM <- rep(NA, n)
     for(i in 1:n){
@@ -1374,11 +1359,11 @@ getM <- function(Linf, K, mids, a = 0.55, b = 1.61, c = 1.44) {
 
 #' Natural mortality at age from Gislason's equation
 #'
-#' @description `getMsel()` computes the natural mortality at length of
+#' @description `get_msel()` computes the natural mortality at length of
 #'   Gislason et al. (2010),
 #'   \eqn{\log M = a - b \log L + c \log L_\infty + \log K}, and converts
 #'   it to natural mortality per age-season group with the probability of
-#'   length at age. [check.dat()] uses it unscaled and scales it to an adult
+#'   length at age. [check_dat()] uses it unscaled and scales it to an adult
 #'   mean of 1 itself.
 #'
 #' @param Linf Linf of vBGF
@@ -1398,7 +1383,7 @@ getM <- function(Linf, K, mids, a = 0.55, b = 1.61, c = 1.44) {
 #'
 #' @keywords internal
 #'
-getMsel <- function(Linf, K, mids, plba, a = 0.55, b = 1.61, c = 1.44,
+get_msel <- function(Linf, K, mids, plba, a = 0.55, b = 1.61, c = 1.44,
                     scale = TRUE, lunit = "cm", useBelow10 = FALSE) {
     if(lunit == "mm"){
         mids <- mids / 10
@@ -1435,7 +1420,7 @@ getMsel <- function(Linf, K, mids, plba, a = 0.55, b = 1.61, c = 1.44,
 
 #' Calculate spawning stock biomass at F = 0 (SSB0)
 #'
-#' `get.ssb0()` computes spawning stock biomass under zero fishing mortality
+#' `get_ssb0()` computes spawning stock biomass under zero fishing mortality
 #' (often referred to as SSB0), based on natural mortality, maturity, weight,
 #' and fecundity-at-age, accounting for seasonal structure and the timing of
 #' spawning. Optionally, a non-zero fishing mortality (`FM`) can be supplied to
@@ -1475,7 +1460,7 @@ getMsel <- function(Linf, K, mids, plba, a = 0.55, b = 1.61, c = 1.44,
 #'   vs. absolute biomass) depends on how `R0` is used internally.
 #'
 #' @export
-get.ssb0 <- function (M, mat, weight, fecun = 1,
+get_ssb0 <- function (M, mat, weight, fecun = 1,
                       asmax, ns, spawning,
                       R0, indage0, season, FM=NULL, pzbm = 0) {
 
@@ -1484,7 +1469,7 @@ get.ssb0 <- function (M, mat, weight, fecun = 1,
     }
     ZAA <-  M + FM
 
-    NAAS <- initdistR(M, FM=FM, ns, asmax, indage0, spawning, R0)
+    NAAS <- init_dist_r(M, FM=FM, ns, asmax, indage0, spawning, R0)
     ##    print(NAAS)
 
     ## SSB0 season dependent: the season loop of the operating model from
@@ -1510,7 +1495,7 @@ get.ssb0 <- function (M, mat, weight, fecun = 1,
 
 #' Stock-recruitment function
 #'
-#' @description `recfunc()` computes the recruitment produced by a spawning
+#' @description `rec_func()` computes the recruitment produced by a spawning
 #'   output under one of several stock-recruitment functions.
 #'
 #' @param h Steepness (`"bevholt"`).
@@ -1544,10 +1529,10 @@ get.ssb0 <- function (M, mat, weight, fecun = 1,
 #'
 #' @examples
 #' ssb <- seq(0, 2e6, length.out = 5)
-#' recfunc(h = 0.74, SSBPR0 = 2, SSB = ssb, R0 = 1e6)
+#' rec_func(h = 0.74, SSBPR0 = 2, SSB = ssb, R0 = 1e6)
 #'
 #' @export
-recfunc <- function(h, SSBPR0, SSB,  R0 = 1e6, method = "bevholt", bp = 0,
+rec_func <- function(h, SSBPR0, SSB,  R0 = 1e6, method = "bevholt", bp = 0,
                     beta = 0, gamma = 0, alpha = 0) {
 
     if(method == "bevholt"){
@@ -1594,10 +1579,10 @@ recfunc <- function(h, SSBPR0, SSB,  R0 = 1e6, method = "bevholt", bp = 0,
 #'   whose age-season groups land on `asmax`. Summing over all past years then
 #'   gives a geometric series with the plus group's annual survival,
 #'   `exp(-ns * ZAA[asmax])` — the operating model applies `ZAA[asmax]`, and
-#'   only that, to the plus group in every season (see [initpop()]).
+#'   only that, to the plus group in every season (see [init_pop()]).
 #'
-#'   Must stay identical to the C++ `initdist()` in `src/simpop.cpp` and to
-#'   `initdist.ad()`; `dev/conditioning_checks.R` asserts all three against a
+#'   Must stay identical to the C++ `init_dist()` in `src/simpop.cpp` and to
+#'   `init_dist_ad()`; `dev/conditioning_checks.R` asserts all three against a
 #'   long iteration of the operating model's own season loop.
 #'
 #' @param M natural mortality per age-season group
@@ -1611,7 +1596,7 @@ recfunc <- function(h, SSBPR0, SSB,  R0 = 1e6, method = "bevholt", bp = 0,
 #' @return Numeric vector of length `asmax`.
 #'
 #' @export
-initdistR <- function(M, FM=NULL, ns, asmax, indage0, spawning, R0=1){
+init_dist_r <- function(M, FM=NULL, ns, asmax, indage0, spawning, R0=1){
 
     if(is.null(FM)){
         FM <- 0
@@ -1648,9 +1633,9 @@ initdistR <- function(M, FM=NULL, ns, asmax, indage0, spawning, R0=1){
 }
 
 
-check.par <- function(x, n){
+check_par <- function(x, n){
     ## one value per year: shorter vectors are extended with their last value,
-    ## longer ones (values for projection years, see add.future()) cut to n
+    ## longer ones (values for projection years, see add_future()) cut to n
     if(length(x) == 0 || length(x) == n) return(x)
     if(length(x) > n) return(x[seq_len(n)])
     c(x, rep(x[length(x)], n - length(x)))
@@ -1659,14 +1644,14 @@ check.par <- function(x, n){
 
 ##' Intrinsic growth rate and generation time from a Leslie matrix
 ##'
-##' @description `get.leslie.r()` estimates the intrinsic rate of
+##' @description `get_leslie_r()` estimates the intrinsic rate of
 ##'     population increase \eqn{r} (the log of the dominant eigenvalue of
 ##'     an annual Leslie matrix) and the generation time (the mean age of
 ##'     the spawners in the unfished stock), with the natural mortality of
 ##'     the last historical year. Useful e.g. as priors of a surplus
 ##'     production model.
 ##'
-##' @param dat Data list, see [check.dat()].
+##' @param dat Data list, see [check_dat()].
 ##'
 ##' @details Adapted from the package SPMpriors of Henning Winker.
 ##'
@@ -1674,7 +1659,7 @@ check.par <- function(x, n){
 ##'     the generation time (years).
 ##'
 ##' @export
-get.leslie.r <- function(dat){
+get_leslie_r <- function(dat){
 
     MAA <- dat$M[nrow(dat$M),] * dat$Msel[[1]]
     FM <- 0
@@ -1684,7 +1669,7 @@ get.leslie.r <- function(dat){
     spawning <- dat$spawning
     R0 <- dat$R0
     weight <- dat$weight
-    mat <- spawn.mat(dat)
+    mat <- spawn_mat(dat)
     fecun <- dat$fecun
     season <- 1
 
@@ -1694,7 +1679,7 @@ get.leslie.r <- function(dat){
     swt <- weight * mat * exp(-pzbm * MAA)
 
     ZAA <- MAA + FM
-    NAAS <- initdistR(MAA, FM = FM, ns, asmax, indage0, spawning, R0)
+    NAAS <- init_dist_r(MAA, FM = FM, ns, asmax, indage0, spawning, R0)
     while(season > 1){
         NAAS <- NAAS * exp(-ZAA)
         NAAS[asmax] <- NAAS[asmax] + NAAS[asmax - 1]
@@ -1705,14 +1690,14 @@ get.leslie.r <- function(dat){
     NAAS <- NAAS / R0
 
     ##  compute unfished Spawning biomass per recruit (SBR0)
-    ssb0 <- get.ssb0(MAA,
+    ssb0 <- get_ssb0(MAA,
                      mat, weight, fecun,
                      asmax, ns, spawning,
                      R0, indage0, season, pzbm = pzbm)
     ssbpr0 <- ssb0 / R0
     ## ssbpr0 <- sum(NAAS * weight * mat) ## same
 
-    R <- recfunc(dat$h, ssbpr0, 1, dat$R0, dat$SR, dat$bp,
+    R <- rec_func(dat$h, ssbpr0, 1, dat$R0, dat$SR, dat$bp,
                  dat$recBeta, dat$recGamma, dat$recAlpha)
 
     ## Make Leslie matrix
@@ -1751,7 +1736,7 @@ get.leslie.r <- function(dat){
 #' @return The padded matrix.
 #'
 #' @keywords internal
-pad.M <- function(M, nyears, ns, name = "dat$M"){
+pad_m <- function(M, nyears, ns, name = "dat$M"){
     if(!is.matrix(M))
         stop(name, " is not a matrix. It should be a matrix with ", ns,
              " columns and at least one row.")
@@ -1781,7 +1766,7 @@ pad.M <- function(M, nyears, ns, name = "dat$M"){
 #' @return A single integer.
 #'
 #' @keywords internal
-resolve.seed <- function(seed, nrep = 1){
+resolve_seed <- function(seed, nrep = 1){
     if(is.null(seed) || (length(seed) == 1 && is.na(seed))){
         return(sample.int(.Machine$integer.max - nrep, 1))
     }
@@ -1806,7 +1791,7 @@ resolve.seed <- function(seed, nrep = 1){
 #' @return The padded list.
 #'
 #' @keywords internal
-pad.list <- function(x, nyears){
+pad_list <- function(x, nyears){
     n <- length(x)
     if(n <= 1 || n >= nyears) return(x)
     c(x, rep(x[n], nyears - n))
@@ -1816,18 +1801,18 @@ pad.list <- function(x, nyears){
 #' Equilibrium recruitment of the operating model
 #'
 #' @description Annual recruitment at which the operating model of
-#'     [initpop()] is in equilibrium under constant mortality, used to start
-#'     its burn-in (and [sim.hist()]) at the equilibrium for the initial
+#'     [init_pop()] is in equilibrium under constant mortality, used to start
+#'     its burn-in (and [sim_hist()]) at the equilibrium for the initial
 #'     fishing mortality instead of at the unfished recruitment.
 #'
 #' @details With constant recruitment `R` the population is
-#'     `R * NAAS1` (`NAAS1` = [initdistR()] with `R0 = 1`, an exact
+#'     `R * NAAS1` (`NAAS1` = [init_dist_r()] with `R0 = 1`, an exact
 #'     equilibrium of the season loop), so the spawning biomass in spawning
 #'     season `s` is `R * phi(s)`. The equilibrium solves
-#'     `R = eR * recfunc(SSB = R * phi(s))`, which has a closed form for
+#'     `R = eR * rec_func(SSB = R * phi(s))`, which has a closed form for
 #'     `"bevholt"`, `"bevholt2"`, `"ricker"` and `"average"`:
 #'     `(eR phi - a) / (b phi)`, `log(eR bp phi) / (beta phi)` and `eR R0`.
-#'     A stock that cannot replace itself gets 1e-10 (the floor [initpop()]
+#'     A stock that cannot replace itself gets 1e-10 (the floor [init_pop()]
 #'     uses for negative recruitment), which keeps logarithms and gradients
 #'     finite when an optimiser tries F above Fcrash. With several spawning
 #'     seasons, the spawning-weighted mean over seasons is returned. The
@@ -1839,12 +1824,12 @@ pad.list <- function(x, nyears){
 #' @param weight,mat weight and maturity at age-season.
 #' @param pzbm proportion of total mortality before maturation.
 #' @param spawning spawning proportion per season.
-#' @param asmax,indage0,ns age-season dimensions, see [check.dat()].
-#' @param SR stock-recruitment function, see [recfunc()].
+#' @param asmax,indage0,ns age-season dimensions, see [check_dat()].
+#' @param SR stock-recruitment function, see [rec_func()].
 #' @param h steepness.
 #' @param ssbpr0 unfished spawning biomass per recruit per season.
 #' @param R0 unfished recruitment.
-#' @param bp,beta,alpha parameters of [recfunc()].
+#' @param bp,beta,alpha parameters of [rec_func()].
 #' @param eR recruitment error multiplier.
 #'
 #' @return The equilibrium annual recruitment, or `NULL` for
@@ -1852,7 +1837,7 @@ pad.list <- function(x, nyears){
 #'     `"bent-hyperbola"`), for which the caller keeps the unfished start.
 #'
 #' @keywords internal
-eq.rec <- function(NAAS1, ZAA, weight, mat, pzbm, spawning, asmax, indage0, ns,
+eq_rec <- function(NAAS1, ZAA, weight, mat, pzbm, spawning, asmax, indage0, ns,
                    SR, h, ssbpr0, R0, bp, beta, alpha, eR){
     if(!SR %in% c("bevholt", "bevholt2", "ricker", "average")) return(NULL)
     N <- NAAS1
@@ -1881,7 +1866,7 @@ eq.rec <- function(NAAS1, ZAA, weight, mat, pzbm, spawning, asmax, indage0, ns,
         ## one season with recruitment 1, as in the season loop
         N[indage0] <- spawning[s]
         N <- N * exp(-ZAA)
-        N <- age.naas(N, asmax, indage0)
+        N <- age_naas(N, asmax, indage0)
     }
     R / sum(spawning[spawning > 0])
 }
@@ -1889,20 +1874,20 @@ eq.rec <- function(NAAS1, ZAA, weight, mat, pzbm, spawning, asmax, indage0, ns,
 
 #' Whether recruitment needs a floor
 #'
-#' @description [initpop()] and [sim.hist()] floor recruitment at 1e-10 with
+#' @description [init_pop()] and [sim_hist()] floor recruitment at 1e-10 with
 #'     `max(rec, 1e-10)` (the only form that is safe for automatic
 #'     differentiation). For the stock-recruitment functions below recruitment
 #'     cannot become negative as long as steepness stays below one, so the
 #'     floor, which expands the AD tape, is skipped for them. Both functions
 #'     must use the same rule to agree exactly.
 #'
-#' @param SR stock-recruitment function, see [recfunc()].
+#' @param SR stock-recruitment function, see [rec_func()].
 #' @param h steepness over time, including noise.
 #'
 #' @return Logical.
 #'
 #' @keywords internal
-rec.clamp <- function(SR, h){
+rec_clamp <- function(SR, h){
     !(SR %in% c("bevholt", "average", "hockey-stick", "ricker")) ||
         any(h >= 1, na.rm = TRUE)
 }
@@ -1917,7 +1902,7 @@ rec.clamp <- function(SR, h){
 #' @param x vector or matrix
 #' @return numeric vector
 #' @keywords internal
-as.age.season <- function(x){
+as_age_season <- function(x){
     if(is.matrix(x)) as.numeric(t(x)) else as.numeric(x)
 }
 
@@ -1926,8 +1911,8 @@ as.age.season <- function(x){
 #'
 #' @description The operating model stores every quantity at age as a
 #'   vector with one value per age-season group, in age-season order (age 0
-#'   season 1, age 0 season 2, ...): the R code and [simpop()] (C++, which
-#'   reads a matrix column by column) then agree. `at.age.vec()` accepts
+#'   season 1, age 0 season 2, ...): the R code and [sim_pop()] (C++, which
+#'   reads a matrix column by column) then agree. `at_age_vec()` accepts
 #'   \itemize{
 #'     \item a vector of length `amax * ns` (age-season order),
 #'     \item an `amax` x `ns` matrix (ages in rows, seasons in columns),
@@ -1935,22 +1920,22 @@ as.age.season <- function(x){
 #'       seasons),
 #'     \item a single value (used for all groups).
 #'   }
-#'   `at.age.list()` does this for every element of a list (`sel`, `Msel`,
-#'   `selI`); `at.age.weight()` keeps a matrix with one row per age-season
+#'   `at_age_list()` does this for every element of a list (`sel`, `Msel`,
+#'   `selI`); `at_age_weight()` keeps a matrix with one row per age-season
 #'   group and one column per year (`weight`, `weightF`).
 #' @param x input at age
 #' @param amax number of ages (including age 0)
 #' @param ns number of seasons
 #' @param name name of the input, for the error message
-#' @return A numeric vector of length `amax * ns`; for `at.age.list()` a
-#'   list of them; for `at.age.weight()` such a vector or an
+#' @return A numeric vector of length `amax * ns`; for `at_age_list()` a
+#'   list of them; for `at_age_weight()` such a vector or an
 #'   `amax * ns` x years matrix.
-#' @name at.age
+#' @name at_age
 #' @keywords internal
 NULL
 
-#' @rdname at.age
-at.age.vec <- function(x, amax, ns, name = "x"){
+#' @rdname at_age
+at_age_vec <- function(x, amax, ns, name = "x"){
     asmax <- amax * ns
     if(is.matrix(x)){
         if(nrow(x) == amax && ncol(x) == ns) return(as.numeric(t(x)))
@@ -1969,20 +1954,20 @@ at.age.vec <- function(x, amax, ns, name = "x"){
          call. = FALSE)
 }
 
-#' @rdname at.age
-at.age.list <- function(x, amax, ns, name = "x"){
+#' @rdname at_age
+at_age_list <- function(x, amax, ns, name = "x"){
     if(!is.list(x)) x <- list(x)
-    lapply(x, at.age.vec, amax = amax, ns = ns, name = name)
+    lapply(x, at_age_vec, amax = amax, ns = ns, name = name)
 }
 
-#' @rdname at.age
-at.age.weight <- function(x, amax, ns, name = "x"){
+#' @rdname at_age
+at_age_weight <- function(x, amax, ns, name = "x"){
     asmax <- amax * ns
     if(is.matrix(x) && nrow(x) == asmax && !(nrow(x) == amax && ncol(x) == ns)){
         storage.mode(x) <- "double"
         return(x)
     }
-    at.age.vec(x, amax, ns, name)
+    at_age_vec(x, amax, ns, name)
 }
 
 
@@ -1991,15 +1976,15 @@ at.age.weight <- function(x, amax, ns, name = "x"){
 #' @description Maturity-weighted mean of a quantity at age-season, e.g. the
 #'   natural mortality at age, over the age-season groups. A single value of
 #'   `dat$M` is the average natural mortality of the adults in this sense:
-#'   [check.dat()] scales `dat$Msel` so that `adult.mean(dat$Msel[[1]],
+#'   [check_dat()] scales `dat$Msel` so that `adult_mean(dat$Msel[[1]],
 #'   dat$mat)` is 1. Without maturity, the mean over all groups.
-#' @param x quantity at age-season (vector or matrix, see [as.age.season()])
+#' @param x quantity at age-season (vector or matrix, see [as_age_season()])
 #' @param mat maturity at age-season
 #' @return numeric
 #' @keywords internal
-adult.mean <- function(x, mat){
-    x <- as.age.season(x)
-    w <- if(is.null(mat)) NA else as.age.season(mat)
+adult_mean <- function(x, mat){
+    x <- as_age_season(x)
+    w <- if(is.null(mat)) NA else as_age_season(mat)
     if(length(w) != length(x) || any(!is.finite(w)) || sum(w) <= 0)
         w <- rep(1, length(x))
     sum(w * x) / sum(w)
@@ -2010,15 +1995,15 @@ adult.mean <- function(x, mat){
 #' Number of years with operating model conditions
 #'
 #' @description The historical years and, if the per-year inputs reach
-#'   further (see [add.future()]), the projection years they cover: the
+#'   further (see [add_future()]), the projection years they cover: the
 #'   largest of `dat$ny`, the rows of `dat$M`, the lengths of `dat$Msel` and
 #'   `dat$sel` (lists), the columns of `dat$weight`/`dat$weightF` (matrices)
 #'   and the lengths of `dat$h`, `dat$R0`, `dat$recAlpha`, `dat$recBeta`.
-#'   Shorter inputs repeat their last year, as in [advancepop()].
-#' @param dat data list, see [check.dat()]
+#'   Shorter inputs repeat their last year, as in [advance_pop()].
+#' @param dat data list, see [check_dat()]
 #' @return integer
 #' @keywords internal
-cond.years <- function(dat){
+cond_years <- function(dat){
     n <- dat$ny
     if(is.matrix(dat$M)) n <- max(n, nrow(dat$M))
     for(nm in c("Msel", "sel"))
@@ -2038,23 +2023,23 @@ cond.years <- function(dat){
 #'   (`dat$Msel`), selectivity (`dat$sel`), weight at age (`dat$weight`,
 #'   `dat$weightF`, by column) and the stock-recruitment parameters
 #'   (`dat$h`, `dat$R0`, `dat$recAlpha`, `dat$recBeta`), each of which can
-#'   be given per year. The years are those of [cond.years()]: the
+#'   be given per year. The years are those of [cond_years()]: the
 #'   historical years and any projection years the inputs cover (see
-#'   [add.future()]); an input shorter than that repeats its last year. Used
-#'   by [est.ref.levels()] and [est.productivity()], which estimate
+#'   [add_future()]); an input shorter than that repeats its last year. Used
+#'   by [est_ref_levels()] and [est_productivity()], which estimate
 #'   reference points and production curves per combination.
-#' @param dat data list, see [check.dat()]
+#' @param dat data list, see [check_dat()]
 #' @return list with `year` (the combination of each year), `first` (the
 #'   first year of each combination), and, for M, Msel and sel only, the
 #'   distinct values `M` (matrix), `Msel`, `sel` (lists) and `combos`
 #'   (matrix with columns `M`, `Msel`, `sel` indexing them, one row per
 #'   combination)
 #' @keywords internal
-tv.combos <- function(dat){
+tv_combos <- function(dat){
     M <- as.matrix(dat$M)
     msel <- if(is.list(dat$Msel)) dat$Msel else list(dat$Msel)
     sel <- if(is.list(dat$sel)) dat$sel else list(dat$sel)
-    nyc <- cond.years(dat)
+    nyc <- cond_years(dat)
     yrs <- seq_len(nyc)
     key1 <- function(x) paste(format(x, digits = 15), collapse = "_")
     mkey <- apply(M, 1, key1)
@@ -2087,9 +2072,9 @@ tv.combos <- function(dat){
 }
 
 
-## Fecundity per age-season group (see check.dat()): a single value, one per
+## Fecundity per age-season group (see check_dat()): a single value, one per
 ## age (expanded over the seasons with as2a) or one per age-season group.
-fec.vec <- function(fecun, as2a){
+fec_vec <- function(fecun, as2a){
     asmax <- length(as2a)
     amax <- max(as2a)
     if(is.null(fecun)) return(rep(1, asmax))
@@ -2103,13 +2088,13 @@ fec.vec <- function(fecun, as2a){
          "(", amax, ") or one per age-season group (", asmax, ").")
 }
 
-## fecundity of a data list, also for lists from before check.dat() set it
-fecun.of <- function(dat) fec.vec(dat$fecun, dat$as2a)
+## fecundity of a data list, also for lists from before check_dat() set it
+fecun_of <- function(dat) fec_vec(dat$fecun, dat$as2a)
 
 
 #' Averages over the lengths within the age-season groups
 #'
-#' @description Helpers of [check.dat()] for processes that depend on length.
+#' @description Helpers of [check_dat()] for processes that depend on length.
 #'   Within an age-season group, length is normal with mean `LA` and
 #'   standard deviation `CVlen * LA`. A process that is nonlinear in length,
 #'   and a product of processes, has to be averaged over these lengths:
@@ -2117,15 +2102,15 @@ fecun.of <- function(dat) fec.vec(dat$fecun, dat$as2a)
 #'   caught fish are larger than the average fish of the group, and the
 #'   mature fish are the heavier ones.
 #'
-#'   `len.moment()` is the mean of \eqn{L^b} by quadrature over the normal
+#'   `len_moment()` is the mean of \eqn{L^b} by quadrature over the normal
 #'   distribution (truncated at 0), which is exact also for small fish whose
 #'   length spread is below the width of a length class.
 #'
-#'   `len.cov.factor()` is \eqn{E[f g] / (E[f] E[g])} over the length classes
+#'   `len_cov_factor()` is \eqn{E[f g] / (E[f] E[g])} over the length classes
 #'   of each group (rows of `plba`); 1 where it is not defined. As a ratio,
 #'   it is insensitive to the discretisation of the length classes.
 #'
-#'   `logistic.len()` is the logistic ogive at length used for maturity and
+#'   `logistic_len()` is the logistic ogive at length used for maturity and
 #'   selectivity, with the lengths at 50\% and 95\%.
 #'
 #' @param mu Mean lengths of the groups.
@@ -2133,26 +2118,26 @@ fecun.of <- function(dat) fec.vec(dat$fecun, dat$as2a)
 #' @param b Exponent.
 #' @param nz Number of quadrature nodes. Default `401`.
 #' @param plba Probability of the length classes (columns) given the group
-#'   (rows), see [check.dat()].
+#'   (rows), see [check_dat()].
 #' @param f,g Values of two processes at the midpoints of the length
 #'   classes.
 #' @param L Lengths.
 #' @param L50,L95 Lengths at 50\% and 95\%.
 #'
-#' @return `len.moment()` and `len.cov.factor()`: one value per group;
-#'   `logistic.len()`: one value per length.
+#' @return `len_moment()` and `len_cov_factor()`: one value per group;
+#'   `logistic_len()`: one value per length.
 #'
-#' @name len.averages
+#' @name len_averages
 #' @keywords internal
-len.moment <- function(mu, cv, b, nz = 401){
+len_moment <- function(mu, cv, b, nz = 401){
     z <- seq(-8, 8, length.out = nz)
     pz <- stats::dnorm(z)
     pz <- pz / sum(pz)
     vapply(mu, function(m) sum(pz * pmax(m * (1 + cv * z), 0)^b), numeric(1))
 }
 
-#' @rdname len.averages
-len.cov.factor <- function(plba, f, g){
+#' @rdname len_averages
+len_cov_factor <- function(plba, f, g){
     num <- as.numeric(plba %*% (f * g))
     den <- as.numeric(plba %*% f) * as.numeric(plba %*% g)
     res <- num / den
@@ -2160,14 +2145,14 @@ len.cov.factor <- function(plba, f, g){
     res
 }
 
-#' @rdname len.averages
-logistic.len <- function(L, L50, L95){
+#' @rdname len_averages
+logistic_len <- function(L, L50, L95){
     1 / (1 + exp(-log(19) * (L - L50) / (L95 - L50)))
 }
 
 ## The maturity that multiplies weight in the spawning biomass: the
-## biomass-weighted maturity dat$matw (see check.dat()), or the proportion
+## biomass-weighted maturity dat$matw (see check_dat()), or the proportion
 ## mature for data lists without it.
-spawn.mat <- function(dat){
+spawn_mat <- function(dat){
     if(is.null(dat$matw)) dat$mat else dat$matw
 }

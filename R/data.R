@@ -1,11 +1,11 @@
 #' Check and complete the life-history data
 #'
-#' @description `check.dat()` validates the life-history and stock data of
+#' @description `check_dat()` validates the life-history and stock data of
 #'   the operating model and completes them: missing inputs get defaults, and
 #'   the per-age-season quantities (length, weight, maturity, selectivity and
 #'   natural mortality at age, the age-season indices) are derived from the
-#'   parameters given. Run it once before [check.set()] and
-#'   [est.ref.levels()], and again after changing `dat`.
+#'   parameters given. Run it once before [check_set()] and
+#'   [est_ref_levels()], and again after changing `dat`.
 #'
 #' @details Main inputs (defaults in parentheses):
 #' \describe{
@@ -27,9 +27,9 @@
 #'     age.}
 #'   \item{`M`, `Msel`}{Natural mortality, see below.}
 #'   \item{`FM`, `depl`}{Historical fishing mortality, see below, and the
-#'     target depletion of [est.depletion()] (0.5).}
+#'     target depletion of [est_depletion()] (0.5).}
 #'   \item{`SR`, `h`, `R0`}{Stock-recruitment function (`"bevholt"`), see
-#'     [recfunc()], steepness (0.74) and unfished recruitment (1e6); `bp`,
+#'     [rec_func()], steepness (0.74) and unfished recruitment (1e6); `bp`,
 #'     `recAlpha`, `recBeta`, `recGamma` (0) parameterise the other
 #'     functions.}
 #'   \item{`spawning`}{Proportion of the recruitment per season (all in
@@ -45,7 +45,7 @@
 #'     `ny`, none) and whether catches and effort are observed per season
 #'     (1: annual).}
 #'   \item{`fixProcs`}{If `TRUE`, `weight`, `weightF`, `mat`, `matw`, `sel`
-#'     and `Msel` are kept as they are when `check.dat()` is run again
+#'     and `Msel` are kept as they are when `check_dat()` is run again
 #'     (`FALSE`).}
 #' }
 #'
@@ -72,7 +72,7 @@
 #'
 #'   Historical fishing mortality: without `dat$FM`, the fishing history of a
 #'   developing fishery, peaking at the natural mortality of the exploited
-#'   ages. [est.depletion()] rescales it to a given depletion. A vector of
+#'   ages. [est_depletion()] rescales it to a given depletion. A vector of
 #'   length `ny` is the annual F, spread evenly over the seasons; otherwise
 #'   `dat$FM` is a years x seasons matrix.
 #'
@@ -107,18 +107,18 @@
 #'
 #' @return The completed data list `dat`.
 #'
-#' @seealso [check.set()], [est.ref.levels()], [stocklist] for example
+#' @seealso [check_set()], [est_ref_levels()], [stocklist] for example
 #'   stocks.
 #'
 #' @examples
-#' dat <- check.dat(stocklist$mlh, verbose = FALSE)
+#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
 #' c(ny = dat$ny, ns = dat$ns, amax = dat$amax)
 #'
 #' @export
-check.dat <- function(dat = NULL, verbose = TRUE){
+check_dat <- function(dat = NULL, verbose = TRUE){
     if(is.null(dat)) dat <- list()
 
-    ## Do not change processes (sel, mat, weight, weightF) when re-running check.dat()
+    ## Do not change processes (sel, mat, weight, weightF) when re-running check_dat()
     if(is.null(dat$fixProcs)) dat$fixProcs <- FALSE
 
 
@@ -260,21 +260,21 @@ check.dat <- function(dat = NULL, verbose = TRUE){
     if(is.null(lwb) && !is.null(lwa)) stop("Length-weight exponent missing: dat$lwb")
     if(is.null(LA) && !is.null(lwa) && verbose) writeLines("Parameters of the length-weight relationship not used because growth parameters for the age-length key not provided.")
     ## the mean weight of an age-season group, not the weight at its mean
-    ## length (which is ~3% lower at CVlen = 0.1, see len.moment())
+    ## length (which is ~3% lower at CVlen = 0.1, see len_moment())
     if(any(is.null(LA),is.null(lwb),is.null(lwa))){
         if(!any(names(dat) == "weight")) dat$weight <- NA
     }else if(!dat$fixProcs || is.null(dat$weight)){
         if(length(lwa) == 1 && length(lwb) == 1){
-            dat$weight <- lwa * len.moment(LA, dat$CVlen, lwb)
+            dat$weight <- lwa * len_moment(LA, dat$CVlen, lwb)
         }else if((length(lwa) == 1 && length(lwb) == ny) ||
                  (length(lwa) == ny && length(lwb) == 1) ||
                  (length(lwa) == ny && length(lwb) == ny)){
             lwa <- rep_len(lwa, ny); lwb <- rep_len(lwb, ny)
-            dat$weight <- sapply(1:dat$ny, function(x) lwa[x] * len.moment(LA, dat$CVlen, lwb[x]))
+            dat$weight <- sapply(1:dat$ny, function(x) lwa[x] * len_moment(LA, dat$CVlen, lwb[x]))
         }else stop("Length of lwa and lwb is neither 1 nor ny. Don't know what to do.")
     }
     ## at age: a vector in age-season order, or one column per year
-    dat$weight <- at.age.weight(dat$weight, amax, ns, "weight")
+    dat$weight <- at_age_weight(dat$weight, amax, ns, "weight")
 
 
 
@@ -306,15 +306,15 @@ check.dat <- function(dat = NULL, verbose = TRUE){
     }else if(!dat$fixProcs || is.null(dat$weightF)){
         weightF.lw <- TRUE
         if(length(lwaF) == 1 && length(lwbF) == 1){
-            dat$weightF <- lwaF * len.moment(LA, dat$CVlen, lwbF)
+            dat$weightF <- lwaF * len_moment(LA, dat$CVlen, lwbF)
         }else if((length(lwaF) == 1 && length(lwbF) == ny) ||
                  (length(lwaF) == ny && length(lwbF) == 1) ||
                  (length(lwaF) == ny && length(lwbF) == ny)){
             lwaF <- rep_len(lwaF, ny); lwbF <- rep_len(lwbF, ny)
-            dat$weightF <- sapply(1:dat$ny, function(x) lwaF[x] * len.moment(LA, dat$CVlen, lwbF[x]))
+            dat$weightF <- sapply(1:dat$ny, function(x) lwaF[x] * len_moment(LA, dat$CVlen, lwbF[x]))
         }else stop("Length of lwaF and lwbF is neither 1 nor ny. Don't know what to do.")
     }
-    dat$weightF <- at.age.weight(dat$weightF, amax, ns, "weightF")
+    dat$weightF <- at_age_weight(dat$weightF, amax, ns, "weightF")
 
 
     ## maturity
@@ -329,8 +329,8 @@ check.dat <- function(dat = NULL, verbose = TRUE){
     if(is.null(Lm95) && !is.null(Lm50)) stop("Length at 50% maturity missing: dat$Lm50")
     if(any(is.null(LA),is.null(Lm50),is.null(Lm95))){
         if(!any(names(dat) == "mat")) dat$mat <- NA
-    }else if(!dat$fixProcs) dat$mat <- getMat(Lm50, Lm95, mids, plba)
-    dat$mat <- at.age.vec(dat$mat, amax, ns, "mat")
+    }else if(!dat$fixProcs) dat$mat <- get_mat(Lm50, Lm95, mids, plba)
+    dat$mat <- at_age_vec(dat$mat, amax, ns, "mat")
 
 
     ## selectivity
@@ -353,14 +353,14 @@ check.dat <- function(dat = NULL, verbose = TRUE){
     }
     if(any(is.null(LA),is.null(Ls50),is.null(Ls95))){
         if(!any(names(dat) == "sel")) dat$sel <- list(NA)
-    }else if(!dat$fixProcs) dat$sel <- getSel(Ls50, Ls95, mids, plba)
+    }else if(!dat$fixProcs) dat$sel <- get_sel(Ls50, Ls95, mids, plba)
 
     ## a list of vectors in age-season order, one per year (or one for all)
     if(!is.list(dat$sel)){
-        dat$sel <- at.age.vec(dat$sel, amax, ns, "sel")
+        dat$sel <- at_age_vec(dat$sel, amax, ns, "sel")
         if(any(is.finite(dat$sel))) dat$sel <- dat$sel / max(dat$sel, na.rm = TRUE)
     }
-    dat$sel <- at.age.list(dat$sel, amax, ns, "sel")
+    dat$sel <- at_age_list(dat$sel, amax, ns, "sel")
     if(length(dat$sel) < ny && length(dat$sel) != 1) stop("Selectivity at age ('dat$sel') has incorrect dimensions. dat$sel has to be a matrix with dimensions: maximum age + 1 (age 0) x the number of seasons (rows x columns), or a list of such matrices with one element per year (at least dat$ny)!")
 
 
@@ -379,8 +379,8 @@ check.dat <- function(dat = NULL, verbose = TRUE){
         lwbFv <- rep_len(lwbF, ny)
         fac <- function(y){
             i <- min(y, nsel)
-            selL <- logistic.len(mids, Ls50v[i], Ls95v[i])
-            len.cov.factor(plba, selL, mids ^ lwbFv[y])
+            selL <- logistic_len(mids, Ls50v[i], Ls95v[i])
+            len_cov_factor(plba, selL, mids ^ lwbFv[y])
         }
         if(nsel == 1 && !is.matrix(dat$weightF) && length(unique(lwbFv)) == 1){
             dat$weightF <- dat$weightF * fac(1)
@@ -392,19 +392,19 @@ check.dat <- function(dat = NULL, verbose = TRUE){
     }
     ## Spawning maturity: the biomass-weighted maturity E[w m] / E[w], so that
     ## N * weight * matw is the spawning biomass. All spawning biomasses use
-    ## it (see spawn.mat()); dat$mat stays the proportion mature (M scaling,
+    ## it (see spawn_mat()); dat$mat stays the proportion mature (M scaling,
     ## observations).
     if(!is.null(LA) && !is.null(Lm50) && !is.null(Lm95) && !is.null(lwb) &&
        (!dat$fixProcs || is.null(dat$matw))){
-        matL <- logistic.len(mids, Lm50, Lm95)
-        matw <- len.cov.factor(plba, mids ^ mean(lwb), matL) *
+        matL <- logistic_len(mids, Lm50, Lm95)
+        matw <- len_cov_factor(plba, mids ^ mean(lwb), matL) *
             as.numeric(plba %*% matL)
         ## where the group has no mass on the length classes
         bad <- !is.finite(matw)
         matw[bad] <- dat$mat[bad]
         dat$matw <- matw
     }else if(!dat$fixProcs || is.null(dat$matw)){
-        ## a vector in age-season order: simpop() (C++) would read a matrix
+        ## a vector in age-season order: sim_pop() (C++) would read a matrix
         ## column by column, i.e. by season
         dat$matw <- dat$mat
     }
@@ -413,14 +413,14 @@ check.dat <- function(dat = NULL, verbose = TRUE){
     ## fecundity
     ##------------------
     ## relative fecundity per unit of mature biomass, per age-season group
-    dat$fecun <- fec.vec(dat$fecun, dat$as2a)
+    dat$fecun <- fec_vec(dat$fecun, dat$as2a)
 
 
     ## natural mortality at length (relative)
     ##------------------
     ## A single value of M is the average natural mortality of the adults:
     ## Msel is scaled so that its maturity-weighted mean over the age-season
-    ## groups is 1 (see adult.mean()). Without M, the Gislason (2010) M at
+    ## groups is 1 (see adult_mean()). Without M, the Gislason (2010) M at
     ## length is used as it is, and M is its adult average.
     ## Without growth parameters and Msel, M is the same at all ages.
     Mgislason <- NULL
@@ -429,16 +429,16 @@ check.dat <- function(dat = NULL, verbose = TRUE){
             dat$Msel <- list(rep(1, asmax))
         }else{
             if(verbose) writeLines("No natural mortality at age provided. Setting M-at-age based on the Gislason's (2010) empirical formula.")
-            Mgislason <- getMsel(Linf, K, mids, plba, scale = FALSE)
+            Mgislason <- get_msel(Linf, K, mids, plba, scale = FALSE)
             dat$Msel <- Mgislason
         }
     }
     ## a list of vectors in age-season order, one per year (or one for all)
-    dat$Msel <- at.age.list(dat$Msel, amax, ns, "Msel")
+    dat$Msel <- at_age_list(dat$Msel, amax, ns, "Msel")
     if(length(dat$Msel) < ny && length(dat$Msel) != 1) stop("Natural mortality at age (dat$Msel) has incorrect dimensions. dat$Msel has to be a matrix with dimensions: maximum age + 1 (age 0) x the number of seasons (rows x columns), or a list of such matrices with one element per year (at least dat$ny)!")
     if(!dat$fixProcs){
         ## one scaling for all years, so that changes over time remain
-        Msc <- adult.mean(dat$Msel[[1]], dat$mat)
+        Msc <- adult_mean(dat$Msel[[1]], dat$mat)
         if(is.finite(Msc) && Msc > 0)
             dat$Msel <- lapply(dat$Msel, function(x) x / Msc)
     }
@@ -452,21 +452,21 @@ check.dat <- function(dat = NULL, verbose = TRUE){
             dat$M <- matrix(rep(dat$M,ny)/ns, nrow = ny, ncol = ns, byrow=TRUE)
         }else if(is.matrix(dat$M) && nrow(dat$M) < ny){
             if(verbose) writeLines("dat$M has fewer rows than years (dat$ny). Extending the M matrix with M of the last provided year.")
-            dat$M <- pad.M(dat$M, ny, ns)
+            dat$M <- pad_m(dat$M, ny, ns)
         }
     }else{
         if(!any(names(dat) == "M")){
             if(verbose) writeLines("No natural mortality provided. Setting time-invariant M corresponding to annual M based Gislason's formula and growth parameters.")
             if(is.null(Mgislason))
-                Mgislason <- getMsel(Linf, K, mids, plba, scale = FALSE)
-            Mad <- adult.mean(Mgislason[[1]], dat$mat)
+                Mgislason <- get_msel(Linf, K, mids, plba, scale = FALSE)
+            Mad <- adult_mean(Mgislason[[1]], dat$mat)
             dat$M <- matrix(Mad / ns, nrow = ny, ncol = ns)
         }else if(length(dat$M) == 1 && !dat$fixProcs){
             dat$M <- matrix(rep(dat$M,ny)/ns, nrow = ny, ncol = ns, byrow=TRUE)
         }else if(is.matrix(dat$M) && ncol(dat$M) == ns && nrow(dat$M) < ny){
             ## as in the age-based branch: repeat the last year
             if(verbose) writeLines("dat$M has fewer rows than years (dat$ny). Extending the M matrix with M of the last provided year.")
-            dat$M <- pad.M(dat$M, ny, ns)
+            dat$M <- pad_m(dat$M, ny, ns)
         }else if(length(dat$M) > 1 &&
                  (!is.matrix(dat$M) || ncol(dat$M) != ns || nrow(dat$M) < ny)){
             stop(paste0("Intra-annual natural mortality ('dat$M') has dimensions ",
@@ -489,13 +489,13 @@ check.dat <- function(dat = NULL, verbose = TRUE){
     ## The default effort shape peaks at 1. It is scaled so that F peaks at
     ## the natural mortality of the exploited ages (F = M, a common proxy for
     ## Fmsy), so that the default history neither leaves the stock unfished
-    ## nor drives a slow-growing stock extinct. Use est.depletion() to scale it
+    ## nor drives a slow-growing stock extinct. Use est_depletion() to scale it
     ## to a given depletion instead.
     Fdefault <- function(){
         msel <- if(is.list(dat$Msel)) dat$Msel[[1]] else dat$Msel
         sel <- if(is.list(dat$sel)) dat$sel[[1]] else dat$sel
-        msel <- as.age.season(msel)
-        sel <- as.age.season(sel)
+        msel <- as_age_season(msel)
+        sel <- as_age_season(sel)
         if(length(msel) != length(sel)) return(1)
         if(any(is.na(msel))) msel[] <- 1
         if(any(is.na(sel))) sel[] <- 1
@@ -529,7 +529,7 @@ check.dat <- function(dat = NULL, verbose = TRUE){
     ## Depletion relative to
     ##------------------
     if(!"depl.quant" %in% names(dat)){
-        dat$depl.quant <- "Bmsy"  ## est.depletion() does not support B0
+        dat$depl.quant <- "Bmsy"  ## est_depletion() does not support B0
     }
 
     ## Depletion level with probability
@@ -621,7 +621,7 @@ check.dat <- function(dat = NULL, verbose = TRUE){
             dat$selI[[i]] <- dat$sel[[1]]
         }
     }
-    dat$selI <- at.age.list(dat$selI, amax, ns, "selI")
+    dat$selI <- at_age_list(dat$selI, amax, ns, "selI")
 
     ## catchability
     if(!any(names(dat) == "q")) dat$q <- 0.005
@@ -634,7 +634,7 @@ check.dat <- function(dat = NULL, verbose = TRUE){
     if(is.null(dat$nyI)) dat$nyI <- rep(ny, nsurv)
     if(is.null(dat$nyE)) dat$nyE <- NA
     ## observation periods longer than the history: a data problem, so a
-    ## warning regardless of verbose (initpop() would cap them silently)
+    ## warning regardless of verbose (init_pop() would cap them silently)
     for(nm in c("nyC", "nyI", "nyE")){
         v <- dat[[nm]]
         if(is.numeric(v) && any(v > ny, na.rm = TRUE)){

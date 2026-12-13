@@ -52,9 +52,9 @@ dat0$nyE <- dat0$ny        ## observe fishing effort (used by the SPiCT rule)
 dat0$depl <- 0.6           ## final historical biomass: 0.6 * Bmsy ...
 dat0$depl.quant <- "Bmsy"
 dat0$depl.prob <- 0.5      ## ... as the median over replicates
-dat <- check.dat(dat0, verbose = FALSE)
+dat <- check_dat(dat0, verbose = FALSE)
 
-set <- check.set()
+set <- check_set()
 set$nysim <- 10
 set$nrep <- 20
 set$seed <- 1
@@ -64,18 +64,18 @@ set$noise$time$I <- c(0.2, 0, 1)     ## survey indices
 set$noise$time$C <- c(0.05, 0, 1)    ## catch observations
 set$noise$time$E <- c(0.1, 0, 1)     ## effort observations
 
-dat <- est.ref.levels(dat, set, fmax = 5, ncores = 1)
+dat <- est_ref_levels(dat, set, fmax = 5, ncores = 1)
 dat$ref$Blim <- 0.5 * dat$ref$Bmsy
 ```
 
-By default, `check.dat()` creates the fishing history of a developing
+By default, `check_dat()` creates the fishing history of a developing
 fishery, peaking at the natural mortality of the exploited ages.
-`est.depletion()` rescales it so that the stock ends the historical period
+`est_depletion()` rescales it so that the stock ends the historical period
 at the depletion set in `dat$depl`, here below \(B_{MSY}\), which makes the
 choice of rule matter:
 
 ```{r}
-dat <- est.depletion(dat, set, nrep = 5)
+dat <- est_depletion(dat, set, nrep = 5)
 fhist <- max(rowSums(dat$FM)) / dat$ref$Fmsy[1]
 ```
 
@@ -94,17 +94,17 @@ called in every assessment year of the projection:
   `fmsy`, `bmsy`, and numbers, natural mortality, selectivity and weight at
   age-season (`n`, `m`, `sel`, `weight`).
 
-It returns `tacs` with one row added by `gettacs()`. A rule gives its
+It returns `tacs` with one row added by `get_tacs()`. A rule gives its
 advice either as a catch (TAC, `type = "tac"`), which the operating model
 converts to the fishing mortality that takes it, as an annual fishing
 mortality (`type = "f"`), which is applied directly, or as a biomass to
 leave in the water (`type = "escapement"`).
 
-The `def.hcr.*()` functions return such rules: functions of class `"hcr"`
+The `def_hcr_*()` functions return such rules: functions of class `"hcr"`
 with an identifier and a type. `set$hcr` holds the rules to evaluate:
 
 ```{r}
-noF <- def.hcr.ref(set. = set)
+noF <- def_hcr_ref(set. = set)
 noF
 attr(noF, "id")
 ```
@@ -118,10 +118,10 @@ Reference rules use the true state of the operating model and show what
 could be achieved with perfect knowledge:
 
 ```{r}
-refFmsy <- def.hcr.ref(consF = "fmsy", set. = set)     ## F = Fmsy
-refFmsy0.8 <- def.hcr.ref(fracFmsy = 0.8, set. = set)  ## F = 0.8 Fmsy
-consF <- def.hcr.ref(consF = 0.05, set. = set)         ## F = 0.05
-hcr.ids(list(noF, refFmsy, refFmsy0.8, consF))
+refFmsy <- def_hcr_ref(consF = "fmsy", set. = set)     ## F = Fmsy
+refFmsy0.8 <- def_hcr_ref(fracFmsy = 0.8, set. = set)  ## F = 0.8 Fmsy
+consF <- def_hcr_ref(consF = 0.05, set. = set)         ## F = 0.05
+hcr_ids(list(noF, refFmsy, refFmsy0.8, consF))
 ```
 
 These are rules of type `"f"`; the realised catch is recorded as their
@@ -130,7 +130,7 @@ TAC.
 # Escapement rules
 
 An escapement rule leaves a target biomass in the water and catches the
-rest. `def.hcr.escape()` sets the target on the true total biomass, at
+rest. `def_hcr_escape()` sets the target on the true total biomass, at
 \(B_{lim}\), \(B_{MSY}\) (times `frac`) or an absolute value: every
 year, the operating model fishes at the F that leaves the target at the end
 of the year, and does not fish while the stock is below it. Without a cap,
@@ -138,7 +138,7 @@ a stock far above the target is fished down within one year; `Fcap` limits
 the annual F, e.g. to \(F_{MSY}\):
 
 ```{r}
-escape <- def.hcr.escape(target = "bmsy", Fcap = "fmsy", set. = set)
+escape <- def_hcr_escape(target = "bmsy", Fcap = "fmsy", set. = set)
 escape
 ```
 
@@ -147,11 +147,11 @@ depends on the spawners left behind.
 
 # Constant catch
 
-`def.hcr.conscat()` keeps the mean catch of the last `clyears` years before
+`def_hcr_conscat()` keeps the mean catch of the last `clyears` years before
 the first assessment, or a given `constantC`:
 
 ```{r, eval = has.spict}
-conscat <- def.hcr.conscat(set. = set)
+conscat <- def_hcr_conscat(set. = set)
 ```
 
 It is also the fallback of the SPiCT rules: when an assessment does not
@@ -160,7 +160,7 @@ converge, the advice of the year is taken from the rule given as
 
 # Index-based rules
 
-`def.hcr.index()` defines a "2 over 3" type rule: the advice is the
+`def_hcr_index()` defines a "2 over 3" type rule: the advice is the
 reference catch times the ratio of the mean of the last `x` index values
 to the mean of the `y` values before those,
 
@@ -176,7 +176,7 @@ observed catches (`clType = "observed"`). With several surveys, the ratio
 is the mean of the ratios of the individual surveys.
 
 ```{r, eval = has.spict}
-r23 <- def.hcr.index(id = "r23", x = 2, y = 3)
+r23 <- def_hcr_index(id = "r23", x = 2, y = 3)
 ```
 
 The column `hitSC` of the returned `tacs` records whether the lower (1) or
@@ -184,7 +184,7 @@ upper (2) stability bound was hit.
 
 # SPiCT-based rules
 
-`def.hcr.spict.ices()` fits a SPiCT model to the catches and a CPUE index
+`def_hcr_spict_ices()` fits a SPiCT model to the catches and a CPUE index
 derived from catch and effort, and applies the ICES advice rule for
 category 1 stocks assessed with a surplus production model: a catch
 fractile below the median, a hockey-stick on \(B/B_{MSY}\), and zero catch
@@ -192,15 +192,15 @@ when the biomass is more likely than not below \(B_{lim}\). The rule needs
 effort observations, hence `dat$nyE` above.
 
 ```{r, eval = has.spict}
-spictICES <- def.hcr.spict.ices(id = "spict-ICES", set. = set)
+spictICES <- def_hcr_spict_ices(id = "spict-ICES", set. = set)
 ```
 
 A SPiCT fit is rejected when the optimiser does not converge, the
 uncertainties are not finite or the advice cannot be derived; the advice of
 that year then comes from `nonconvHCR`. The column `id` of `tacs` records
 which rule gave the advice, `conv` whether the assessment was accepted, and
-`get.converged()` drops replicates with rejected assessments before
-computing performance metrics. `def.hcr.spict()` is an older SPiCT rule
+`get_converged()` drops replicates with rejected assessments before
+computing performance metrics. `def_hcr_spict()` is an older SPiCT rule
 with more options: fractiles for catch, \(F/F_{MSY}\) and \(B/B_{MSY}\),
 biomass breakpoints and safeguards, stability clauses and precautionary
 reductions.
@@ -209,7 +209,7 @@ Fitting SPiCT in every year of every replicate is by far the slowest part
 of an MSE with these rules: with the released spict, a few seconds per
 assessment. The `iamse` branch of spict
 (`remotes::install_github("tokami/spict/spict", ref = "iamse")`) is
-appreciably faster, see `?def.hcr.spict.ices`. This vignette therefore runs
+appreciably faster, see `?def_hcr_spict_ices`. This vignette therefore runs
 the SPiCT rule separately, with few replicates, below.
 
 # Writing your own rule
@@ -222,11 +222,11 @@ linearly below. It gives its advice as a fishing mortality:
 ```{r}
 hockeystick <- hcr(function(obs, tacs = NULL, pars = NULL){
   ftarget <- pars$fmsy * min(1, pars$bbmsy / 0.5)
-  gettacs(tacs. = tacs, id. = "hockeystick", F. = ftarget, obs. = obs)
+  get_tacs(tacs. = tacs, id. = "hockeystick", F. = ftarget, obs. = obs)
 }, id = "hockeystick", type = "f")
 ```
 
-`gettacs()` adds the new row to `tacs`. A rule that gives a catch passes
+`get_tacs()` adds the new row to `tacs`. A rule that gives a catch passes
 it as `TAC.` and uses `type = "tac"` (the default). Rules based on
 observations only would use `obs` instead of `pars`.
 
@@ -236,22 +236,22 @@ observations only would use `obs` instead of `pars`.
 set$hcr <- list(noF, refFmsy, refFmsy0.8, hockeystick, escape)
 if(has.spict) set$hcr <- c(set$hcr, list(conscat, r23))
 
-res <- run.mse(dat, set, verbose = FALSE)
+res <- run_mse(dat, set, verbose = FALSE)
 ```
 
 ```{r, fig.height = 7}
-plotiamse(dat, set, res)
+plot_iamse(dat, set, res)
 ```
 
 ```{r}
-mets <- est.metrics(res, dat, set, mets = c("catch", "risk", "aavc"))
+mets <- est_metrics(res, dat, set, mets = c("catch", "risk", "aavc"))
 round(sapply(mets, function(x) x[, "mu"]), 3)
 ```
 
 ```{r}
 par(mfrow = c(1, 2))
-plotiamse.tradeoff(mets, c("catch", "risk"), plot.legend = FALSE)
-plotiamse.tradeoff(mets, c("catch", "aavc"))
+plot_iamse_tradeoff(mets, c("catch", "risk"), plot.legend = FALSE)
+plot_iamse_tradeoff(mets, c("catch", "aavc"))
 ```
 
 The stock starts at \(0.6\,B_{MSY}\) after years of fishing at up to
@@ -284,7 +284,7 @@ set2 <- set
 set2$nrep <- 2
 set2$nysim <- 5
 set2$hcr <- list(spictICES)
-resS <- suppressWarnings(run.mse(dat, set2, verbose = FALSE))
+resS <- suppressWarnings(run_mse(dat, set2, verbose = FALSE))
 ```
 
 `fmfmsy.est` and `bpbmsy.est` are the assessed \(F/F_{MSY}\) and
@@ -318,11 +318,11 @@ here.
 # Practical notes
 
 - `set$hcr` is a list of rules, e.g.
-  `set$hcr <- list(def.hcr.ref(set. = set), def.hcr.index(id = "r23"))`;
-  `run.mse()` stops if an identifier is duplicated. The results are named
-  by the identifiers (`hcr.ids(set$hcr)`).
+  `set$hcr <- list(def_hcr_ref(set. = set), def_hcr_index(id = "r23"))`;
+  `run_mse()` stops if an identifier is duplicated. The results are named
+  by the identifiers (`hcr_ids(set$hcr)`).
 - `set$assessmentInterval` sets the number of years between assessments;
   the advice then covers the years until the next assessment.
-- With `run.mse(..., ncores = 2)` the rules are sent to the workers with
+- With `run_mse(..., ncores = 2)` the rules are sent to the workers with
   `set$hcr`. A custom rule defined in the global environment that uses other
   global objects needs them named in `globals`.

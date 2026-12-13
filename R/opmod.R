@@ -1,26 +1,26 @@
 #' Initialise the operating model over the historical period
 #'
-#' @description `initpop()` simulates the stock over the `dat$ny` historical
+#' @description `init_pop()` simulates the stock over the `dat$ny` historical
 #'   years, season by season: it draws the noise of the replicate (or uses
 #'   `set$errs`), starts from the equilibrium of the first year, runs the
 #'   burn-in period (`set$burnin`), and records the population, the catches
-#'   and the catch, index and effort observations. [run.mse()] calls it once
-#'   per replicate and projects the result with [advancepop()].
+#'   and the catch, index and effort observations. [run_mse()] calls it once
+#'   per replicate and projects the result with [advance_pop()].
 #'
-#' @param dat Data list, see [check.dat()].
-#' @param set Settings list, see [check.set()]; `NULL` (default) uses
-#'   `check.set()` (no noise).
+#' @param dat Data list, see [check_dat()].
+#' @param set Settings list, see [check_set()]; `NULL` (default) uses
+#'   `check_set()` (no noise).
 #' @param out.opt What to return: `1` (default) the full history (see
 #'   Value); `2`, `3` the total or spawning biomass at the start of the last
 #'   historical year relative to the reference point `dat$depl.quant` of
 #'   `dat$ref`; `6` the same as `2` for the first year; `4` the total
 #'   biomass and `5` the catch of the last historical year. Options 2 to 6
-#'   are used by [est.depletion()].
+#'   are used by [est_depletion()].
 #' @param verbose Logical; print messages. Default `TRUE`.
 #' @param plot Logical; plot the numbers at length per season in every year
 #'   (needs the length-based processes, `dat$plba`). Default `FALSE`.
 #' @param dbg Debugging level; `> 0` prints the initial age distribution of
-#'   [initdistR()], the C++ implementation and the burn-in for comparison.
+#'   [init_dist_r()], the C++ implementation and the burn-in for comparison.
 #'   Default `0`.
 #'
 #' @return With `out.opt = 1`, a list with the numbers (`lastNAA`) and
@@ -34,15 +34,15 @@
 #'   the noise (`errs`); and the observations (`obs`). Otherwise a single
 #'   number, see `out.opt`.
 #'
-#' @seealso [advancepop()], [run.mse()]
+#' @seealso [advance_pop()], [run_mse()]
 #'
 #' @examples
-#' dat <- check.dat(stocklist$mlh, verbose = FALSE)
-#' pop <- initpop(dat, check.set(), verbose = FALSE)
+#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' pop <- init_pop(dat, check_set(), verbose = FALSE)
 #' rowSums(pop$CW)
 #'
 #' @export
-initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
+init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                     plot = FALSE, dbg = 0) {
 
     ## input data:
@@ -55,7 +55,7 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     ## proportion of Z before maturation (pzbm)
 
 
-    if(is.null(set)) set <- check.set()
+    if(is.null(set)) set <- check_set()
     ny <- dat$ny
     ns <- dat$ns
     nt <- ny * ns
@@ -116,15 +116,15 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     if(!inherits(weightF,"matrix")){
         weightF <- matrix(weightF, asmax, ny)
     }
-    ## maturity in the spawning biomass (biomass-weighted, see check.dat())
-    mat <- spawn.mat(dat)
+    ## maturity in the spawning biomass (biomass-weighted, see check_dat())
+    mat <- spawn_mat(dat)
     sel <- dat$sel
     Msel <- dat$Msel
     pzbm <- dat$pzbm
-    R0 <- check.par(dat$R0, ny)
-    h <- check.par(dat$h, ny)
-    alpha <- check.par(dat$recAlpha, ny)
-    beta <- check.par(dat$recBeta, ny)
+    R0 <- check_par(dat$R0, ny)
+    h <- check_par(dat$h, ny)
+    alpha <- check_par(dat$recAlpha, ny)
+    beta <- check_par(dat$recBeta, ny)
     initN <- dat$initN
     q <- dat$q
     if(length(q) < nsurv) q <- rep(q, nsurv)
@@ -136,8 +136,8 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
 
     ## errors
     errs <- list()
-    errs$time <- get.errs(dat, set, 1:dat$ny)
-    errs$rep <- get.errs(dat, set, 1, rep = TRUE)
+    errs$time <- get_errs(dat, set, 1:dat$ny)
+    errs$rep <- get_errs(dat, set, 1, rep = TRUE)
 
     ## Flags
     mselFlag <- inherits(Msel, "list") && length(Msel) > 1
@@ -177,7 +177,7 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     R0y <- R0[1] * mean(errs$time$eR0 * errs$rep$eR0) ## * errs$time$eR0[1] * errs$rep$eR0
     maty <- as.numeric(t(mat)) * errs$time$eMat[1] * errs$rep$eMat
     ## spawning output per unit biomass (maturity x fecundity), drives recruitment
-    fecv <- fecun.of(dat)
+    fecv <- fecun_of(dat)
     weighty <- as.numeric(t(weight[,1])) * errs$time$eW[1] * errs$rep$eW
     weightFy <- as.numeric(t(weightF[,1])) * errs$time$eW[1] * errs$rep$eW
     sely <- as.numeric(t(sel[[1]])) * errs$time$eSel[1] * errs$rep$eSel
@@ -191,27 +191,27 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     betay <- beta[1] * errs$time$eBeta[1] * errs$rep$eBeta
 
     ## Floor recruitment at 1e-10 where it can become negative; the same rule
-    ## as sim.hist() (R/conditioning.R), which cannot clamp only negatives
-    clamp <- rec.clamp(dat$SR, h * errs$time$eH * errs$rep$eH)
+    ## as sim_hist() (R/conditioning.R), which cannot clamp only negatives
+    clamp <- rec_clamp(dat$SR, h * errs$time$eH * errs$rep$eH)
 
     ## Start at the equilibrium for the initial F (not at the unfished
     ## recruitment, from which a stock-recruitment relationship takes
-    ## centuries to settle). sim.hist() (R/conditioning.R) mirrors this.
+    ## centuries to settle). sim_hist() (R/conditioning.R) mirrors this.
     eRbi <- mean(errs$time$eR * errs$rep$eR)
     ssbpr0bi <- rep(NA_real_, ns)
     for(s in 1:ns){
         if(spawning[s] > 0)
-            ssbpr0bi[s] <- get.ssb0(Mbi, maty * fecv, weighty, fecun = 1, asmax, ns,
+            ssbpr0bi[s] <- get_ssb0(Mbi, maty * fecv, weighty, fecun = 1, asmax, ns,
                                     spawning, R0 = R0y * eRbi,
                                     indage0 = indage0, season = s, FM = 0,
                                     pzbm = pzbm) /
                 (R0y * eRbi)
     }
-    Req <- eq.rec(initdistR(Mbi, Fbi, ns, asmax, indage0, spawning, 1), ZAA,
+    Req <- eq_rec(init_dist_r(Mbi, Fbi, ns, asmax, indage0, spawning, 1), ZAA,
                   weighty, maty * fecv, pzbm, spawning, asmax, indage0, ns, dat$SR,
                   hy, ssbpr0bi, R0y, dat$bp, betay, alphay, eRbi)
     if(is.null(Req)) Req <- R0y * eRbi
-    NAASbi <- initdistR(Mbi, Fbi, ns, asmax, indage0, spawning, Req)
+    NAASbi <- init_dist_r(Mbi, Fbi, ns, asmax, indage0, spawning, Req)
 
     ## Burn-in period
     if(is.null(set)) burnin <- 5e2 else burnin <- set$burnin
@@ -223,12 +223,12 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
             for(s in 1:ns){
                 if(spawning[s] > 0){
                     SSBtmp <- sum(NAASbi * weighty * maty * fecv * exp(-pzbm * Zbi))
-                    SSB0 <- get.ssb0(Mbi, maty * fecv, weighty, fecun = 1, asmax, ns,
+                    SSB0 <- get_ssb0(Mbi, maty * fecv, weighty, fecun = 1, asmax, ns,
                                      spawning, R0 = R0y * mean(errs$time$eR * errs$rep$eR),
                                      indage0 = indage0,
                                      season = s, FM = 0, pzbm = pzbm)
                     ##                  print(paste0("SSB0: ",round(SSB0), " - SSBt: ",round(SSBtmp)))
-                    recbi <- spawning[s] * recfunc(h = hy, SSBPR0 = SSB0/(R0y * mean(errs$time$eR * errs$rep$eR)),
+                    recbi <- spawning[s] * rec_func(h = hy, SSBPR0 = SSB0/(R0y * mean(errs$time$eR * errs$rep$eR)),
                                                    SSB = SSBtmp,
                                                    R0 = R0y, method = dat$SR,
                                                    bp = dat$bp,
@@ -252,11 +252,11 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     if(dbg > 0){
         Mbi <- M[1,dat$as2s] * msely * mean(errs$time$eM * errs$rep$eM) ## BEFORE: * errs$time$eM[1] * errs$rep$eM
         Fbi <- FM[1,dat$as2s] * sely  * mean(errs$time$eF * errs$rep$eF) ## TODO: F,M different in various seasons?
-        ## initdist  only correct if F=0, so okay for get.ssb0
-        print(data.frame(initR = initdistR(Mbi, Fbi, dat$ns, dat$asmax,
+        ## init_dist  only correct if F=0, so okay for get_ssb0
+        print(data.frame(initR = init_dist_r(Mbi, Fbi, dat$ns, dat$asmax,
                                            dat$indage0, dat$spawning,
                                            dat$R0 * mean(errs$time$eR * errs$rep$eR)),
-                         initC = initdist(Mbi, Fbi,
+                         initC = init_dist(Mbi, Fbi,
                                           dat$R0 * mean(errs$time$eR * errs$rep$eR),
                                           dat$spawning,  dat$indage0),
                          burnIn = NAASbi))
@@ -334,7 +334,7 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                 ## Survivors from previous season/year
                 ## spawning output (pre-recruitment mortality)
                 SPO <- sum(NAAS * weighty * maty * fecv * exp(-pzbm * ZAA))
-                SSB0 <- get.ssb0(MAA, maty * fecv, weighty, fecun=1, asmax,
+                SSB0 <- get_ssb0(MAA, maty * fecv, weighty, fecun=1, asmax,
                                  ns, spawning, indage0 = indage0,
                                  R0 = R0y * errs$time$eR[y] * errs$rep$eR,
                                  season = s, FM = 0, pzbm = pzbm)
@@ -342,7 +342,7 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                 SSB0vec[y] <- SSB0
                 SPRvec[y] <- SSB0/(R0y * errs$time$eR[y] * errs$rep$eR)
 
-                rec[y,s] <-  spawning[s] * recfunc(h = hy,
+                rec[y,s] <-  spawning[s] * rec_func(h = hy,
                                                    SSBPR0 = SSB0/(R0y * errs$time$eR[y] * errs$rep$eR),
                                                    SSB = SPO,
                                                    R0 = R0y, method = dat$SR,
@@ -361,7 +361,7 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
             ## can't take more than what's there
             ## Btmp <- sum(NAAS * weighty * sely * exp(-MAA/2))
             ## if(CW[y,s] > 0.99 * Btmp){
-            ##     FM[y,s] <- min(get.f(0.75 * Btmp,
+            ##     FM[y,s] <- min(get_f(0.75 * Btmp,
             ##                                  NAA = NAAS, MAA = MAA,
             ##                                  sel = sely,
             ##                                  weight = weighty,
@@ -651,7 +651,7 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     }else if(out.opt %in% c(2,3,6)){
         refs <- dat$ref
         if(is.null(refs)){
-            warning("The reference points are not part of dat! Use est.ref.levels to estimate them")
+            warning("The reference points are not part of dat! Use est_ref_levels to estimate them")
         }else if(out.opt == 2){
             out <- TSBfinal[ny]/refs[[dat$depl.quant]][ny]
         }else if(out.opt == 3){
@@ -671,35 +671,35 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
 
 #' Advance the operating model by one year
 #'
-#' @description `advancepop()` projects the stock by one year, season by
+#' @description `advance_pop()` projects the stock by one year, season by
 #'   season. In the assessment years (every `set$assessmentInterval` years)
 #'   the harvest control rule is applied in season `set$assessmentTiming` to
 #'   the observations available then; its advice (a catch, an F or an
 #'   escapement biomass, see [hcr()]) is converted to the fishing mortality
 #'   of the advice period with implementation noise. The noise of the year
 #'   is drawn and appended to `hist$errs`, and the year's states and
-#'   observations are appended to those of `hist`. [run.mse()] calls it
+#'   observations are appended to those of `hist`. [run_mse()] calls it
 #'   `set$nysim` times per replicate and rule.
 #'
-#' @param dat Data list, see [check.dat()].
-#' @param hist The state of the stock: the output of [initpop()] or of the
-#'   previous call of `advancepop()`, with the reference points of every
-#'   year in `hist$refs` (see `extend.refs()`).
-#' @param set Settings list, see [check.set()].
+#' @param dat Data list, see [check_dat()].
+#' @param hist The state of the stock: the output of [init_pop()] or of the
+#'   previous call of `advance_pop()`, with the reference points of every
+#'   year in `hist$refs` (see `extend_refs()`).
+#' @param set Settings list, see [check_set()].
 #' @param hcr The harvest control rule, see [hcr()].
 #' @param year Projection year, `1` to `set$nysim`; the assessment years are
 #'   counted from the start of the projection.
 #' @param verbose Logical; print messages. Default `TRUE`.
 #'
 #' @return `hist` extended by one year: the same elements as the output of
-#'   [initpop()] (without `TSB1plus`, `SPR`, `SSB0`), the advice of all
-#'   years so far (`tacs`, see [gettacs()]), the realised catch of the last
+#'   [init_pop()] (without `TSB1plus`, `SPR`, `SSB0`), the advice of all
+#'   years so far (`tacs`, see [get_tacs()]), the realised catch of the last
 #'   advice (`TACprev`) and the reference points (`refs`).
 #'
-#' @seealso [initpop()], [run.mse()]
+#' @seealso [init_pop()], [run_mse()]
 #'
 #' @export
-advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
+advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
 
     ## indices
     ny <- nrow(hist$TSB)
@@ -724,7 +724,7 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     idxS <- rep(0, nsurv)
     if(all(!is.na(dat$surveyTimes))){
         for(i in 1:nsurv){
-            ## the season in which the survey takes place, as in initpop()
+            ## the season in which the survey takes place, as in init_pop()
             ## (min() here mapped every survey to season 1)
             idxS[i] <- max(which(seasonStart <= dat$surveyTimes[i]))
         }
@@ -744,7 +744,7 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     qE <- dat$qE
     ## the rule itself (an "hcr" object, see hcr()); a name is looked up for
     ## code written for earlier versions
-    if(is.character(hcr)) hcr <- as.hcr.list(hcr)[[1]]
+    if(is.character(hcr)) hcr <- as_hcr_list(hcr)[[1]]
     tacID <- attr(hcr, "id")
     hcrType <- attr(hcr, "type")
     if(is.null(hcrType)) hcrType <- "tac"
@@ -773,18 +773,18 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     ## parameters per age
     weight <- dat$weight
     weightF <- dat$weightF
-    ## maturity in the spawning biomass (biomass-weighted, see check.dat())
-    mat <- spawn.mat(dat)
+    ## maturity in the spawning biomass (biomass-weighted, see check_dat())
+    mat <- spawn_mat(dat)
     sel <- dat$sel
     Msel <- dat$Msel
 
     ## errors
     errs <- list()
-    errs$time <- get.errs(dat, set, ysim, hist)
+    errs$time <- get_errs(dat, set, ysim, hist)
     ## between-replicate noise is a property of the replicate: keep the one
     ## of the history (drawing it every year made it a yearly noise)
     errs$rep <- if(!is.null(hist$errs$rep)) hist$errs$rep else
-                    get.errs(dat, set, 1, hist, rep = TRUE)
+                    get_errs(dat, set, 1, hist, rep = TRUE)
 
     ## Flags
     mselFlag <- inherits(Msel, "list") && length(Msel) > 1
@@ -824,7 +824,7 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     MAA <- M[y,] * as.numeric(t(Msel[[mselInd]])) * errs$time$eM[y] * errs$rep$eM
     hy <- last(dat$h) * errs$time$eH[y] * errs$rep$eH
     maty <- as.numeric(t(mat)) * errs$time$eMat[y] * errs$rep$eMat
-    fecv <- fecun.of(dat)
+    fecv <- fecun_of(dat)
     selInd <- ifelse(selFlag, y, 1)
     sely <- as.numeric(t(sel[[selInd]])) * errs$time$eSel[y] * errs$rep$eSel
     weighty <- as.numeric(lastcol(weight)) * errs$time$eW[y] * errs$rep$eW
@@ -863,7 +863,7 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     for(s in 1:ns){
 
         ## numbers at the start of the season, before the recruits: seen by
-        ## the surveys with set$surveyBeforeRec (as in initpop())
+        ## the surveys with set$surveyBeforeRec (as in init_pop())
         NAASstart <- NAAS
 
         if(s == 1 && set$recordLast == 0){
@@ -885,11 +885,11 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                 Ztmp <- ZAA
             }
             SSBtmp <- sum(NAAS * weighty * maty * fecv * exp(-pzbm * Ztmp)) ## pre-recruitment mort
-            SSB0 <- get.ssb0(MAA, maty * fecv, weighty, fecun=1, asmax, ns,
+            SSB0 <- get_ssb0(MAA, maty * fecv, weighty, fecun=1, asmax, ns,
                              spawning, indage0 = indage0,
                              R0 = R0y * errs$time$eR[y] * errs$rep$eR, season = s,
                              pzbm = pzbm)
-            rec[y,s] <- spawning[s] * recfunc(h = hy, SSBPR0 = SSB0/(R0y * errs$time$eR[y] * errs$rep$eR),
+            rec[y,s] <- spawning[s] * rec_func(h = hy, SSBPR0 = SSB0/(R0y * errs$time$eR[y] * errs$rep$eR),
                                               SSB = SSBtmp, R0 = R0y,
                                               method = dat$SR, bp = dat$bp,
                                               beta = betay,
@@ -941,7 +941,7 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                 ## F of the last ns seasons before this one
                 ffmsy <- sum(utils::tail(FMtmp[1:((y-1)*ns + s - 1)],ns)) / refs$Fmsy[y]
                 ## TAC
-                tacs <- est.tac(obs. = obs,
+                tacs <- est_tac(obs. = obs,
                                 hcr.fun = hcr,
                                 tacs. = tacs,
                                 pars. = list("ffmsy" = ffmsy,
@@ -1015,7 +1015,7 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                     as.numeric(tacs[nrow(tacs), paste0("F", acol)]))
                 if(length(Fcap) == 0 || !is.finite(Fcap)) Fcap <- Inf
                 FMtac <- min(set$maxF/ns, Fcap/ns,
-                             get.f(Btar,
+                             get_f(Btar,
                                    NAA = NAAS, MAA = MAA,
                                    sel = sely, weight = weighty,
                                    weightF = weightFy,
@@ -1040,7 +1040,7 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                 ## TODO: this does not consider assessmentInterval!! (e.g. if TAC corresponds to 2 years!)
 
                 FMtac <- min(set$maxF/ns,
-                             get.f(TACs[y],
+                             get_f(TACs[y],
                                    NAA = NAAS, MAA = MAA,
                                    sel = sely, weight = weighty,
                                    weightF = weightFy,
@@ -1071,7 +1071,7 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
         ## can't take more than what's there
         Btmp <- sum(NAAS * weighty * sely * exp(-MAA/2))
         ## if(CW[y,s] > 0.99 * Btmp){
-        ##     FM[y,s] <- min(get.f(0.75 * Btmp,
+        ##     FM[y,s] <- min(get_f(0.75 * Btmp,
         ##                                  NAA = NAAS, MAA = MAA,
         ##                                  sel = sely,
         ##                                  weight = weighty,

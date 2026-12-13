@@ -1,18 +1,18 @@
 ##' Run a management strategy evaluation
 ##'
-##' @description `run.mse()` runs the management strategy evaluation: for
+##' @description `run_mse()` runs the management strategy evaluation: for
 ##'     each of `set$nrep` replicates it simulates the historical period with
-##'     [initpop()] and projects it with every harvest control rule in
-##'     `set$hcr` over `set$nysim` years with [advancepop()]. All rules see
+##'     [init_pop()] and projects it with every harvest control rule in
+##'     `set$hcr` over `set$nysim` years with [advance_pop()]. All rules see
 ##'     the same noise in a replicate. With `ncores > 1` the replicates run in
 ##'     parallel (via `future`), with the same seeds as in a serial run.
 ##'
-##' @param dat Data list with reference points, see [check.dat()] and
-##'     [est.ref.levels()].
-##' @param set settings, see [check.set()]. `set$hcr` holds the harvest control
-##'     rules to evaluate: a list of HCRs created with the `def.hcr.*()`
+##' @param dat Data list with reference points, see [check_dat()] and
+##'     [est_ref_levels()].
+##' @param set settings, see [check_set()]. `set$hcr` holds the harvest control
+##'     rules to evaluate: a list of HCRs created with the `def_hcr_*()`
 ##'     functions or [hcr()], e.g.
-##'     `set$hcr <- list(def.hcr.ref(set. = set), def.hcr.index(id = "r23"))`.
+##'     `set$hcr <- list(def_hcr_ref(set. = set), def_hcr_index(id = "r23"))`.
 ##'     Their identifiers name the elements of the result.
 ##' @param fest Optional matrix of the historical annual fishing mortality,
 ##'     one row per replicate (at least `set$nrep`) and one column per year,
@@ -23,26 +23,26 @@
 ##' @param globals character vector with the names of objects in the global
 ##'     environment that a custom HCR looks up by name at run time; they are
 ##'     sent to the workers (only if ncores > 1). The HCRs themselves and the
-##'     settings of the `def.hcr.*()` rules travel with `set$hcr`; a custom
+##'     settings of the `def_hcr_*()` rules travel with `set$hcr`; a custom
 ##'     rule defined in the global environment that uses other global objects
 ##'     needs them named here.
 ##' @param verbose Logical; print the replicate being run. Default `TRUE`.
 ##'
 ##' @return A list of class `"iamse"` with one element per harvest control
-##'     rule, named by [hcr.ids()], each a list of the `set$nrep` replicates
-##'     as returned by [advancepop()] after the last projection year. The
+##'     rule, named by [hcr_ids()], each a list of the `set$nrep` replicates
+##'     as returned by [advance_pop()] after the last projection year. The
 ##'     seed used is attached as attribute `"seed"`. See [summary.iamse()],
-##'     [est.metrics()], [plotiamse()], and [thin.resMSE()] to make the
+##'     [est_metrics()], [plot_iamse()], and [thin_res_mse()] to make the
 ##'     object smaller.
 ##'
-##' @seealso [combine.resMSE()] to combine runs in chunks.
+##' @seealso [combine_res_mse()] to combine runs in chunks.
 ##'
 ##' @importFrom parallel detectCores makeCluster stopCluster clusterExport clusterEvalQ
 ##' @importFrom future.apply future_lapply
 ##' @importFrom future plan cluster
 ##'
 ##' @export
-run.mse <- function(dat, set,
+run_mse <- function(dat, set,
                     fest = NULL,
                     ncores = 1,
                     globals = NULL,
@@ -54,12 +54,12 @@ run.mse <- function(dat, set,
     ## --------------------
     ## set$hcr holds the HCRs themselves (see hcr()); names of HCR functions
     ## in the global environment are accepted from earlier versions
-    hcrs <- as.hcr.list(set$hcr)
+    hcrs <- as_hcr_list(set$hcr)
     nhcrs <- length(hcrs)
     set$hcr <- hcrs
     ## the same seeds are used in serial and parallel runs; without set$seed
     ## one is drawn from the current stream (returned as attribute "seed")
-    set$seed <- resolve.seed(set$seed, set$nrep)
+    set$seed <- resolve_seed(set$seed, set$nrep)
     if(length(set$assessmentTiming) != 1 ||
        !set$assessmentTiming %in% seq_len(dat$ns))
         stop("set$assessmentTiming has to be a single season between 1 and dat$ns (",
@@ -77,11 +77,11 @@ run.mse <- function(dat, set,
     ## --------------------
 
     ## Reference points provided
-    if(!any(names(dat) == "ref")) stop("Reference levels have to be part of dat. Use est.ref.levels() to estimate them.")
+    if(!any(names(dat) == "ref")) stop("Reference levels have to be part of dat. Use est_ref_levels() to estimate them.")
     refs <- dat$ref
 
     ## one row per year; the projection uses those of the last historical year
-    refs <- extend.refs(refs, nyall)
+    refs <- extend_refs(refs, nyall)
 
     if(!is.null(fest)){
         if(!inherits(fest, "matrix")){
@@ -107,7 +107,7 @@ run.mse <- function(dat, set,
     }else if(nrow(dat$M) < nyall){
         if(verbose) writeLines("No M provided for (all of) the projection period. Using M in the last provided year for the remaining projection years.")
     }
-    dat$M <- pad.M(dat$M, nyall, ns)
+    dat$M <- pad_m(dat$M, nyall, ns)
 
     ## per age: one element per year (or a single, time-invariant element)
     if(length(dat$Msel) > 1 && length(dat$Msel) < ny){
@@ -116,7 +116,7 @@ run.mse <- function(dat, set,
     }else if(length(dat$Msel) > 1 && length(dat$Msel) < nyall){
         if(verbose) writeLines("No Msel provided for (all of) the projection period. Using Msel in the last provided year for the remaining projection years.")
     }
-    dat$Msel <- pad.list(dat$Msel, nyall)
+    dat$Msel <- pad_list(dat$Msel, nyall)
 
     ## Selectivity
     ## --------------------
@@ -125,7 +125,7 @@ run.mse <- function(dat, set,
         warning("dat$sel has fewer elements (", length(dat$sel), ") than historical years (",
                 ny, "). Using sel of the last provided year for the missing years and the projection period.")
     }
-    dat$sel <- pad.list(dat$sel, nyall)
+    dat$sel <- pad_list(dat$sel, nyall)
 
 
     ## Overwritting indices (accounting for projection period)
@@ -182,10 +182,10 @@ run.mse <- function(dat, set,
                 }
 
                 ## pop list with errors
-                pop <- initpop(datx, setx)
+                pop <- init_pop(datx, setx)
                 ## the noise of the projection, drawn once: all rules of the
                 ## replicate see the same noise (common random numbers)
-                setx$errs <- draw.proj.errs(datx, setx, pop, nysim)
+                setx$errs <- draw_proj_errs(datx, setx, pop, nysim)
                 ## add reference levels
                 pop$refs <- refs
                 popList <- vector("list", nhcrs)
@@ -197,7 +197,7 @@ run.mse <- function(dat, set,
                 popListx <- popList
 
                 ## setx$errs <- list()
-                ## setx$errs$time <- get.errs(datx, setx, (ny+1):(ny+nysim), pop)
+                ## setx$errs$time <- get_errs(datx, setx, (ny+1):(ny+nysim), pop)
                 ## setx$errs$rep <- pop$errs$rep
 
                 ## loop
@@ -206,7 +206,7 @@ run.mse <- function(dat, set,
                     poptmp <- popListx[[i]]
                     poptmp$tacs <- NULL
                     for(y in 1:nysim){
-                        poptmp <- advancepop(dat = datx,
+                        poptmp <- advance_pop(dat = datx,
                                              hist = poptmp,
                                              set = setx,
                                              hcr = hcri,
@@ -250,10 +250,10 @@ run.mse <- function(dat, set,
 
 
             ## pop list with errors
-            pop <- initpop(datx, setx)
+            pop <- init_pop(datx, setx)
             ## the noise of the projection, drawn once: all rules of the
             ## replicate see the same noise (common random numbers)
-            setx$errs <- draw.proj.errs(datx, setx, pop, nysim)
+            setx$errs <- draw_proj_errs(datx, setx, pop, nysim)
             ## add reference levels
             pop$refs <- refs
             popList <- vector("list", nhcrs)
@@ -265,7 +265,7 @@ run.mse <- function(dat, set,
             popListx <- popList
 
             ## setx$errs <- list()
-            ## setx$errs$time <- get.errs(datx, setx, (ny+1):(ny+nysim), popList[[i]])
+            ## setx$errs$time <- get_errs(datx, setx, (ny+1):(ny+nysim), popList[[i]])
             ## setx$errs$rep <- pop$errs$rep
 
             ## loop
@@ -275,7 +275,7 @@ run.mse <- function(dat, set,
                 poptmp$tacs <- NULL
                 for(y in 1:nysim){
                     ## print(paste0("x: ",x ," - hcr: ", hcrs[i], " - i: ", i, " - y: ", y))
-                    poptmp <- advancepop(dat = datx,
+                    poptmp <- advance_pop(dat = datx,
                                          hist = poptmp,
                                          set = setx,
                                          hcr = hcri,
@@ -330,8 +330,8 @@ run.mse <- function(dat, set,
 #'
 #' @description Draws the time-varying noise of all projection years at
 #'   once, continuing autocorrelated noise from the history (`pop$errs`),
-#'   and returns it in the form of `set$errs`, from which [advancepop()]
-#'   takes year `y - dat$ny` ([get.errs()]). [run.mse()] passes it to every
+#'   and returns it in the form of `set$errs`, from which [advance_pop()]
+#'   takes year `y - dat$ny` ([get_errs()]). [run_mse()] passes it to every
 #'   rule of a replicate, so that all rules see the same noise (common
 #'   random numbers): otherwise the noise of each year would be drawn from
 #'   the random number stream after the previous rule, and the differences
@@ -339,17 +339,17 @@ run.mse <- function(dat, set,
 #'   noise is that of the history.
 #'
 #' @param dat,set data and settings of the replicate.
-#' @param pop the history of the replicate, as returned by [initpop()].
+#' @param pop the history of the replicate, as returned by [init_pop()].
 #' @param nysim number of projection years.
 #'
 #' @return list with `time` (one value or row per projection year) and `rep`.
 #'
 #' @keywords internal
-draw.proj.errs <- function(dat, set, pop, nysim){
+draw_proj_errs <- function(dat, set, pop, nysim){
     setp <- set
     setp$errs <- NULL
-    ## history + projection (get.errs() appends to the history)
-    all <- get.errs(dat, setp, seq_len(nysim), hist = pop)
+    ## history + projection (get_errs() appends to the history)
+    all <- get_errs(dat, setp, seq_len(nysim), hist = pop)
     last.n <- function(x){
         if(is.null(x)) return(NULL)
         if(is.list(x)) return(lapply(x, last.n))

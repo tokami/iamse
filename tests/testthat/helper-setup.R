@@ -6,17 +6,17 @@ small.setup <- function(nrep = 2, nysim = 3, seed = 1){
     dat0 <- stocklist$mlh
     dat0$CVlen <- 0.1
     dat0$ns <- 2
-    dat <- check.dat(dat0, verbose = FALSE)
+    dat <- check_dat(dat0, verbose = FALSE)
     dat$M[dat$ny, ] <- dat$M[dat$ny, ] * c(0.5, 1.5)
 
-    set <- check.set()
+    set <- check_set()
     set$nysim <- nysim
     set$nrep <- nrep
     set$refN <- 4
     set$refYears <- 30
     set$seed <- seed
     dat <- suppressWarnings(
-        est.ref.levels(dat, set, plot = FALSE))
-    set$hcr <- def.hcr.ref(consF = "fmsy", set. = set)
+        est_ref_levels(dat, set, plot = FALSE))
+    set$hcr <- def_hcr_ref(consF = "fmsy", set. = set)
     list(dat = dat, set = set)
 }

@@ -29,7 +29,7 @@ cat("**This vignette needs the packages spict and RTMB, which are not",
 
 An operating model for a real stock should reproduce the stock's history:
 its historical fishing mortality determines where the projections start
-and how the stock got there. `condition.on.spict()` takes the historical
+and how the stock got there. `condition_on_spict()` takes the historical
 biomass from a fitted SPiCT assessment and finds the fishing mortality
 that makes the age-structured operating model follow it. Life-history
 parameters and selectivity are taken as given; fishing mortality is the
@@ -58,9 +58,9 @@ data("stocklist")
 dat0 <- stocklist$mlh
 dat0$CVlen <- 0.1
 dat0$ny <- 35
-dat <- check.dat(dat0, verbose = FALSE)
+dat <- check_dat(dat0, verbose = FALSE)
 
-set <- check.set()
+set <- check_set()
 set$nrep <- 5
 set$refN <- 20
 set$recordLast <- 1     ## required: biomass is compared at the end of the year
@@ -79,7 +79,7 @@ operating model needs its own reference points, including
 \(ESB_{MSY}\), the exploitable biomass at \(F_{MSY}\):
 
 ```{r}
-dat <- est.ref.levels(dat, set, fmax = 5, ncores = 1,
+dat <- est_ref_levels(dat, set, fmax = 5, ncores = 1,
                                  get.final = TRUE)
 dat$ref$Blim <- 0.2 * dat$ref$B0
 dat$ref[1, c("Fmsy", "MSY", "Bmsy", "ESBmsy", "B0")]
@@ -96,7 +96,7 @@ survey index. Knowing the true fishing mortality lets us check the result.
 Ftrue <- dat$ref$Fmsy[1] * c(seq(0.25, 1.8, length.out = 22),
                              seq(1.70, 0.9, length.out = 13))
 dat$FM <- matrix(Ftrue / dat$ns, dat$ny, dat$ns)
-pop <- initpop(dat, set, verbose = FALSE)
+pop <- init_pop(dat, set, verbose = FALSE)
 
 inp <- list(obsC  = pop$obs$obsC,
             timeC = pop$obs$timeC,
@@ -116,22 +116,22 @@ fit$opt$convergence   ## 0: converged
 
 The operating model's `dat$ny` historical years are mapped onto the
 **last** `dat$ny` years of the assessment; the assessment may be longer.
-`check.spict.dat()` checks this and everything else the conditioning
+`check_spict_dat()` checks this and everything else the conditioning
 assumes: annual catches, annual dimensions of `dat` that match, the
 reference points, and `set$recordLast`. It stops with an explanation if
 something does not fit.
 
 ```{r}
-check.spict.dat(dat, set, fit)
+check_spict_dat(dat, set, fit)
 ```
 
-`get.spict.targets()` extracts what the operating model is fitted to: the
+`get_spict_targets()` extracts what the operating model is fitted to: the
 relative biomass at the end of each year (`bbmsy`), and for comparison the
 relative fishing mortality (`ffmsy`) and the predicted catch relative to
 MSY (`cmsy`):
 
 ```{r}
-tg <- get.spict.targets(fit, dat, set, verbose = FALSE)
+tg <- get_spict_targets(fit, dat, set, verbose = FALSE)
 str(tg[c("bbmsy", "ffmsy", "cmsy", "years", "MSY", "Fmsy")])
 ```
 
@@ -142,12 +142,12 @@ With `nrep = 1`, the deviations of the operating model are all zero
 stock can be conditioned at all:
 
 ```{r}
-res1 <- condition.on.spict(dat, set, fit, nrep = 1, verbose = FALSE)
+res1 <- condition_on_spict(dat, set, fit, nrep = 1, verbose = FALSE)
 res1
 ```
 
 ```{r, fig.height = 6}
-plotiamse.conditioning(res1)
+plot_iamse_conditioning(res1)
 ```
 
 The operating model is solid, the assessment dashed; the shaded interval
@@ -157,13 +157,13 @@ several replicates, the band of the operating model spans their range.
 For the MSE, every replicate needs its own fishing history: with
 recruitment deviations, the fishing mortality that reproduces the
 assessment's biomass differs between replicates. With `nrep > 1`,
-`condition.on.spict()` draws one set of deviations per replicate and
+`condition_on_spict()` draws one set of deviations per replicate and
 estimates the fishing mortality conditional on it:
 
 ```{r, fig.height = 6}
-res <- condition.on.spict(dat, set, fit, nrep = set$nrep, verbose = FALSE)
+res <- condition_on_spict(dat, set, fit, nrep = set$nrep, verbose = FALSE)
 res
-plotiamse.conditioning(res)
+plot_iamse_conditioning(res)
 ```
 
 # Diagnostics
@@ -217,7 +217,7 @@ divided by their geometric mean) together with `method = "scale"` (keep the
 assessment's pattern of fishing mortality and estimate only its level):
 
 ```{r}
-resSS <- condition.on.spict(dat, set, fit, nrep = 1, target = "shape",
+resSS <- condition_on_spict(dat, set, fit, nrep = 1, target = "shape",
                             method = "scale", verbose = FALSE)
 resSS
 ```
@@ -257,14 +257,14 @@ any relative quantity, but the reference points have to be estimated again
 afterwards, from `res$dat`:
 
 ```{r}
-resR <- condition.on.spict(dat, set, fit, nrep = 1, rescale.R0 = TRUE,
+resR <- condition_on_spict(dat, set, fit, nrep = 1, rescale.R0 = TRUE,
                            verbose = FALSE)
 c(R0 = dat$R0, R0.rescaled = resR$dat$R0)
 ```
 
 # MSE on the conditioned operating model
 
-The conditioned fishing mortality goes into `run.mse()` with `fest`, and the
+The conditioned fishing mortality goes into `run_mse()` with `fest`, and the
 deviations it is conditional on into `set$errs`. The historical fishing
 mortality is already conditioned, so it gets no further noise. For this
 stock, the comparison above argues for the default options, with which the
@@ -275,14 +275,14 @@ set$noise$time$F <- c(0, 0, 1)
 set$errs <- res$errs
 set$nysim <- 15
 
-set$hcr <- list(def.hcr.ref(set. = set),
-                def.hcr.ref(consF = "fmsy", set. = set))
+set$hcr <- list(def_hcr_ref(set. = set),
+                def_hcr_ref(consF = "fmsy", set. = set))
 
-resMSE <- run.mse(dat, set, fest = res$FM, verbose = FALSE)
+resMSE <- run_mse(dat, set, fest = res$FM, verbose = FALSE)
 ```
 
 ```{r, fig.height = 7}
-plotiamse(dat, set, resMSE)
+plot_iamse(dat, set, resMSE)
 ```
 
 Every replicate starts from the end of its own conditioned history, so the

@@ -2,24 +2,24 @@
 #'
 #' @description By default, the projection keeps the conditions of the last
 #'   historical year: its natural mortality, selectivity, weight at age and
-#'   stock-recruitment parameters, and its reference points. `add.future()`
+#'   stock-recruitment parameters, and its reference points. `add_future()`
 #'   sets other conditions for the projection years, e.g. a scenario of
 #'   increasing natural mortality or decreasing weight at age. Each given
 #'   input is extended to `dat$ny + nyears` years; the years after that keep
 #'   the conditions of the last of them.
 #'
-#'   Call it after [check.dat()] and before [est.ref.levels()]: the
+#'   Call it after [check_dat()] and before [est_ref_levels()]: the
 #'   reference points are then estimated for the future conditions as well,
 #'   and `dat$ref` gets a row for each projection year with its own
-#'   conditions. [run.mse()] uses them in the projection, so that the rules
-#'   that use the true reference points ([def.hcr.ref()], [def.hcr.escape()])
-#'   and [est.metrics()] follow the changing conditions; the assessment-based
+#'   conditions. [run_mse()] uses them in the projection, so that the rules
+#'   that use the true reference points ([def_hcr_ref()], [def_hcr_escape()])
+#'   and [est_metrics()] follow the changing conditions; the assessment-based
 #'   rules estimate their own.
 #'
-#' @param dat data list, as returned by [check.dat()].
+#' @param dat data list, as returned by [check_dat()].
 #' @param nyears number of projection years for which conditions are given.
 #' @param M annual natural mortality (the average over the adults, see
-#'   [check.dat()]): a single value, one value per future year, or a matrix
+#'   [check_dat()]): a single value, one value per future year, or a matrix
 #'   with one row per future year and one column per season. Single values
 #'   are split over the seasons like the M of the last historical year.
 #' @param Mfac factor(s) on the natural mortality of the last historical
@@ -45,21 +45,21 @@
 #'   future conditions of an earlier call, cut to `dat$ny + nyears` years.
 #'   Reference points in `dat` are removed: estimate them again.
 #'
-#' @seealso [est.ref.levels()], [run.mse()], `vignette("timevarying")`
+#' @seealso [est_ref_levels()], [run_mse()], `vignette("timevarying")`
 #'
 #' @examples
 #' \donttest{
 #' data(stocklist)
-#' dat <- check.dat(stocklist$mlh, verbose = FALSE)
+#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
 #' ## natural mortality increases by 50% over 10 projection years
-#' dat <- add.future(dat, nyears = 10, Mfac = seq(1.05, 1.5, length.out = 10))
-#' set <- check.set()
-#' dat <- est.ref.levels(dat, set, stochastic = FALSE)
+#' dat <- add_future(dat, nyears = 10, Mfac = seq(1.05, 1.5, length.out = 10))
+#' set <- check_set()
+#' dat <- est_ref_levels(dat, set, stochastic = FALSE)
 #' dat$ref$Fmsy[c(dat$ny, dat$ny + 10)]
 #' }
 #'
 #' @export
-add.future <- function(dat, nyears, M = NULL, Mfac = NULL, Msel = NULL,
+add_future <- function(dat, nyears, M = NULL, Mfac = NULL, Msel = NULL,
                        sel = NULL, weight = NULL, weightF = NULL, Wfac = NULL,
                        h = NULL, R0 = NULL){
 
@@ -89,7 +89,7 @@ add.future <- function(dat, nyears, M = NULL, Mfac = NULL, Msel = NULL,
     ## a list with one element per future year
     per.year.list <- function(x, nm){
         if(!is.list(x)) x <- list(x)
-        ## as in check.dat(): vectors in age-season order (simpop() would
+        ## as in check_dat(): vectors in age-season order (sim_pop() would
         ## read a matrix by season)
         x <- lapply(x, function(el) if(is.matrix(el) && nrow(el) == amax &&
                                        ncol(el) == ns) as.numeric(t(el)) else el)
@@ -156,7 +156,7 @@ add.future <- function(dat, nyears, M = NULL, Mfac = NULL, Msel = NULL,
     if(!is.null(Msel)){
         Mself <- per.year.list(Msel, "Msel")
         Mself <- lapply(Mself, function(x){
-            sc <- adult.mean(x, dat$mat)
+            sc <- adult_mean(x, dat$mat)
             if(is.finite(sc) && sc > 0) x / sc else x
         })
         dat$Msel <- c(hist.list(dat$Msel), Mself)
@@ -206,8 +206,8 @@ add.future <- function(dat, nyears, M = NULL, Mfac = NULL, Msel = NULL,
         dat$ref <- NULL
         dat$refdist <- NULL
         dat$refyear <- NULL
-        message("add.future(): the reference points were removed; ",
-                "estimate them again with est.ref.levels().")
+        message("add_future(): the reference points were removed; ",
+                "estimate them again with est_ref_levels().")
     }
     dat
 }
