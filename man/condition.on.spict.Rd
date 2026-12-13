@@ -80,6 +80,9 @@ An object of class `iamse.cond`: a list with
       A large difference means the two models disagree about where `Bmsy`
       sits, and matching `B/Bmsy` then transfers the assessment's perceived
       status rather than its biomass}
+    \item{seed}{the seed of the deviations: replicate `i` uses
+      `seed + i`. `set$seed` if given, otherwise drawn from the random
+      number stream (as in [run.mse()])}
   }
 }
 \description{

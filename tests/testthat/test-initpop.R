@@ -115,3 +115,15 @@ test_that("sim.hist matches initpop for the Ricker relationship", {
     expect_equal(sh$esb, ip$ESBfinal, tolerance = 1e-12)
     expect_equal(sh$rec, rowSums(ip$rec), tolerance = 1e-12)
 })
+
+test_that("the noise of the recruitment shape parameters follows the year", {
+    ## initpop() and prep.hist() used the year-1 deviation in every year
+    s <- ip.setup(1, SR = "ricker", extra = list(bp = 500, recBeta = 1e-8))
+    ip1 <- initpop(s$dat, s$set, verbose = FALSE)
+    s$set$errs$time$eBeta[10] <- 2
+    ip2 <- initpop(s$dat, s$set, verbose = FALSE)
+    expect_equal(ip1$rec[1:9, ], ip2$rec[1:9, ])
+    expect_false(isTRUE(all.equal(ip1$rec[10, ], ip2$rec[10, ])))
+    sh <- sim.hist(prep.hist(s$dat, s$set, s$set$errs), rowSums(s$dat$FM))
+    expect_equal(sh$rec, rowSums(ip2$rec), tolerance = 1e-12)
+})

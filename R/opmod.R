@@ -278,8 +278,8 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
         weightFy <- as.numeric(t(weightF[,y])) * errs$time$eW[y] * errs$rep$eW
         hy <- h[y] * errs$time$eH[y] * errs$rep$eH
         R0y <- R0[y] * errs$time$eR0[y] * errs$rep$eR0
-        alphay <- alpha[y] * errs$time$eAlpha[1] * errs$rep$eAlpha
-        betay <- beta[y] * errs$time$eBeta[1] * errs$rep$eBeta
+        alphay <- alpha[y] * errs$time$eAlpha[y] * errs$rep$eAlpha
+        betay <- beta[y] * errs$time$eBeta[y] * errs$rep$eBeta
 
         if(plot){
             par(mfrow = n2mfrow(ns),

@@ -111,3 +111,23 @@ test_that("check.par() extends with the last value", {
     expect_equal(iamse:::check.par(5, 3), c(5, 5, 5))
     expect_equal(iamse:::check.par(1:4, 3), 1:4)
 })
+
+test_that("the length-based check.dat() pads a short M matrix", {
+    data("stocklist", package = "iamse", envir = environment())
+    d <- stocklist$mlh
+    d$ns <- 2
+    d$M <- matrix(c(0.1, 0.2, 0.15, 0.25), 2, 2, byrow = TRUE)
+    dat <- check.dat(d, verbose = FALSE)
+    expect_equal(dim(dat$M), c(dat$ny, 2))
+    expect_equal(dat$M[dat$ny, ], c(0.15, 0.25))
+    d$M <- matrix(0.1, 2, 3)
+    expect_error(check.dat(d, verbose = FALSE), "dimensions")
+})
+
+test_that("observation periods longer than the history give a warning", {
+    data("stocklist", package = "iamse", envir = environment())
+    d <- stocklist$mlh
+    d$nyC <- d$ny + 5
+    expect_warning(dat <- check.dat(d, verbose = FALSE), "nyC")
+    expect_equal(dat$nyC, dat$ny)
+})

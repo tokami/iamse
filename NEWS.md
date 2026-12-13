@@ -168,6 +168,24 @@
 
 ## Bug fixes
 
+* The deviations of the stock-recruitment shape parameters (recAlpha,
+  recBeta) in the historical period used the year-1 deviation in every year
+  (initpop(), prep.hist()); they now follow the year, as in the projection.
+  This only affects relationships that use recAlpha/recBeta (e.g. Ricker,
+  bevholt2) when their noise is switched on.
+
+* condition.on.spict() skipped seeding when set$seed was NA (the default of
+  check.set()). It now seeds like run.mse(): without set$seed a seed is drawn
+  from the random number stream, and it is returned as `seed`.
+
+* The length-based check.dat() rejected an M matrix with fewer rows than
+  dat$ny; like the age-based branch, it now repeats the last year. The
+  age-based branch's message about this now respects verbose.
+
+* Observation periods (dat$nyC, dat$nyI, dat$nyE) longer than dat$ny were
+  shortened silently (only a message with verbose = TRUE, and never in
+  parallel runs); check.dat() now gives a warning.
+
 * check.set() no longer resets the index noise (set$noise$time$I,
   set$noise$rep$I) to zero when it is given before calling check.set(); it
   tested the setting set$noiseI of earlier versions. A noise vector that is

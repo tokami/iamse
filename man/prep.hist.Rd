@@ -27,11 +27,7 @@ Collects everything [sim.hist()] needs that does not depend on
 }
 \details{
 The layout mirrors [initpop()] (`R/opmod.R`) exactly, including
-  its use of `mean(errs$time$eX * errs$rep$eX)` during the burn-in, its use
-  of `errs$time$eAlpha[1]` / `errs$time$eBeta[1]` (year 1, not year `y`) for
-  the stock-recruitment shape parameters. The latter is a quirk of
-  `initpop()`; it is reproduced here so that [sim.hist()] and [initpop()]
-  agree exactly. It does not affect the Beverton-Holt stock-recruitment
-  relationship.
+  its use of `mean(errs$time$eX * errs$rep$eX)` during the burn-in, so
+  that [sim.hist()] and [initpop()] agree exactly.
 }
 \keyword{internal}

@@ -96,12 +96,8 @@ initdist.weights <- function(ns, asmax, indage0, spawning){
 #'   at `FM = 0`, so it is independent of the quantity being estimated.
 #'
 #' @details The layout mirrors [initpop()] (`R/opmod.R`) exactly, including
-#'   its use of `mean(errs$time$eX * errs$rep$eX)` during the burn-in, its use
-#'   of `errs$time$eAlpha[1]` / `errs$time$eBeta[1]` (year 1, not year `y`) for
-#'   the stock-recruitment shape parameters. The latter is a quirk of
-#'   `initpop()`; it is reproduced here so that [sim.hist()] and [initpop()]
-#'   agree exactly. It does not affect the Beverton-Holt stock-recruitment
-#'   relationship.
+#'   its use of `mean(errs$time$eX * errs$rep$eX)` during the burn-in, so
+#'   that [sim.hist()] and [initpop()] agree exactly.
 #'
 #' @param dat stock data list, as returned by [check.dat()]
 #' @param set settings list, as returned by [check.set()]
@@ -154,9 +150,9 @@ prep.hist <- function(dat, set, errs){
         hy[y] <- h[y] * et$eH[y] * er$eH
         R0y[y] <- R0[y] * et$eR0[y] * er$eR0
         alphay[y] <- ifelse(length(alpha) == 0, NA_real_,
-                            alpha[y] * et$eAlpha[1] * er$eAlpha)
+                            alpha[y] * et$eAlpha[y] * er$eAlpha)
         betay[y] <- ifelse(length(beta) == 0, NA_real_,
-                           beta[min(y, length(beta))] * et$eBeta[1] * er$eBeta)
+                           beta[min(y, length(beta))] * et$eBeta[y] * er$eBeta)
         eRy[y] <- et$eR[y] * er$eR
     }
 
@@ -644,6 +640,9 @@ zero.noise <- function(set){
 #'       A large difference means the two models disagree about where `Bmsy`
 #'       sits, and matching `B/Bmsy` then transfers the assessment's perceived
 #'       status rather than its biomass}
+#'     \item{seed}{the seed of the deviations: replicate `i` uses
+#'       `seed + i`. `set$seed` if given, otherwise drawn from the random
+#'       number stream (as in [run.mse()])}
 #'   }
 #'
 #' @seealso [get.spict.targets()], [check.spict.dat()], [run.mse()]
@@ -685,8 +684,10 @@ condition.on.spict <- function(dat, set = NULL, fit, nrep = 1,
     ## ---- deviations per replicate ---------------------------------------
     seti <- if(nrep == 1) zero.noise(set) else set
     errs <- list(time = vector("list", nrep), rep = vector("list", nrep))
+    ## same seeding as run.mse(): without set$seed one is drawn, and returned
+    seed <- resolve.seed(set$seed, nrep)
     for(i in 1:nrep){
-        if(is.numeric(set$seed)) set.seed(set$seed + i)
+        set.seed(seed + i)
         seti$errs <- list()
         errs$time[[i]] <- get.errs(dat, seti, 1:ny)
         errs$rep[[i]] <- get.errs(dat, seti, 1, rep = TRUE)
@@ -825,7 +826,8 @@ condition.on.spict <- function(dat, set = NULL, fit, nrep = 1,
                 obs = obs, conv = conv, dat = dat,
                 method = method, target = target,
                 sdF = sdF, bmsy.frac = lvl,
-                esbmsy = esbmsy, fmsy = fmsy, msy = dat$ref$MSY[1])
+                esbmsy = esbmsy, fmsy = fmsy, msy = dat$ref$MSY[1],
+                seed = seed)
     class(res) <- c("iamse.cond", "list")
     res
 }

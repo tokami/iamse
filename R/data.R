@@ -355,7 +355,7 @@ check.dat <- function(dat = NULL, verbose = TRUE){
         if(!any(names(dat) == "M")){
             dat$M <- matrix(NA, nrow = ny, ncol = ns)
         }else if(is.matrix(dat$M) && nrow(dat$M) < ny){
-            writeLines("dat$M has fewer rows than years (dat$ny). Extending the M matrix with M of the last provided year.")
+            if(verbose) writeLines("dat$M has fewer rows than years (dat$ny). Extending the M matrix with M of the last provided year.")
             dat$M <- pad.M(dat$M, ny, ns)
         }
     }else{
@@ -367,6 +367,10 @@ check.dat <- function(dat = NULL, verbose = TRUE){
             dat$M <- matrix(Mad / ns, nrow = ny, ncol = ns)
         }else if(length(dat$M) == 1 && !dat$fixProcs){
             dat$M <- matrix(rep(dat$M,ny)/ns, nrow = ny, ncol = ns, byrow=TRUE)
+        }else if(is.matrix(dat$M) && ncol(dat$M) == ns && nrow(dat$M) < ny){
+            ## as in the age-based branch: repeat the last year
+            if(verbose) writeLines("dat$M has fewer rows than years (dat$ny). Extending the M matrix with M of the last provided year.")
+            dat$M <- pad.M(dat$M, ny, ns)
         }else if(any(dim(dat$M) != c(ny,ns))){
             stop(paste0("Intra-annual natural mortality ('dat$M') has dimensions ",
                         paste0(dim(dat$M),collapse=" x "),
@@ -531,6 +535,17 @@ check.dat <- function(dat = NULL, verbose = TRUE){
     if(is.null(dat$nyC)) dat$nyC <- ny
     if(is.null(dat$nyI)) dat$nyI <- rep(ny, nsurv)
     if(is.null(dat$nyE)) dat$nyE <- NA
+    ## observation periods longer than the history: a data problem, so a
+    ## warning regardless of verbose (initpop() would cap them silently)
+    for(nm in c("nyC", "nyI", "nyE")){
+        v <- dat[[nm]]
+        if(is.numeric(v) && any(v > ny, na.rm = TRUE)){
+            warning("dat$", nm, " (", paste(v, collapse = ", "),
+                    ") is larger than the historical period (dat$ny = ", ny,
+                    "). Setting it to dat$ny.", call. = FALSE)
+            dat[[nm]] <- pmin(v, ny)
+        }
+    }
 
     ## Seasonal catch observations
     if(is.null(dat$catchSeasons)) dat$catchSeasons <- 1
