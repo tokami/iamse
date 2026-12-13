@@ -1,4 +1,4 @@
-# Intra-annual Management Strategy Evaluation (iamse)
+# Intra-annual Management Strategy Evaluation (iamse) <img src="man/figures/logo.png" align="right" height="139" alt="iamse logo" />
 
 `iamse` is an R package for **intra-annual, age-based management strategy evaluation (MSE)**.
 It is designed to explore how different harvest control rules (HCRs) perform when key processes
