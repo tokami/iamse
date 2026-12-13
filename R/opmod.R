@@ -116,7 +116,8 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     if(!inherits(weightF,"matrix")){
         weightF <- matrix(weightF, asmax, ny)
     }
-    mat <- dat$mat
+    ## maturity in the spawning biomass (biomass-weighted, see check.dat())
+    mat <- spawn.mat(dat)
     sel <- dat$sel
     Msel <- dat$Msel
     pzbm <- dat$pzbm
@@ -202,7 +203,8 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
         if(spawning[s] > 0)
             ssbpr0bi[s] <- get.ssb0(Mbi, maty * fecv, weighty, fecun = 1, asmax, ns,
                                     spawning, R0 = R0y * eRbi,
-                                    indage0 = indage0, season = s, FM = 0) /
+                                    indage0 = indage0, season = s, FM = 0,
+                                    pzbm = pzbm) /
                 (R0y * eRbi)
     }
     Req <- eq.rec(initdistR(Mbi, Fbi, ns, asmax, indage0, spawning, 1), ZAA,
@@ -224,7 +226,7 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                     SSB0 <- get.ssb0(Mbi, maty * fecv, weighty, fecun = 1, asmax, ns,
                                      spawning, R0 = R0y * mean(errs$time$eR * errs$rep$eR),
                                      indage0 = indage0,
-                                     season = s, FM = 0)
+                                     season = s, FM = 0, pzbm = pzbm)
                     ##                  print(paste0("SSB0: ",round(SSB0), " - SSBt: ",round(SSBtmp)))
                     recbi <- spawning[s] * recfunc(h = hy, SSBPR0 = SSB0/(R0y * mean(errs$time$eR * errs$rep$eR)),
                                                    SSB = SSBtmp,
@@ -335,7 +337,7 @@ initpop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                 SSB0 <- get.ssb0(MAA, maty * fecv, weighty, fecun=1, asmax,
                                  ns, spawning, indage0 = indage0,
                                  R0 = R0y * errs$time$eR[y] * errs$rep$eR,
-                                 season = s, FM = 0)
+                                 season = s, FM = 0, pzbm = pzbm)
 
                 SSB0vec[y] <- SSB0
                 SPRvec[y] <- SSB0/(R0y * errs$time$eR[y] * errs$rep$eR)
@@ -722,8 +724,9 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     idxS <- rep(0, nsurv)
     if(all(!is.na(dat$surveyTimes))){
         for(i in 1:nsurv){
-            tmp <- min(seasonStart[seasonStart <= dat$surveyTimes[i]])
-            idxS[i] <- which.min((tmp - dat$surveyTimes[i])^2)
+            ## the season in which the survey takes place, as in initpop()
+            ## (min() here mapped every survey to season 1)
+            idxS[i] <- max(which(seasonStart <= dat$surveyTimes[i]))
         }
     }
 
@@ -770,14 +773,18 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     ## parameters per age
     weight <- dat$weight
     weightF <- dat$weightF
-    mat <- dat$mat
+    ## maturity in the spawning biomass (biomass-weighted, see check.dat())
+    mat <- spawn.mat(dat)
     sel <- dat$sel
     Msel <- dat$Msel
 
     ## errors
     errs <- list()
     errs$time <- get.errs(dat, set, ysim, hist)
-    errs$rep <- get.errs(dat, set, 1, hist, rep = TRUE)
+    ## between-replicate noise is a property of the replicate: keep the one
+    ## of the history (drawing it every year made it a yearly noise)
+    errs$rep <- if(!is.null(hist$errs$rep)) hist$errs$rep else
+                    get.errs(dat, set, 1, hist, rep = TRUE)
 
     ## Flags
     mselFlag <- inherits(Msel, "list") && length(Msel) > 1
@@ -855,6 +862,10 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     ## seasons
     for(s in 1:ns){
 
+        ## numbers at the start of the season, before the recruits: seen by
+        ## the surveys with set$surveyBeforeRec (as in initpop())
+        NAASstart <- NAAS
+
         if(s == 1 && set$recordLast == 0){
             ## beginning of year biomasses
             TSBfinal[y] <- sum(NAAS * weighty)
@@ -876,7 +887,8 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
             SSBtmp <- sum(NAAS * weighty * maty * fecv * exp(-pzbm * Ztmp)) ## pre-recruitment mort
             SSB0 <- get.ssb0(MAA, maty * fecv, weighty, fecun=1, asmax, ns,
                              spawning, indage0 = indage0,
-                             R0 = R0y * errs$time$eR[y] * errs$rep$eR, season = s)
+                             R0 = R0y * errs$time$eR[y] * errs$rep$eR, season = s,
+                             pzbm = pzbm)
             rec[y,s] <- spawning[s] * recfunc(h = hy, SSBPR0 = SSB0/(R0y * errs$time$eR[y] * errs$rep$eR),
                                               SSB = SSBtmp, R0 = R0y,
                                               method = dat$SR, bp = dat$bp,
@@ -896,7 +908,7 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                     if(dat$surveyBeforeAssessment[idxi[i]]){
                         ## survey observation: total catch in weight (spict)
                         surveyTime <- dat$surveyTimes[idxi[i]] - seasonStart[idxS[idxi[i]]]
-                        NAAsurv <- exp(log(NAAS) - ZAA * surveyTime)
+                        NAAsurv <- exp(log(if(isTRUE(set$surveyBeforeRec)) NAASstart else NAAS) - ZAA * surveyTime)
                         ESBsurv <- NAAsurv * weightFy * as.numeric(t(dat$selI[[idxi[i]]]))
                         obs$obsI[[idxi[i]]] <-
                             c(obs$obsI[[idxi[i]]], q[idxi[i]] * sum(ESBsurv)^beta[idxi[i]] * errs$time$eI[[idxi[i]]][y] * errs$rep$eI[[idxi[i]]])
@@ -1006,6 +1018,7 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                              get.f(Btar,
                                    NAA = NAAS, MAA = MAA,
                                    sel = sely, weight = weighty,
+                                   weightF = weightFy,
                                    seasons = assessSeasons, ns = ns, y = y,
                                    h = hy, asmax = asmax, mat = maty * fecv,
                                    pzbm = pzbm, spawning = spawning,
@@ -1030,6 +1043,7 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                              get.f(TACs[y],
                                    NAA = NAAS, MAA = MAA,
                                    sel = sely, weight = weighty,
+                                   weightF = weightFy,
                                    seasons = assessSeasons, ns = ns, y = y,
                                    h = hy, asmax = asmax, mat = maty * fecv,
                                    pzbm = pzbm, spawning = spawning,
@@ -1098,7 +1112,7 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                     if(!dat$surveyBeforeAssessment[idxi[i]]){
                         ## survey observation: total catch in weight (spict)
                         surveyTime <- dat$surveyTimes[idxi[i]] - seasonStart[idxS[idxi[i]]]
-                        NAAsurv <- exp(log(NAAS) - ZAA * surveyTime)
+                        NAAsurv <- exp(log(if(isTRUE(set$surveyBeforeRec)) NAASstart else NAAS) - ZAA * surveyTime)
                         ESBsurv <- NAAsurv * weightFy * as.numeric(t(dat$selI[[idxi[i]]]))
                         obs$obsI[[idxi[i]]] <-
                             c(obs$obsI[[idxi[i]]], q[idxi[i]] * sum(ESBsurv)^beta[idxi[i]] * errs$time$eI[[idxi[i]]][y] * errs$rep$eI[[idxi[i]]])
@@ -1112,7 +1126,7 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                                                       q[idxi[i]] *
                                                       as.numeric(by(NAAsurv * as.numeric(t(dat$selI[[idxi[i]]])), as2a,
                                                                     sum)) *
-                                                      errs$time$eImvA[[idxi[[i]]]][ysim,] * errs$rep$eImvA[[idxi[[i]]]])
+                                                      errs$time$eImvA[[idxi[[i]]]][y,] * errs$rep$eImvA[[idxi[[i]]]])
                         rownames(obs$obsIA[[idxi[i]]])[nrow(obs$obsIA[[idxi[i]]])] <- as.character(y)  ## CHECK: instead of 1 (assuming one survey a year) this should allow for s surveys
                     }
                 }
@@ -1149,9 +1163,9 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                 timeCi <- utils::tail(obs$timeC,1) else timeCi <- ny-nyC+1
             obs$timeC <- c(obs$timeC, timeCi + 1)
             ## catch observations at age (SAM, SMS)
-            obs$obsCA <- rbind(obs$obsCA, as.numeric(by(apply(CAA, 1, sum), as2a, sum)) * errs$time$eCmvA[ysim,] * as.numeric(errs$rep$eCmvA))
+            obs$obsCA <- rbind(obs$obsCA, as.numeric(by(apply(CAA, 1, sum), as2a, sum)) * errs$time$eCmvA[y,] * as.numeric(errs$rep$eCmvA))
             if(!is.null(dat$plba)){
-                obs$obsCL <- rbind(obs$obsCL, as.numeric(apply(CAA, 1, sum) %*% dat$plba) * errs$time$eCmvL[ysim,] * as.numeric(errs$rep$eCmvL))
+                obs$obsCL <- rbind(obs$obsCL, as.numeric(apply(CAA, 1, sum) %*% dat$plba) * errs$time$eCmvL[y,] * as.numeric(errs$rep$eCmvL))
             }
         }else if(nsC == ns){
             obs$obsC <- c(obs$obsC, CW[y,] *
@@ -1160,9 +1174,9 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                 timeCi <- floor(utils::tail(obs$timeC,1)) else timeCi <- ny-nyC+1
             obs$timeC <- c(obs$timeC, timeCi + 1 + rep(seasonStart, ny))
             ## catch observations at age (SAM, SMS) ## TODO: seasonal CAA not yet implemented
-            obs$obsCA <- rbind(obs$obsCA, as.numeric(by(apply(CAA, 1, sum), as2a, sum)) * errs$time$eCmvA[ysim,] * as.numeric(errs$rep$eCmvA))
+            obs$obsCA <- rbind(obs$obsCA, as.numeric(by(apply(CAA, 1, sum), as2a, sum)) * errs$time$eCmvA[y,] * as.numeric(errs$rep$eCmvA))
             if(!is.null(dat$plba)){
-                obs$obsCL <- rbind(obs$obsCL, as.numeric(apply(CAA, 1, sum) %*% dat$plba) * errs$time$eCmvL[ysim,] * as.numeric(errs$rep$eCmvL))
+                obs$obsCL <- rbind(obs$obsCL, as.numeric(apply(CAA, 1, sum) %*% dat$plba) * errs$time$eCmvL[y,] * as.numeric(errs$rep$eCmvL))
             }
         }else{
             stop("Catch observation seasons and operating model seasons do not match. Not yet implemented!")
@@ -1191,9 +1205,9 @@ advancepop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
         if(!is.null(obs$timeC)) timeCi <- utils::tail(obs$timeC,1) else timeCi <- ny-nyC+1
         obs$timeC <- c(obs$timeC, timeCi + 1)
         ## catch observations at age (SAM, SMS)
-        obs$obsCA <- rbind(obs$obsCA, as.numeric(by(CAA, as2a, sum)) * errs$time$eCmvA[ysim,] * as.numeric(errs$rep$eCmvA))
+        obs$obsCA <- rbind(obs$obsCA, as.numeric(by(CAA, as2a, sum)) * errs$time$eCmvA[y,] * as.numeric(errs$rep$eCmvA))
         if(!is.null(dat$plba)){
-            obs$obsCL <- rbind(obs$obsCL, as.numeric(as.vector(CAA) %*% dat$plba) * errs$time$eCmvL[ysim,] * as.numeric(errs$rep$eCmvL))
+            obs$obsCL <- rbind(obs$obsCL, as.numeric(as.vector(CAA) %*% dat$plba) * errs$time$eCmvL[y,] * as.numeric(errs$rep$eCmvL))
         }
         ## Effort
         if(is.numeric(nyE)){

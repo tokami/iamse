@@ -72,6 +72,7 @@ add.future <- function(dat, nyears, M = NULL, Mfac = NULL, Msel = NULL,
     ny <- dat$ny
     ns <- dat$ns
     asmax <- dat$asmax
+    amax <- dat$amax + 1
     nyc <- ny + nyears
     fut <- ny + seq_len(nyears)
 
@@ -88,6 +89,10 @@ add.future <- function(dat, nyears, M = NULL, Mfac = NULL, Msel = NULL,
     ## a list with one element per future year
     per.year.list <- function(x, nm){
         if(!is.list(x)) x <- list(x)
+        ## as in check.dat(): vectors in age-season order (simpop() would
+        ## read a matrix by season)
+        x <- lapply(x, function(el) if(is.matrix(el) && nrow(el) == amax &&
+                                       ncol(el) == ns) as.numeric(t(el)) else el)
         if(!(length(x) %in% c(1, nyears)))
             stop("'", nm, "' has to be a single pattern or a list with one per future year (",
                  nyears, ").")

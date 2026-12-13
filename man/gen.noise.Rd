@@ -45,7 +45,7 @@ Default `FALSE`.}
 
 \item{hist}{Noise of the previous time step (natural scale) that the
 auto-correlated series continues from; `NULL` (default) starts the
-series at 1 (no noise in the first time step when `rho > 0`).}
+series in its stationary distribution.}
 }
 \value{
 A vector of `n` values on the natural scale, or with `mv = TRUE`
@@ -58,6 +58,12 @@ A vector of `n` values on the natural scale, or with `mv = TRUE`
   vector per age (or length class) with a correlation that decreases with
   the distance between ages. It generates every noise of the simulations,
   see `set$noise` in [check.set()].
+}
+\details{
+With `rho > 0`, the log noise is an AR(1) process around the
+  log-scale mean (`bias.cor`) with stationary standard deviation `sd`
+  (`sdconv(1, sd)` with `bias.cor = 2`), so the bias correction holds for
+  autocorrelated noise as well.
 }
 \examples{
 set.seed(1)

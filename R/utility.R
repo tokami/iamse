@@ -314,7 +314,12 @@ muconv <- function(mu, sd) log(mu) - 0.5 * log(1 + ((sd^2)/(mu^2)))
 #'   Default `FALSE`.
 #' @param hist Noise of the previous time step (natural scale) that the
 #'   auto-correlated series continues from; `NULL` (default) starts the
-#'   series at 1 (no noise in the first time step when `rho > 0`).
+#'   series in its stationary distribution.
+#'
+#' @details With `rho > 0`, the log noise is an AR(1) process around the
+#'   log-scale mean (`bias.cor`) with stationary standard deviation `sd`
+#'   (`sdconv(1, sd)` with `bias.cor = 2`), so the bias correction holds for
+#'   autocorrelated noise as well.
 #'
 #' @return A vector of `n` values on the natural scale, or with `mv = TRUE`
 #'   a matrix with `n` rows and one column per age, age-season group or
@@ -375,32 +380,35 @@ gen.noise <- function(n,
       res <- exp(res)
 
     }else{
+        ## log-scale mean and standard deviation of the noise
         if(bias.cor == 0){
-            rnoise <- rnorm(n, 0, sd)
+            mu <- 0; sdl <- sd
         }else if(bias.cor == 1){
-            rnoise <- rnorm(n, 0, sd) - sd^2/2
+            mu <- -sd^2/2; sdl <- sd
         }else if(bias.cor == 2){
-            rnoise <- log(rlnorm(n, muconv(1,sd), sdconv(1,sd)))
+            mu <- muconv(1, sd); sdl <- sdconv(1, sd)
         }else stop("bias.cor has to be 0, 1, or 2. Please check the different set$noise* settings.")
 
         if(rho > 0){
+            ## AR(1) on the deviations from the log-scale mean, with the
+            ## stationary standard deviation sdl; the mean is added once. (The
+            ## recursion used to run on draws that already included the mean,
+            ## which lowered the mean of the noise below 1 for rho > 0, and
+            ## the series started at exactly 1.)
+            z <- rnorm(n, 0, sdl)
             res <- numeric(n)
-
-            if(!is.null(hist)){
-                res[1] <- rho * tail(log(hist),1) + sqrt(1 - rho^2) * rnoise[1]
+            if(!is.null(hist) && length(hist) > 0 && is.finite(log(hist[length(hist)]))){
+                res[1] <- rho * (log(hist[length(hist)]) - mu) + sqrt(1 - rho^2) * z[1]
             }else{
-                res[1] <- 0 ## rnoise[1]  ## HERE:
+                ## no previous value: the stationary distribution
+                res[1] <- z[1]
             }
-
             if(n > 1){
-                for(i in 2:n) res[i] <- rho * res[i-1] + sqrt(1 - rho^2) * rnoise[i]
+                for(i in 2:n) res[i] <- rho * res[i-1] + sqrt(1 - rho^2) * z[i]
             }
-
-            res <- exp(res)
-            ## res <- res/mean(res)  ## TODO: this removes all noise, when n = 1!
-
+            res <- exp(mu + res)
         }else{
-            res <- exp(rnoise)
+            res <- if(bias.cor == 2) rlnorm(n, mu, sdl) else exp(rnorm(n, mu, sdl))
         }
     }
     return(res)
@@ -1044,8 +1052,11 @@ baranov <- function(F, M, N){
 #'   the projection.
 #' @param sel Selectivity-at-age (and possibly season) applied to fishing
 #'   mortality when computing catch.
-#' @param weight Mean weight-at-age (and possibly season) used to convert
-#'   numbers caught into catch biomass.
+#' @param weight Stock weight per age-season group, for the spawning and
+#'   total biomass (and the catch if `weightF` is not given).
+#' @param weightF Catch weight per age-season group, the mean weight of the
+#'   caught fish (see [check.dat()]), to convert numbers caught into catch
+#'   biomass. Default: `weight`.
 #' @param seasons Integer vector with the season indices included in the TAC
 #'   period (e.g. quarters or months within a year).
 #' @param ns Integer giving the total number of seasons per year.
@@ -1097,7 +1108,7 @@ baranov <- function(F, M, N){
 #'
 predCatch <- function(logFM,
                       NAA, MAA,
-                      sel, weight,
+                      sel, weight, weightF = weight,
                       seasons, ns, y, h2, asmax, mat, pzbm, spawning,
                       R0, SR, bp, recBeta, recGamma, eR,
                       indage0,
@@ -1117,7 +1128,7 @@ predCatch <- function(logFM,
             ## Survivors from previous season/year
             SSB0 <- get.ssb0(MAA, mat, weight,
                              fecun=1, asmax, ns, spawning,
-                             R0, indage0, s)
+                             R0, indage0, s, pzbm = pzbm)
             SSBtmp <- sum(NAAtmp * weight * mat * exp(-pzbm * Ztmp))
             rec <- recfunc(h = h2, SSBPR0 = SSB0/R0, SSB = SSBtmp,
                            R0 = R0, method = SR, bp = bp,
@@ -1125,7 +1136,7 @@ predCatch <- function(logFM,
             rec[rec<0] <- 1e-10
             NAAtmp[indage0] <- rec * spawning[s] * eR
         }
-        Ctmp <- Ctmp + sum(baranov(FAA, MAA, NAAtmp) * weight)
+        Ctmp <- Ctmp + sum(baranov(FAA, MAA, NAAtmp) * weightF)
         ## Aging
         NAAtmp <- NAAtmp * exp(-Ztmp)
         NAAtmp[asmax] <- NAAtmp[asmax] + NAAtmp[asmax-1]
@@ -1166,8 +1177,11 @@ predCatch <- function(logFM,
 #'   projection.
 #' @param sel Selectivity-at-age (and possibly season) applied to fishing
 #'   mortality when computing catch.
-#' @param weight Mean weight-at-age (and possibly season) used to convert
-#'   numbers caught into catch biomass.
+#' @param weight Stock weight per age-season group, for the spawning and
+#'   total biomass (and the catch if `weightF` is not given).
+#' @param weightF Catch weight per age-season group, the mean weight of the
+#'   caught fish (see [check.dat()]), to convert numbers caught into catch
+#'   biomass. Default: `weight`.
 #' @param seasons Integer vector with the season indices included in the TAC
 #'   period (e.g. quarters or months within a year).
 #' @param ns Integer giving the total number of seasons per year.
@@ -1228,7 +1242,7 @@ predCatch <- function(logFM,
 #' @export
 get.f <- function(TAC,
                   NAA, MAA,
-                  sel, weight,
+                  sel, weight, weightF = weight,
                   seasons, ns, y, h, asmax, mat,
                   pzbm, spawning,
                   R0, SR, bp, recBeta,
@@ -1239,7 +1253,7 @@ get.f <- function(TAC,
     if(what == "TSB"){
         ## escapement: no fishing if the stock ends below the target anyway
         b0 <- predCatch(-30, NAA = NAA, MAA = MAA, sel = sel, weight = weight,
-                        seasons = seasons, ns = ns, y = y, h2 = h,
+                        weightF = weightF, seasons = seasons, ns = ns, y = y, h2 = h,
                         asmax = asmax, mat = mat, pzbm = pzbm,
                         spawning = spawning, R0 = R0, SR = SR, bp = bp,
                         recBeta = recBeta, recGamma = recGamma, eR = eR,
@@ -1248,7 +1262,7 @@ get.f <- function(TAC,
     }
     opt <- nlminb(start = log(lastFM), objective = predCatch,
                   NAA = NAA, MAA = MAA,
-                  sel = sel, weight = weight,
+                  sel = sel, weight = weight, weightF = weightF,
                   seasons = seasons, ns = ns, y = y,
                   h2 = h, asmax = asmax, mat = mat,
                   pzbm = pzbm, spawning = spawning,
@@ -1452,6 +1466,9 @@ getMsel <- function(Linf, K, mids, plba, a = 0.55, b = 1.61, c = 1.44,
 #'   (default), fishing mortality is set to zero and SSB0 is computed. If
 #'   non-`NULL`, the function returns spawning biomass under the combined
 #'   mortality `M + FM`.
+#' @param pzbm Proportion of the total mortality before spawning
+#'   (`dat$pzbm`): the spawning biomass is discounted by
+#'   \eqn{e^{-p_{zbm} Z}}, as in the operating model. Default `0`.
 #'
 #' @return A numeric value giving spawning stock biomass under F = 0 (SSB0),
 #'   or under the supplied `FM` if not `NULL`. The exact scaling (per recruit
@@ -1460,7 +1477,7 @@ getMsel <- function(Linf, K, mids, plba, a = 0.55, b = 1.61, c = 1.44,
 #' @export
 get.ssb0 <- function (M, mat, weight, fecun = 1,
                       asmax, ns, spawning,
-                      R0, indage0, season, FM=NULL) {
+                      R0, indage0, season, FM=NULL, pzbm = 0) {
 
     if(is.null(FM)){
         FM <- 0
@@ -1470,17 +1487,22 @@ get.ssb0 <- function (M, mat, weight, fecun = 1,
     NAAS <- initdistR(M, FM=FM, ns, asmax, indage0, spawning, R0)
     ##    print(NAAS)
 
-    ## SSB0 season dependent
-    while(season > 1){
+    ## SSB0 season dependent: the season loop of the operating model from
+    ## season 1 to the start of `season`, including the recruits of the
+    ## earlier spawning seasons of the year (without them an unfished stock
+    ## with several spawning seasons settled slightly above R0)
+    for(k in seq_len(season - 1)){
+        NAAS[indage0] <- R0 * spawning[k]
         NAAS <- NAAS * exp(-ZAA)
         NAAS[asmax] <- NAAS[asmax] + NAAS[asmax-1]
         for(as in (asmax-1):2) NAAS[as] <- NAAS[as-1]
-        ## NAAS[1] <- 0  ## CHECK: ?
-        season <- season - 1
+        NAAS[indage0] <- 0
     }
 
-    ## SSB0
-    SBB0 <- sum(NAAS * mat * weight * fecun)
+    ## SSB0: discounted by the mortality before spawning, like every
+    ## spawning output (otherwise an unfished stock with pzbm > 0 recruits
+    ## below R0)
+    SBB0 <- sum(NAAS * mat * weight * fecun * exp(-pzbm * ZAA))
 
     return(SBB0)
 }
@@ -1662,12 +1684,14 @@ get.leslie.r <- function(dat){
     spawning <- dat$spawning
     R0 <- dat$R0
     weight <- dat$weight
-    mat <- dat$mat
+    mat <- spawn.mat(dat)
     fecun <- dat$fecun
     season <- 1
 
-    ## mean spawner weight at age
-    swt <- weight * mat
+    ## mean spawner weight at age, discounted by the mortality before
+    ## spawning (unfished)
+    pzbm <- if(is.null(dat$pzbm)) 0 else dat$pzbm
+    swt <- weight * mat * exp(-pzbm * MAA)
 
     ZAA <- MAA + FM
     NAAS <- initdistR(MAA, FM = FM, ns, asmax, indage0, spawning, R0)
@@ -1684,7 +1708,7 @@ get.leslie.r <- function(dat){
     ssb0 <- get.ssb0(MAA,
                      mat, weight, fecun,
                      asmax, ns, spawning,
-                     R0, indage0, season)
+                     R0, indage0, season, pzbm = pzbm)
     ssbpr0 <- ssb0 / R0
     ## ssbpr0 <- sum(NAAS * weight * mat) ## same
 
@@ -1898,6 +1922,70 @@ as.age.season <- function(x){
 }
 
 
+#' Normalise an input at age to a vector in age-season order
+#'
+#' @description The operating model stores every quantity at age as a
+#'   vector with one value per age-season group, in age-season order (age 0
+#'   season 1, age 0 season 2, ...): the R code and [simpop()] (C++, which
+#'   reads a matrix column by column) then agree. `at.age.vec()` accepts
+#'   \itemize{
+#'     \item a vector of length `amax * ns` (age-season order),
+#'     \item an `amax` x `ns` matrix (ages in rows, seasons in columns),
+#'     \item a vector of length `amax` (one value per age, used in all
+#'       seasons),
+#'     \item a single value (used for all groups).
+#'   }
+#'   `at.age.list()` does this for every element of a list (`sel`, `Msel`,
+#'   `selI`); `at.age.weight()` keeps a matrix with one row per age-season
+#'   group and one column per year (`weight`, `weightF`).
+#' @param x input at age
+#' @param amax number of ages (including age 0)
+#' @param ns number of seasons
+#' @param name name of the input, for the error message
+#' @return A numeric vector of length `amax * ns`; for `at.age.list()` a
+#'   list of them; for `at.age.weight()` such a vector or an
+#'   `amax * ns` x years matrix.
+#' @name at.age
+#' @keywords internal
+NULL
+
+#' @rdname at.age
+at.age.vec <- function(x, amax, ns, name = "x"){
+    asmax <- amax * ns
+    if(is.matrix(x)){
+        if(nrow(x) == amax && ncol(x) == ns) return(as.numeric(t(x)))
+        if(length(x) == asmax && min(dim(x)) == 1) return(as.numeric(x))
+    }else if(is.numeric(x) || is.logical(x)){
+        if(length(x) == asmax) return(as.numeric(x))
+        if(length(x) == amax) return(rep(as.numeric(x), each = ns))
+        if(length(x) == 1) return(rep(as.numeric(x), asmax))
+    }
+    dims <- if(is.matrix(x)) paste(dim(x), collapse = " x ") else
+                paste0("length ", length(x))
+    stop("dat$", name, " has ", dims, ". It has to be a matrix with one row ",
+         "per age (", amax, ", including age 0) and one column per season (",
+         ns, "), a vector with one value per age-season group (", asmax,
+         ", in age-season order) or one value per age (", amax, ").",
+         call. = FALSE)
+}
+
+#' @rdname at.age
+at.age.list <- function(x, amax, ns, name = "x"){
+    if(!is.list(x)) x <- list(x)
+    lapply(x, at.age.vec, amax = amax, ns = ns, name = name)
+}
+
+#' @rdname at.age
+at.age.weight <- function(x, amax, ns, name = "x"){
+    asmax <- amax * ns
+    if(is.matrix(x) && nrow(x) == asmax && !(nrow(x) == amax && ncol(x) == ns)){
+        storage.mode(x) <- "double"
+        return(x)
+    }
+    at.age.vec(x, amax, ns, name)
+}
+
+
 #' Average over the adults
 #'
 #' @description Maturity-weighted mean of a quantity at age-season, e.g. the
@@ -2017,3 +2105,69 @@ fec.vec <- function(fecun, as2a){
 
 ## fecundity of a data list, also for lists from before check.dat() set it
 fecun.of <- function(dat) fec.vec(dat$fecun, dat$as2a)
+
+
+#' Averages over the lengths within the age-season groups
+#'
+#' @description Helpers of [check.dat()] for processes that depend on length.
+#'   Within an age-season group, length is normal with mean `LA` and
+#'   standard deviation `CVlen * LA`. A process that is nonlinear in length,
+#'   and a product of processes, has to be averaged over these lengths:
+#'   the weight at the mean length underestimates the mean weight, the
+#'   caught fish are larger than the average fish of the group, and the
+#'   mature fish are the heavier ones.
+#'
+#'   `len.moment()` is the mean of \eqn{L^b} by quadrature over the normal
+#'   distribution (truncated at 0), which is exact also for small fish whose
+#'   length spread is below the width of a length class.
+#'
+#'   `len.cov.factor()` is \eqn{E[f g] / (E[f] E[g])} over the length classes
+#'   of each group (rows of `plba`); 1 where it is not defined. As a ratio,
+#'   it is insensitive to the discretisation of the length classes.
+#'
+#'   `logistic.len()` is the logistic ogive at length used for maturity and
+#'   selectivity, with the lengths at 50\% and 95\%.
+#'
+#' @param mu Mean lengths of the groups.
+#' @param cv Coefficient of variation of length within a group.
+#' @param b Exponent.
+#' @param nz Number of quadrature nodes. Default `401`.
+#' @param plba Probability of the length classes (columns) given the group
+#'   (rows), see [check.dat()].
+#' @param f,g Values of two processes at the midpoints of the length
+#'   classes.
+#' @param L Lengths.
+#' @param L50,L95 Lengths at 50\% and 95\%.
+#'
+#' @return `len.moment()` and `len.cov.factor()`: one value per group;
+#'   `logistic.len()`: one value per length.
+#'
+#' @name len.averages
+#' @keywords internal
+len.moment <- function(mu, cv, b, nz = 401){
+    z <- seq(-8, 8, length.out = nz)
+    pz <- stats::dnorm(z)
+    pz <- pz / sum(pz)
+    vapply(mu, function(m) sum(pz * pmax(m * (1 + cv * z), 0)^b), numeric(1))
+}
+
+#' @rdname len.averages
+len.cov.factor <- function(plba, f, g){
+    num <- as.numeric(plba %*% (f * g))
+    den <- as.numeric(plba %*% f) * as.numeric(plba %*% g)
+    res <- num / den
+    res[!is.finite(res)] <- 1
+    res
+}
+
+#' @rdname len.averages
+logistic.len <- function(L, L50, L95){
+    1 / (1 + exp(-log(19) * (L - L50) / (L95 - L50)))
+}
+
+## The maturity that multiplies weight in the spawning biomass: the
+## biomass-weighted maturity dat$matw (see check.dat()), or the proportion
+## mature for data lists without it.
+spawn.mat <- function(dat){
+    if(is.null(dat$matw)) dat$mat else dat$matw
+}

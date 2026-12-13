@@ -264,9 +264,9 @@ rule reacts to the indices only, with each change limited to 20%: it
 raises the catch while the stock recovers and overshoots, then has to cut
 it again, which gives a variable catch and a high risk. The escapement
 rule does not fish until the stock reaches \(B_{MSY}\), so it rebuilds
-fastest, and then fishes at up to \(F_{MSY}\): it gives the highest
-catch at a low risk, but the catch follows every change of recruitment
-and varies most from year to year.
+fastest, and then fishes at up to \(F_{MSY}\): it has the lowest risk
+of the fishing rules at a catch close to that of `refFmsy`, but the catch
+follows every change of recruitment and varies most from year to year.
 
 The advice of every rule and replicate is in `tacs`. For the index rule,
 `n.est` is the index ratio and `hitSC` flags the stability clause:

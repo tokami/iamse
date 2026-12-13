@@ -183,6 +183,9 @@ run.mse <- function(dat, set,
 
                 ## pop list with errors
                 pop <- initpop(datx, setx)
+                ## the noise of the projection, drawn once: all rules of the
+                ## replicate see the same noise (common random numbers)
+                setx$errs <- draw.proj.errs(datx, setx, pop, nysim)
                 ## add reference levels
                 pop$refs <- refs
                 popList <- vector("list", nhcrs)
@@ -248,6 +251,9 @@ run.mse <- function(dat, set,
 
             ## pop list with errors
             pop <- initpop(datx, setx)
+            ## the noise of the projection, drawn once: all rules of the
+            ## replicate see the same noise (common random numbers)
+            setx$errs <- draw.proj.errs(datx, setx, pop, nysim)
             ## add reference levels
             pop$refs <- refs
             popList <- vector("list", nhcrs)
@@ -318,3 +324,38 @@ run.mse <- function(dat, set,
 
     return(res2)
 }
+
+
+#' Noise of the projection of one replicate
+#'
+#' @description Draws the time-varying noise of all projection years at
+#'   once, continuing autocorrelated noise from the history (`pop$errs`),
+#'   and returns it in the form of `set$errs`, from which [advancepop()]
+#'   takes year `y - dat$ny` ([get.errs()]). [run.mse()] passes it to every
+#'   rule of a replicate, so that all rules see the same noise (common
+#'   random numbers): otherwise the noise of each year would be drawn from
+#'   the random number stream after the previous rule, and the differences
+#'   between rules would include different noise. The between-replicate
+#'   noise is that of the history.
+#'
+#' @param dat,set data and settings of the replicate.
+#' @param pop the history of the replicate, as returned by [initpop()].
+#' @param nysim number of projection years.
+#'
+#' @return list with `time` (one value or row per projection year) and `rep`.
+#'
+#' @keywords internal
+draw.proj.errs <- function(dat, set, pop, nysim){
+    setp <- set
+    setp$errs <- NULL
+    ## history + projection (get.errs() appends to the history)
+    all <- get.errs(dat, setp, seq_len(nysim), hist = pop)
+    last.n <- function(x){
+        if(is.null(x)) return(NULL)
+        if(is.list(x)) return(lapply(x, last.n))
+        if(is.matrix(x)) return(x[nrow(x) - nysim + seq_len(nysim), , drop = FALSE])
+        x[length(x) - nysim + seq_len(nysim)]
+    }
+    list(time = lapply(all, last.n), rep = pop$errs$rep)
+}
+

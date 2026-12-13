@@ -15,7 +15,8 @@ get.ssb0(
   R0,
   indage0,
   season,
-  FM = NULL
+  FM = NULL,
+  pzbm = 0
 )
 }
 \arguments{
@@ -54,6 +55,10 @@ evaluated; typically aligned with `spawning` and the seasonal structure.}
 (default), fishing mortality is set to zero and SSB0 is computed. If
 non-`NULL`, the function returns spawning biomass under the combined
 mortality `M + FM`.}
+
+\item{pzbm}{Proportion of the total mortality before spawning
+(`dat$pzbm`): the spawning biomass is discounted by
+\eqn{e^{-p_{zbm} Z}}, as in the operating model. Default `0`.}
 }
 \value{
 A numeric value giving spawning stock biomass under F = 0 (SSB0),

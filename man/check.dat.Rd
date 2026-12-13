@@ -36,7 +36,8 @@ Main inputs (defaults in parentheses):
     `binwidth`, default 1) and the length-based processes below are
     derived.}
   \item{`lwa`, `lwb` (`lwaF`, `lwbF`)}{Length-weight relationship of the
-    stock (of the catch); alternatively `weight` (`weightF`) at age.}
+    stock (of the catch); alternatively `weight` (`weightF`) at age. See
+    "Averages over length" below.}
   \item{`Lm50`, `Lm95`}{Length at 50\% and 95\% maturity; alternatively
     `mat` at age.}
   \item{`Ls50`, `Ls95`}{Length at 50\% and 95\% selectivity of the
@@ -61,8 +62,9 @@ Main inputs (defaults in parentheses):
     historical years with catch, index and effort observations (`ny`,
     `ny`, none) and whether catches and effort are observed per season
     (1: annual).}
-  \item{`fixProcs`}{If `TRUE`, `weight`, `weightF`, `mat`, `sel` and
-    `Msel` are kept as they are when `check.dat()` is run again (`FALSE`).}
+  \item{`fixProcs`}{If `TRUE`, `weight`, `weightF`, `mat`, `matw`, `sel`
+    and `Msel` are kept as they are when `check.dat()` is run again
+    (`FALSE`).}
 }
 
   Natural mortality: a single value of `dat$M` is the annual
@@ -74,11 +76,38 @@ Main inputs (defaults in parentheses):
   is used as it is and `dat$M` is its adult average. A matrix `dat$M`
   (years x seasons) gives the adult average per season.
 
+  Inputs at age: `mat`, `weight`, `weightF`, the elements of `sel`,
+  `Msel` and `selI` can be given as a matrix with one row per age (0 to
+  `amax`) and one column per season, as a vector with one value per
+  age-season group (`amax * ns`, age-season order: age 0 season 1, age 0
+  season 2, ...) or as one value per age (used in all seasons). They are
+  stored as vectors in age-season order (`sel`, `Msel`, `selI` as lists
+  of them; `weight`, `weightF` as a matrix with one column per year if
+  they vary over time). A single `sel` (not a list) is scaled to a
+  maximum of 1. Without growth parameters and `Msel`, natural mortality
+  is the same at all ages; `Msel` is scaled to an adult average of 1 as
+  above, also when given at age.
+
   Historical fishing mortality: without `dat$FM`, the fishing history of a
   developing fishery, peaking at the natural mortality of the exploited
   ages. [est.depletion()] rescales it to a given depletion. A vector of
   length `ny` is the annual F, spread evenly over the seasons; otherwise
   `dat$FM` is a years x seasons matrix.
+
+  Averages over length: within an age-season group, length is normal with
+  mean `LA` and CV `CVlen`, and every process derived from length is
+  averaged over these lengths, including products of processes:
+  `weight` is the mean weight of the group (not the weight at its mean
+  length, which is about \eqn{3 CV^2} lower); `weightF` is the mean
+  weight of the caught fish, \eqn{E[s w] / E[s]} with the selectivity at
+  length (per year if `Ls50`, `Ls95` vary); and `matw`, the spawning
+  maturity, is the biomass-weighted maturity \eqn{E[w m] / E[w]}, so that
+  `weight * matw` is the mean spawning biomass of a fish of the group.
+  All spawning biomasses use `matw`; `mat` stays the proportion mature
+  (used for the observations and to scale `M`). Without length-based
+  maturity, `matw` is `mat`. The survey biomass index uses `weightF`,
+  i.e. it is exact if the survey has the selectivity of the fishery (the
+  default of `selI`).
 
   Fecundity: `dat$fecun` is the relative fecundity per unit of mature
   biomass (default 1), a single value, one value per age (0 to `amax`) or per

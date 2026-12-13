@@ -341,39 +341,87 @@ ref.dat <- function(dat, get.final = FALSE){
 }
 
 
-#' Spawning biomass and yield per recruit
+#' Spawning output and yield per recruit
 #'
-#' @description `sbr()` computes the spawning biomass (including fecundity)
-#'   or the yield per recruit of an annual, age-structured stock under a
-#'   constant fishing mortality, without a plus group.
+#' @description `sbr()` computes the equilibrium spawning output or yield
+#'   per recruit of the operating model under a constant fishing mortality:
+#'   the same age-season dynamics as [initpop()] and [simpop()], i.e. with
+#'   seasons, the plus group, the spawning maturity (`dat$matw`, see
+#'   [check.dat()]), fecundity, the mortality before spawning (`dat$pzbm`)
+#'   and the catch weight (`dat$weightF`).
 #'
-#' @param FM Annual fishing mortality (fully selected).
-#' @param dat List with one value per age (0 to `amax`) of the natural
-#'   mortality `M`, the selectivity `sel`, the stock weight `weight`, the
-#'   maturity `mat`, the fecundity `fecun` and the catch weight `weightFs`,
-#'   and `amax`. Note that this is a simpler structure than the output of
-#'   [check.dat()].
-#' @param out `0` (default) for the spawning biomass per recruit, otherwise
+#' @details Recruitment is one fish per year, split over the seasons by
+#'   `dat$spawning`. The spawning output per recruit is
+#'   \eqn{\sum N w m f e^{-p_{zbm} Z}} at the start of each spawning season,
+#'   averaged over the spawning seasons with the weights `dat$spawning`; the
+#'   yield per recruit is the annual catch in weight. Without noise and with
+#'   `dat$SR = "average"`, [simpop()] with `R0 = 1` converges to these
+#'   values.
+#'
+#' @param FM Annual fishing mortality (fully selected); a vector gives one
+#'   result per value.
+#' @param dat Data list as returned by [check.dat()].
+#' @param out `0` (default) for the spawning output per recruit, otherwise
 #'   the yield per recruit.
+#' @param year Conditions of this year (natural mortality, selectivity,
+#'   weights). Default `NULL`: as in the reference point simulations,
+#'   per-year weights, M, `h` and `R0` averaged over the historical years
+#'   (see [est.ref.levels()]) and the first element of `dat$Msel` and
+#'   `dat$sel`.
 #'
-#' @return The spawning biomass or yield per recruit (a number).
+#' @return The spawning output or yield per recruit, one value per element
+#'   of `FM`.
+#'
+#' @examples
+#' dat <- check.dat(stocklist$mlh, verbose = FALSE)
+#' ## spawning potential ratio at F = 0.2
+#' sbr(0.2, dat) / sbr(0, dat)
+#' ## yield per recruit curve
+#' fs <- seq(0, 1, 0.1)
+#' plot(fs, sbr(fs, dat, out = 1), type = "l", xlab = "F", ylab = "YPR")
 #'
 #' @export
-sbr <- function(FM, dat, out=0) {
-    ## some variables
-    amax <- dat$amax + 1
-    ## initialize starting values
-    NAA <- rep(0, amax)
-    NAA[1] <- 1
-    for(a in 2:amax)
-        NAA[a] <- NAA[a-1] * exp(-(dat$M[a-1] + FM * dat$sel[a-1]))
-
-    SSBPR <- sum(NAA * dat$weight * dat$mat * dat$fecun)
-    YPR <- sum(baranov(FM*dat$sel, dat$M, NAA) * dat$weightFs)
-
-    if(out == 0) res <- SSBPR else  res <- YPR
-
-    return(res)
+sbr <- function(FM, dat, out = 0, year = NULL) {
+    ns <- dat$ns
+    asmax <- dat$asmax
+    indage0 <- dat$indage0
+    spawning <- dat$spawning
+    pick <- function(x, y) if(is.list(x)) x[[min(y, length(x))]] else x
+    if(is.null(year)){
+        d <- ref.dat(dat)
+        y <- 1
+    }else{
+        if(length(year) != 1 || !is.finite(year) || year < 1)
+            stop("'year' has to be a single year (1, 2, ...).")
+        d <- dat
+        y <- year
+    }
+    col <- function(x) if(is.matrix(x)) x[, min(y, ncol(x))] else x
+    weight <- col(d$weight)
+    weightF <- col(d$weightF)
+    M <- d$M[min(y, nrow(d$M)), ]
+    MAA <- M[dat$as2s] * as.age.season(pick(d$Msel, y))
+    sel <- as.age.season(pick(d$sel, y))
+    mat <- spawn.mat(dat) * fecun.of(dat)
+    pzbm <- if(is.null(dat$pzbm)) 0 else dat$pzbm
+    if(any(!is.finite(c(MAA, sel, weight, mat))))
+        stop("sbr() needs finite natural mortality, selectivity, weight and maturity at age.")
+    one <- function(f){
+        FAA <- f / ns * sel
+        ZAA <- MAA + FAA
+        N <- initdistR(MAA, FAA, ns, asmax, indage0, spawning, 1)
+        phi <- yield <- 0
+        for(s in 1:ns){
+            if(spawning[s] > 0)
+                phi <- phi + spawning[s] *
+                    sum(N * weight * mat * exp(-pzbm * ZAA))
+            N[indage0] <- spawning[s]
+            yield <- yield + sum(FAA / ZAA * N * (1 - exp(-ZAA)) * weightF)
+            N <- age.naas(N * exp(-ZAA), asmax, indage0)
+        }
+        if(out == 0) phi / sum(spawning[spawning > 0]) else yield
+    }
+    sapply(FM, one)
 }
 
 

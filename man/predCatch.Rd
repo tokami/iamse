@@ -10,6 +10,7 @@ predCatch(
   MAA,
   sel,
   weight,
+  weightF = weight,
   seasons,
   ns,
   y,
@@ -43,8 +44,12 @@ the projection.}
 \item{sel}{Selectivity-at-age (and possibly season) applied to fishing
 mortality when computing catch.}
 
-\item{weight}{Mean weight-at-age (and possibly season) used to convert
-numbers caught into catch biomass.}
+\item{weight}{Stock weight per age-season group, for the spawning and
+total biomass (and the catch if `weightF` is not given).}
+
+\item{weightF}{Catch weight per age-season group, the mean weight of the
+caught fish (see [check.dat()]), to convert numbers caught into catch
+biomass. Default: `weight`.}
 
 \item{seasons}{Integer vector with the season indices included in the TAC
 period (e.g. quarters or months within a year).}

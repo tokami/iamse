@@ -2,27 +2,52 @@
 % Please edit documentation in R/refs.R
 \name{sbr}
 \alias{sbr}
-\title{Spawning biomass and yield per recruit}
+\title{Spawning output and yield per recruit}
 \usage{
-sbr(FM, dat, out = 0)
+sbr(FM, dat, out = 0, year = NULL)
 }
 \arguments{
-\item{FM}{Annual fishing mortality (fully selected).}
+\item{FM}{Annual fishing mortality (fully selected); a vector gives one
+result per value.}
 
-\item{dat}{List with one value per age (0 to `amax`) of the natural
-mortality `M`, the selectivity `sel`, the stock weight `weight`, the
-maturity `mat`, the fecundity `fecun` and the catch weight `weightFs`,
-and `amax`. Note that this is a simpler structure than the output of
-[check.dat()].}
+\item{dat}{Data list as returned by [check.dat()].}
 
-\item{out}{`0` (default) for the spawning biomass per recruit, otherwise
+\item{out}{`0` (default) for the spawning output per recruit, otherwise
 the yield per recruit.}
+
+\item{year}{Conditions of this year (natural mortality, selectivity,
+weights). Default `NULL`: as in the reference point simulations,
+per-year weights, M, `h` and `R0` averaged over the historical years
+(see [est.ref.levels()]) and the first element of `dat$Msel` and
+`dat$sel`.}
 }
 \value{
-The spawning biomass or yield per recruit (a number).
+The spawning output or yield per recruit, one value per element
+  of `FM`.
 }
 \description{
-`sbr()` computes the spawning biomass (including fecundity)
-  or the yield per recruit of an annual, age-structured stock under a
-  constant fishing mortality, without a plus group.
+`sbr()` computes the equilibrium spawning output or yield
+  per recruit of the operating model under a constant fishing mortality:
+  the same age-season dynamics as [initpop()] and [simpop()], i.e. with
+  seasons, the plus group, the spawning maturity (`dat$matw`, see
+  [check.dat()]), fecundity, the mortality before spawning (`dat$pzbm`)
+  and the catch weight (`dat$weightF`).
+}
+\details{
+Recruitment is one fish per year, split over the seasons by
+  `dat$spawning`. The spawning output per recruit is
+  \eqn{\sum N w m f e^{-p_{zbm} Z}} at the start of each spawning season,
+  averaged over the spawning seasons with the weights `dat$spawning`; the
+  yield per recruit is the annual catch in weight. Without noise and with
+  `dat$SR = "average"`, [simpop()] with `R0 = 1` converges to these
+  values.
+}
+\examples{
+dat <- check.dat(stocklist$mlh, verbose = FALSE)
+## spawning potential ratio at F = 0.2
+sbr(0.2, dat) / sbr(0, dat)
+## yield per recruit curve
+fs <- seq(0, 1, 0.1)
+plot(fs, sbr(fs, dat, out = 1), type = "l", xlab = "F", ylab = "YPR")
+
 }

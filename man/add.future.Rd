@@ -31,13 +31,14 @@ are split over the seasons like the M of the last historical year.}
 \item{Mfac}{factor(s) on the natural mortality of the last historical
 year: a single value or one per future year. Not together with `M`.}
 
-\item{Msel}{age pattern of natural mortality: a matrix (ages x seasons,
-as an element of `dat$Msel`) or a list with one per future year. Scaled
+\item{Msel}{age pattern of natural mortality: one pattern (as an element
+of `dat$Msel`, a vector with one value per age-season group or an ages
+x seasons matrix) or a list with one per future year. Scaled
 so that its maturity-weighted mean is 1, so that `M` stays the average
 natural mortality of the adults.}
 
-\item{sel}{selectivity at age: a matrix (ages x seasons, as an element of
-`dat$sel`) or a list with one per future year.}
+\item{sel}{selectivity at age: one pattern (as an element of `dat$sel`)
+or a list with one per future year.}
 
 \item{weight, weightF}{stock and catch weight at age: a vector with one
 value per age-season group (as `dat$weight`) or a matrix with one column

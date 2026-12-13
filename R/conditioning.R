@@ -143,7 +143,7 @@ prep.hist <- function(dat, set, errs){
         sely[[y]] <- as.numeric(t(dat$sel[[selInd]])) * et$eSel[y] * er$eSel
         MAA[[y]] <- dat$M[y, as2s] * as.numeric(t(dat$Msel[[mselInd]])) *
             et$eM[y] * er$eM
-        maty[[y]] <- as.numeric(t(dat$mat)) * et$eMat[y] * er$eMat
+        maty[[y]] <- as.numeric(t(spawn.mat(dat))) * et$eMat[y] * er$eMat
         matfy[[y]] <- maty[[y]] * fecv
         weighty[[y]] <- as.numeric(t(weight[, y])) * et$eW[y] * er$eW
         weightFy[[y]] <- as.numeric(t(weightF[, y])) * et$eW[y] * er$eW
@@ -167,7 +167,8 @@ prep.hist <- function(dat, set, errs){
                 ssbpr0[y, s] <- get.ssb0(MAA[[y]], matfy[[y]], weighty[[y]],
                                          fecun = 1, asmax, ns, dat$spawning,
                                          indage0 = indage0, R0 = r0i,
-                                         season = s, FM = 0) / r0i
+                                         season = s, FM = 0,
+                                         pzbm = dat$pzbm) / r0i
             }
         }
     }
@@ -181,7 +182,7 @@ prep.hist <- function(dat, set, errs){
         eF = eFbi,
         sel = as.numeric(t(dat$sel[[1]])) * et$eSel[1] * er$eSel,
         ## spawning output per unit biomass (maturity x fecundity)
-        mat = as.numeric(t(dat$mat)) * et$eMat[1] * er$eMat * fecv,
+        mat = as.numeric(t(spawn.mat(dat))) * et$eMat[1] * er$eMat * fecv,
         weight = as.numeric(t(weight[, 1])) * et$eW[1] * er$eW,
         h = h[1] * et$eH[1] * er$eH,
         R0 = R0[1] * eR0bi,
@@ -196,7 +197,8 @@ prep.hist <- function(dat, set, errs){
             bi$ssbpr0[s] <- get.ssb0(bi$M, bi$mat, bi$weight, fecun = 1,
                                      asmax, ns, dat$spawning,
                                      indage0 = indage0, R0 = r0i,
-                                     season = s, FM = 0) / r0i
+                                     season = s, FM = 0,
+                                     pzbm = dat$pzbm) / r0i
         }
     }
 

@@ -182,6 +182,96 @@
 
 ## Bug fixes
 
+* **All stochastic results change.** The fixes below change the noise of
+  every replicate; results with noise differ from earlier versions.
+
+* All rules of a replicate now see the same projection noise (common random
+  numbers): run.mse() draws the noise of the projection once per replicate
+  (draw.proj.errs()) and gives it to every rule. Before, each rule drew it
+  year by year from the random number stream after the previous rule, so
+  differences between rules included different recruitment and observation
+  noise.
+
+* Between-replicate noise (set$noise$rep, e.g. of R0, M, h) was drawn anew
+  in every projection year; it now keeps the value of the replicate's
+  history.
+
+* Autocorrelated noise with bias correction (rho > 0, third element 1 or 2)
+  had a mean below 1 (0.956 for sd 0.5, rho 0.3; 0.88 for rho 0.6): the
+  AR(1) recursion ran on draws that already included the log-scale mean.
+  gen.noise() now runs it on the deviations and adds the mean once, and an
+  autocorrelated series starts in its stationary distribution instead of at
+  exactly 1.
+
+* Surveys in the projection: advancepop() mapped every survey to season 1
+  (with ns > 1 a survey later in the year was projected from the start of
+  the year with the mortality of season 1; the index jumped by 7% at the
+  start of the projection for the default surveys and ns = 4), and ignored
+  set$surveyBeforeRec. Both now as in initpop().
+
+* run.mse() with fest and set$errs (e.g. after condition.on.spict()) reused
+  the historical noise in the projection years.
+
+* The noise of the age- and length-structured observations (obsCA, obsCL,
+  obsIA) in the projection was taken from the historical years.
+
+* With spawning in several seasons, the unfished spawning output per recruit
+  of a later spawning season left out the recruits of the earlier spawning
+  seasons of the same year (get.ssb0(), simpop()), so an unfished stock
+  settled slightly above R0 (about 1e-6 relative for stocklist$mlh; more for
+  stocks that mature within their first year). It now follows the season loop
+  of the operating model and recruits exactly R0 in every spawning season.
+
+* Changes results with pzbm > 0: the unfished spawning output per recruit
+  that anchors steepness (get.ssb0(), simpop()) was not discounted by the
+  mortality before spawning, exp(-pzbm * Z), while the spawning output fed to
+  the stock-recruitment function was. An unfished stock therefore recruited
+  below R0 (1% at pzbm = 0.3 for stocklist$mlh) and the effective steepness
+  was off. get.ssb0() gained the argument pzbm; get.leslie.r() discounts too.
+  Results with pzbm = 0 (the default) do not change.
+
+* sbr() did not work with a dat from check.dat(): it read dat$weightFs, which
+  is never created, treated dat$M as a vector by age, and was annual without a
+  plus group. It now takes a dat from check.dat() and computes the equilibrium
+  spawning output or yield per recruit of the operating model itself (seasons,
+  plus group, spawning maturity matw, fecundity, pzbm, catch weight), for a
+  vector of F and, with the new argument `year`, for the conditions of a given
+  year. It agrees with simpop() at equilibrium.
+
+* Stocks given at age without growth parameters failed or were wrong for
+  ns > 1: a maturity matrix stopped initpop() (`by()` on a matrix), Msel was
+  not wrapped in a list, weight[, 1] took the first season instead of the
+  first year, a scalar M was not expanded to a years x seasons matrix, and
+  simpop() (C++) read age x season matrices season by season while the R code
+  read them age by age. check.dat() now stores mat, weight, weightF and the
+  elements of sel, Msel and selI as vectors in age-season order (also accepted:
+  an age x season matrix or one value per age). Without Msel, M is the same at
+  all ages; a given Msel is scaled to an adult mean of 1 also without growth
+  parameters. A stock given at age now gives the same results as the same
+  stock given at length. add.future() converts age x season matrices too.
+
+* Changes results: processes derived from length are now averaged over the
+  lengths within an age-season group, including products of processes.
+  dat$weight is the mean weight of a group instead of the weight at its mean
+  length (about 3% higher at CVlen = 0.1, 7% at 0.15); dat$weightF is the mean
+  weight of the caught fish, which are larger than the average fish of a
+  partly selected age (up to 30-75% heavier); and the spawning biomass uses the
+  new biomass-weighted maturity dat$matw (mature fish are the heavier ones),
+  while dat$mat stays the proportion mature. For stocklist$mlh, MSY increases
+  by 8% and Fmsy by 7% at CVlen = 0.1 (18% and 14% at CVlen = 0.15). Only
+  stocks whose processes are derived from length parameters are affected.
+
+* A TAC was converted to F with the stock weight but taken with the catch
+  weight; with lwaF/lwbF different from lwa/lwb the realised catch differed
+  from the TAC. get.f() and predCatch() gained the argument weightF.
+
+* The length classes ended at 1.2 * Linf, which truncated the length
+  distribution of the old fish (about 9% at CVlen = 0.15) and biased the
+  averages over length. They now extend to Linf * max(1.2, 1 + 4 * CVlen).
+
+* check.dat() failed when the selectivity was given as a matrix at age
+  (`dim(dat$sel) == c(amax, ns)` inside `&&`, an error since R 4.3).
+
 * The deviations of the stock-recruitment shape parameters (recAlpha,
   recBeta) in the historical period used the year-1 deviation in every year
   (initpop(), prep.hist()); they now follow the year, as in the projection.

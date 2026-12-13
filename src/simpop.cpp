@@ -97,12 +97,15 @@ double srfun(std::string SR, double SSB, double SPR, double R0, double h,
 // Unfished spawning biomass per recruit in season s, as simpop() computes it
 // for the Beverton-Holt function.
 double sprseason(NumericVector MAA, NumericVector mat, NumericVector weight,
-                 NumericVector spawning, int indage0, int s, double fecun){
+                 NumericVector spawning, int indage0, int s, double fecun,
+                 double pzbm){
   int asmax = MAA.size();
   NumericVector F0(asmax);
   NumericVector N = initdist(MAA, F0, 1.0, spawning, indage0);
-  int s2 = s;
-  while(s2 > 0){
+  // the season loop up to the start of season s, with the recruits of the
+  // earlier spawning seasons (as get.ssb0() in R)
+  for(int k=0; k<s; k++){
+    N(indage0-1) = spawning(k);
     for(int a=0; a<asmax; a++){
       N(a) = N(a) * exp(-MAA(a));
     }
@@ -110,11 +113,11 @@ double sprseason(NumericVector MAA, NumericVector mat, NumericVector weight,
     for(int a=(asmax-2); a>0; a--){
       N(a) = N(a-1);
     }
-    s2 = s2 - 1;
+    N(indage0-1) = 0;
   }
   double SPR = 0.0;
   for(int a=0; a<asmax; a++){
-    SPR += N(a) * mat(a) * weight(a) * fecun;
+    SPR += N(a) * mat(a) * weight(a) * fecun * exp(-pzbm * MAA(a));
   }
   return SPR;
 }
@@ -151,7 +154,7 @@ double eqrec(NumericVector MAA, NumericVector FAA, NumericVector mat,
     for(int a=0; a<asmax; a++){
       phi(s) += N(a) * mat(a) * weight(a) * exp(-pzbm * ZAA(a));
     }
-    spr(s) = sprseason(MAA, mat, weight, spawning, indage0, s, fecun);
+    spr(s) = sprseason(MAA, mat, weight, spawning, indage0, s, fecun, pzbm);
     N(indage0-1) = spawning(s);
     for(int a=0; a<asmax; a++){
       N(a) = N(a) * exp(-ZAA(a));
@@ -253,7 +256,10 @@ List simpop(double logFM, List dat, List set, int out) {
   List MselList = as<List>(dat["Msel"]);
   List selList = as<List>(dat["sel"]);
   IntegerVector s1vec = as<IntegerVector>(dat["s1vec"]);
-  NumericVector mat = as<NumericVector>(dat["mat"]);
+  // maturity in the spawning biomass: the biomass-weighted maturity matw
+  // (see check.dat()), or the proportion mature for lists without it
+  NumericVector mat = dat.containsElementNamed("matw") ?
+    as<NumericVector>(dat["matw"]) : as<NumericVector>(dat["mat"]);
   // relative fecundity per unit of mature biomass (see check.dat()); a single
   // value is recycled
   NumericVector fecin = dat.containsElementNamed("fecun") ?
@@ -432,9 +438,12 @@ List simpop(double logFM, List dat, List set, int out) {
       //    std::cout << "SSB(" << s << "): " << SSB << std::endl;
       // SR
       if(SR == "bevholt"){
-        NAAStmp = initdist(MAA, F0, R0y * eTimeR0(y) * eRepR0, spawning, indage0);
-        int s2 = s;
-        while(s2 > 0){
+        double R0t = R0y * eTimeR0(y) * eRepR0;
+        NAAStmp = initdist(MAA, F0, R0t, spawning, indage0);
+        // the season loop up to the start of season s, with the recruits
+        // of the earlier spawning seasons (as get.ssb0() in R)
+        for(int k=0; k<s; k++){
+          NAAStmp(indage0-1) = R0t * spawning(k);
           for(int a=0; a<asmax; a++){
             NAAStmp(a) = NAAStmp(a) * exp(-MAA(a));
           }
@@ -442,11 +451,12 @@ List simpop(double logFM, List dat, List set, int out) {
           for(int a=(asmax-2); a>0; a--){
             NAAStmp(a) = NAAStmp(a-1);
           }
-          s2 = s2 - 1;
+          NAAStmp(indage0-1) = 0;
         }
         SPR = 0.0;
         for(int a=0; a<asmax; a++){
-          SPR += NAAStmp(a) * maty(a) * weighty(a) * fec(a);
+          SPR += NAAStmp(a) * maty(a) * weighty(a) * fec(a) *
+            exp(-pzbm * MAA(a));
         }
         SPR /= (R0y * eTimeR0(y) * eRepR0);
         SPRvec(y) = SPR;
