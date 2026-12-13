@@ -248,11 +248,10 @@ check.dat <- function(dat = NULL, verbose = TRUE){
     if(is.null(LA)){
         if(!any(names(dat) == "M")){
             dat$M <- matrix(NA, nrow = ny, ncol = ns)
-        }else if(any(dim(dat$M) != c(ny,ns))){
-            writeLines("dat$M does not have the correct dimensions. dat$M has to be a matrix with dimensions: number of years x the number of seasons (rows x columns). Extending M matrix.")
-            dat$M <- rbind(dat$M, matrix(rep(dat$M[dim(dat$M)[1]],ny-dim(dat$M)[1]),
-                                         nrow=ny-dim(dat$M)[1],ncol=ns))
-            }
+        }else if(is.matrix(dat$M) && nrow(dat$M) < ny){
+            writeLines("dat$M has fewer rows than years (dat$ny). Extending the M matrix with M of the last provided year.")
+            dat$M <- pad.M(dat$M, ny, ns)
+        }
     }else{
         if(!any(names(dat) == "M")){
             if(verbose) writeLines("No natural mortality provided. Setting time-invariant M corresponding to annual M based Gislason's formula and growth parameters.")

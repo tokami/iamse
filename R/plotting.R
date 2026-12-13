@@ -73,10 +73,12 @@ plotiamse.cw <- function(dat, set, resMSE,
         }
         ## keep the names and the class: summary() below is the S3 generic and
         ## only dispatches to summary.iamse() for an object of class "iamse"
-        names(resMSEnew) <- hcrs
+        ## HCRs may be selected by position: label them by name all the same
+        hcrnms <- if(is.numeric(hcrs)) names(resMSE)[hcrs] else hcrs
+        names(resMSEnew) <- hcrnms
         class(resMSEnew) <- c("list", "iamse")
         resMSE <- resMSEnew
-        set$hcr <- hcrs
+        set$hcr <- hcrnms
     }
     ## summary (median, 95% CIs)
     res <- summary(resMSE)
@@ -220,10 +222,12 @@ plotiamse.b <- function(dat, set, resMSE,
         }
         ## keep the names and the class: summary() below is the S3 generic and
         ## only dispatches to summary.iamse() for an object of class "iamse"
-        names(resMSEnew) <- hcrs
+        ## HCRs may be selected by position: label them by name all the same
+        hcrnms <- if(is.numeric(hcrs)) names(resMSE)[hcrs] else hcrs
+        names(resMSEnew) <- hcrnms
         class(resMSEnew) <- c("list", "iamse")
         resMSE <- resMSEnew
-        set$hcr <- hcrs
+        set$hcr <- hcrnms
     }
     ## summary (median, 95% CIs)
     res <- summary(resMSE)
@@ -369,10 +373,12 @@ plotiamse.f <- function(dat, set, resMSE,
         }
         ## keep the names and the class: summary() below is the S3 generic and
         ## only dispatches to summary.iamse() for an object of class "iamse"
-        names(resMSEnew) <- hcrs
+        ## HCRs may be selected by position: label them by name all the same
+        hcrnms <- if(is.numeric(hcrs)) names(resMSE)[hcrs] else hcrs
+        names(resMSEnew) <- hcrnms
         class(resMSEnew) <- c("list", "iamse")
         resMSE <- resMSEnew
-        set$hcr <- hcrs
+        set$hcr <- hcrnms
     }
     ## summary (median, 95% CIs)
     res <- summary(resMSE)
@@ -525,8 +531,8 @@ plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
             hcri <- hcrs[i]
             metsnew[[i]] <- mets[[hcri]]
         }
+        names(metsnew) <- if(is.numeric(hcrs)) names(mets)[hcrs] else hcrs
         mets <- metsnew
-        names(mets) <- hcrs
     }
     ## vars
     nms <- length(mets)
@@ -543,6 +549,15 @@ plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
     ## how to draw the uncertainty of each HCR
     utype <- rep_len(match.arg(uncert.type, several.ok = TRUE), nms)
     if(!is.null(cross.hcrs)) utype[names(mets) %in% cross.hcrs] <- "cross"
+
+    ## a misspelt or missing metric is an error, not an empty panel
+    if(length(metrics) < 2)
+        stop("'metrics' needs two metric names: c(y, x).")
+    for(var in c(xvar, yvar)){
+        if(is.na(var) || !var %in% allmets)
+            stop("Metric '", var, "' is not in 'mets'. Available: ",
+                 paste(allmets, collapse = ", "))
+    }
 
     ## axis limits: automatic, with either end optionally fixed by the user.
     ## Confidence intervals of some metrics are infinite when there are few
@@ -601,8 +616,8 @@ plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
     }
 
     ## metric specific settings
-    if(length(c(grep("converged",xvar))>1)) xlim <- c(0,100)
-    if(length(c(grep("converged",yvar))>1)) ylim <- c(0,100)
+    if(grepl("converged", xvar)) xlim <- c(0,100)
+    if(grepl("converged", yvar)) ylim <- c(0,100)
     if(is.null(xlab)) xlab <- xvar
     if(is.null(ylab)) ylab <- yvar
 
@@ -627,10 +642,10 @@ plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
     }
 
     ## metric specific lines
-    if(length(c(grep("RelCatch",xvar),grep("BBmsy",xvar))>1)) abline(v=1,lty=2)
-    if(length(c(grep("RelCatch",yvar),grep("BBmsy",xvar))>1)) abline(h=1,lty=2)
-    if(length(grep("PBBlim",xvar)==1)) abline(v=0.05,lty=2)
-    if(length(grep("PBBlim",yvar)==1)) abline(h=0.05,lty=2)
+    if(grepl("RelCatch|BBmsy", xvar)) abline(v=1,lty=2)
+    if(grepl("RelCatch|BBmsy", yvar)) abline(h=1,lty=2)
+    if(grepl("PBBlim", xvar)) abline(v=0.05,lty=2)
+    if(grepl("PBBlim", yvar)) abline(h=0.05,lty=2)
 
     ## uncertainty
     for(i in 1:nms){

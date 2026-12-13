@@ -27,8 +27,13 @@ Removes the per-replicate observation series, random
 A result of 50 replicates x 18 harvest control rules over a
   96-year projection occupies roughly 770 MB of memory; thinned it is about
   45 MB, so ten such chunks go from about 7.7 GB to 1.3 GB. Reference levels
-  for the metrics come from `dat$ref` and `dat$refdist`, not from the
-  replicates, so nothing downstream changes.
+  for the metrics come from `dat$ref`, not from the replicates, so nothing
+  downstream changes.
+
+  Thinning cannot be undone: each replicate's observations (`obs`), random
+  deviations (`errs`) and reference levels (`refs`) are gone, so a thinned
+  object can no longer be used to re-run or diagnose an individual
+  replicate. Keep the unthinned result on disk if that may be needed.
 
   The fields kept are the biomass, catch, recruitment and fishing mortality
   series (`TSB`, `SSB`, `ESB`, `CW`, `FM`, `rec`), their end-of-year values

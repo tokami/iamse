@@ -60,6 +60,9 @@ run.mse <- function(dat, set,
         stop("HCR(s) not found: ", paste(miss, collapse = ", "),
              ". Define them with the def.hcr.* functions before calling run.mse().")
     set$hcr <- hcrs
+    ## the same seeds are used in serial and parallel runs; without set$seed
+    ## one is drawn from the current stream (returned as attribute "seed")
+    set$seed <- resolve.seed(set$seed, set$nrep)
     nysim <- set$nysim
     nrep <- set$nrep
     ny <- dat$ny
@@ -97,18 +100,15 @@ run.mse <- function(dat, set,
 
     ## Natural mortality
     ## --------------------
+    ## per season: repeat the last provided year (all its seasons)
     if(!inherits(dat$M, "matrix")) stop(paste0("dat$M is not a matrix. It should be a matrix with ",ns," columns and at least ",ny," rows."))
-    if(ncol(dat$M) != ns) stop(paste0("dat$M has ",ncol(dat$M), "columns. It should have ",ns," columns."))
-    ## per season
-    if(nrow(dat$M) == ny){
-        dat$M <- rbind(dat$M, matrix(rep(tail(dat$M,1), nyall - ny),
-                                     nrow = nyall - ny, ncol = ns))
-        if(verbose) writeLines("No M provided for projection period. Using M in the last historical year for the projection period.")
+    if(nrow(dat$M) < ny){
+        warning("dat$M has fewer rows (", nrow(dat$M), ") than historical years (",
+                ny, "). Using M of the last provided year for the missing years and the projection period.")
     }else if(nrow(dat$M) < nyall){
-        if(verbose) warning("Length of vector with natural mortality (dat$M) is shorter than the historical period. Using last provided natural mortality value for missing years and projection period.")
-        dat$M <- rbind(dat$M, matrix(rep(tail(dat$M,ns), ny - nrow(dat$M)),
-                                     nrow = ny-nrow(dat$M), ncol=ns))
+        if(verbose) writeLines("No M provided for (all of) the projection period. Using M in the last provided year for the remaining projection years.")
     }
+    dat$M <- pad.M(dat$M, nyall, ns)
     ## per age
     if(length(dat$Msel) == nt){
         dat$Msel <- c(dat$Msel, rep(tail(dat$Msel,1), ntall - nt))
@@ -234,7 +234,7 @@ run.mse <- function(dat, set,
             if(verbose) writeLines(paste0("Running replicate: ", x))
 
             ## set seed
-            if(is.numeric(set$seed)) set.seed(set$seed + x)
+            set.seed(set$seed + x)
 
             setx <- set
             datx <- dat
@@ -316,6 +316,7 @@ run.mse <- function(dat, set,
        names(res2) <- hcrs
 
     class(res2) <- c(class(res2), "iamse")
+    attr(res2, "seed") <- set$seed
 
     return(res2)
 }

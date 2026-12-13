@@ -26,6 +26,15 @@ The `iamse` branch of spict
   the harvest control rule can use the fast path where it is available and
   fall back where it is not, rather than pinning the analysis to one fork.
 
+  The check runs in two steps. The source of `add.man.scenario()` is
+  inspected first, which rules out the released spict without fitting
+  anything. If that passes, a small bundled data set (`pol$albacore`) is
+  fitted with `reportmode = 1` and the two things the rule needs are tried
+  for real: extracting the full `logCpred` series and running
+  `add.man.scenario()`. A spict that fixes one half but not the other
+  therefore reports `FALSE` instead of silently sending every advice year to
+  the fallback rule.
+
   The result is cached for the session.
 }
 \seealso{

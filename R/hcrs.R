@@ -15,6 +15,15 @@
 #'   the harvest control rule can use the fast path where it is available and
 #'   fall back where it is not, rather than pinning the analysis to one fork.
 #'
+#'   The check runs in two steps. The source of `add.man.scenario()` is
+#'   inspected first, which rules out the released spict without fitting
+#'   anything. If that passes, a small bundled data set (`pol$albacore`) is
+#'   fitted with `reportmode = 1` and the two things the rule needs are tried
+#'   for real: extracting the full `logCpred` series and running
+#'   `add.man.scenario()`. A spict that fixes one half but not the other
+#'   therefore reports `FALSE` instead of silently sending every advice year to
+#'   the fallback rule.
+#'
 #'   The result is cached for the session.
 #'
 #' @return `TRUE` if a management scenario can be run on a reportmode 1 fit.
@@ -39,9 +48,35 @@ spict.reportmode1.ok <- function(){
             ok <- length(calls) > 0 &&
                   all(grepl("reportmode0[[:space:]]*=[[:space:]]*FALSE", calls))
         }
+        if(ok) ok <- spict.reportmode1.probe()
     }
     .iamse.cache$reportmode1 <- ok
     return(ok)
+}
+
+## Behavioural half of spict.reportmode1.ok(): fit a small data set with
+## reportmode 1 and do what def.hcr.spict.ices() does with the fit.
+spict.reportmode1.probe <- function(){
+    env <- new.env()
+    dat <- try(utils::data("pol", package = "spict", envir = env), silent = TRUE)
+    if(inherits(dat, "try-error") || is.null(env$pol$albacore)) return(FALSE)
+    res <- try(suppressWarnings(suppressMessages({
+        inp <- spict::check.inp(env$pol$albacore)
+        last <- inp$timeC[length(inp$timeC)]
+        inp$maninterval <- c(last + 2, last + 3)
+        inp$maneval <- last + 3
+        inp$reportmode <- 1
+        fit <- spict::fit.spict(inp, verbose = FALSE)
+        if(is.null(fit$opt$convergence) || fit$opt$convergence != 0)
+            stop("probe fit did not converge")
+        cpred <- spict::get.par("logCpred", fit, exp = TRUE)
+        if(length(fit$inp$timeCpred) != nrow(cpred) || anyNA(cpred[, 2]))
+            stop("logCpred is not reported as a series under reportmode 1")
+        fit.tmp <- spict::add.man.scenario(fit, maninterval = inp$maninterval,
+                                           verbose = FALSE)
+        length(fit.tmp$man) > 0
+    })), silent = TRUE)
+    isTRUE(res)
 }
 
 ## session cache for the probe above
@@ -1727,6 +1762,8 @@ def.hcr.spict.ices <- function(id = "spict-ICES",
 
     ## resolve the fallback HCR now, so that the function object travels with
     ## the closure and is available on parallel workers
+    ## the name, for messages; nonconvHCR itself becomes the function below
+    nonconvName <- if(is.character(nonconvHCR)) nonconvHCR[1] else "nonconvHCR"
     if(is.character(nonconvHCR)){
         if(!exists(nonconvHCR))
             stop("The fallback HCR '", nonconvHCR, "' does not exist. ",
@@ -1740,17 +1777,17 @@ def.hcr.spict.ices <- function(id = "spict-ICES",
     ## and the released spict refuses to run a management scenario on anything
     ## else; the iamse branch lifts that restriction. Resolve once here rather
     ## than per assessment. See spict.reportmode1.ok().
+    if(length(reportmode) != 1 ||
+       !(is.na(reportmode) || (is.numeric(reportmode) && reportmode %in% c(0, 1))))
+        stop("'reportmode' has to be 0, 1, or NA to detect it automatically.")
     if(is.na(reportmode)){
-        reportmode <- if(spict.reportmode1.ok()) 1 else 0
+        reportmode <- if(spict.reportmode1.ok()) 1L else 0L
     }else{
         reportmode <- as.integer(reportmode)
-        if(!reportmode %in% c(0L, 1L))
-            stop("'reportmode' has to be 0, 1, or NA to detect it automatically.")
         if(reportmode == 1L && !spict.reportmode1.ok())
             warning("reportmode = 1 was requested, but the installed spict ",
-                    "rejects a management scenario on a reportmode 1 fit, so ",
-                    "every advice year will fall back to '", 
-                    if(is.character(nonconvHCR)) nonconvHCR else "nonconvHCR",
+                    "cannot run a management scenario on a reportmode 1 fit, so ",
+                    "every advice year will fall back to '", nonconvName,
                     "'. Install the iamse branch of spict, or use ",
                     "reportmode = 0.")
     }

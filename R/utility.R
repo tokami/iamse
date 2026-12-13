@@ -10,8 +10,13 @@
 #' @details A result of 50 replicates x 18 harvest control rules over a
 #'   96-year projection occupies roughly 770 MB of memory; thinned it is about
 #'   45 MB, so ten such chunks go from about 7.7 GB to 1.3 GB. Reference levels
-#'   for the metrics come from `dat$ref` and `dat$refdist`, not from the
-#'   replicates, so nothing downstream changes.
+#'   for the metrics come from `dat$ref`, not from the replicates, so nothing
+#'   downstream changes.
+#'
+#'   Thinning cannot be undone: each replicate's observations (`obs`), random
+#'   deviations (`errs`) and reference levels (`refs`) are gone, so a thinned
+#'   object can no longer be used to re-run or diagnose an individual
+#'   replicate. Keep the unthinned result on disk if that may be needed.
 #'
 #'   The fields kept are the biomass, catch, recruitment and fishing mortality
 #'   series (`TSB`, `SSB`, `ESB`, `CW`, `FM`, `rec`), their end-of-year values
@@ -119,6 +124,7 @@ get.converged <- function(mse, convyears = "all", convhcrs = "all", out = 0, ver
 
     nhcr <- length(mse)
     hcrs <- names(mse)
+    if(is.null(hcrs)) hcrs <- as.character(seq_len(nhcr))
     nrep <- length(mse[[1]])
     nquant <- length(mse[[1]][[1]])
     nysim <- nrow(mse[[1]][[1]]$tacs)
@@ -131,15 +137,25 @@ get.converged <- function(mse, convyears = "all", convhcrs = "all", out = 0, ver
         convyears <- 1:nysim
     if(!is.na(convhcrs[1]) && convhcrs[1] == "all")
         convhcrs <- 1:nhcr
+    ## HCRs may be given by name
+    if(is.character(convhcrs)){
+        idx <- match(convhcrs, hcrs)
+        if(anyNA(idx))
+            stop("Unknown HCR(s) in 'convhcrs': ",
+                 paste(convhcrs[is.na(idx)], collapse = ", "),
+                 ". Available: ", paste(hcrs, collapse = ", "))
+        convhcrs <- idx
+    }
 
     if(is.numeric(convyears[1]) && is.numeric(convhcrs[1])){
         indlist <- vector("list",nhcr)
         for(hcr in 1:nhcr){
             tmp <- do.call(rbind,lapply(mse[[hcr]], function(x) x[["tacs"]]$conv))
-            indlist[[hcr]] <- apply(tmp[,convyears], 1, all)
+            indlist[[hcr]] <- apply(tmp[, convyears, drop = FALSE], 1, all)
         }
         ## across hcrs only
         indlist2 <- do.call(cbind,indlist[convhcrs])
+        if(is.null(dim(indlist2))) indlist2 <- matrix(indlist2, ncol = 1)
 
         ## ## across hcrs and scens
         ## tmp <- lapply(indlist, function(x) do.call(cbind,x[convhcrs]))
@@ -152,7 +168,7 @@ get.converged <- function(mse, convyears = "all", convhcrs = "all", out = 0, ver
                               " reps = ",round(length(inds)/nrep*100),"%"))
         res <- vector("list",nhcr)
         for(hcr in 1:nhcr){
-            if(hcrs[hcr] != "refFmsy"){
+            if(!isTRUE(hcrs[hcr] == "refFmsy")){
                 res[[hcr]] <- mse[[hcr]][inds]
                 names(res[[hcr]]) <- inds
             }else{
@@ -180,7 +196,7 @@ get.converged <- function(mse, convyears = "all", convhcrs = "all", out = 0, ver
             id2 <- unlist(strsplit(as.character(id), "-"))[1]
             if(!(id2 %in% c("noF","refFmsy","r11","r12","r23","r35"))){
                 tmp <- do.call(rbind,lapply(mse[[hcr]], function(x) x[["tacs"]]$conv))
-                inds <- which(apply(tmp[,convyears], 1, all))
+                inds <- which(apply(tmp[, convyears, drop = FALSE], 1, all))
             }else inds <- 1:nrep
             if(verbose)
                 writeLines(paste0("Converged reps: ",length(inds), " of ",nrep,
@@ -1846,4 +1862,61 @@ get.leslie.r <- function(dat){
                 gt = sum(as.vector(t(dat$ages)) * NAAS * swt) / nrr)
 
     return(res)
+}
+
+
+#' Extend a natural mortality matrix to more years
+#'
+#' @description Pads a years x seasons matrix of natural mortality to
+#'     `nyears` rows by repeating its last row, so that every added year has
+#'     the seasonal pattern of the last provided year. Rows beyond `nyears` are
+#'     kept.
+#'
+#' @param M matrix with one row per year and one column per season.
+#' @param nyears number of rows the matrix should have at least.
+#' @param ns number of seasons; `M` must have `ns` columns.
+#' @param name name of the object, used in messages.
+#'
+#' @return The padded matrix.
+#'
+#' @keywords internal
+pad.M <- function(M, nyears, ns, name = "dat$M"){
+    if(!is.matrix(M))
+        stop(name, " is not a matrix. It should be a matrix with ", ns,
+             " columns and at least one row.")
+    if(ncol(M) != ns)
+        stop(name, " has ", ncol(M), " columns. It should have ", ns,
+             " columns (one per season).")
+    if(nrow(M) == 0) stop(name, " has no rows.")
+    nr <- nrow(M)
+    if(nr < nyears){
+        M <- rbind(M, M[rep(nr, nyears - nr), , drop = FALSE])
+    }
+    M
+}
+
+
+#' Seed of an MSE run
+#'
+#' @description Returns `seed` if it is a single number, otherwise draws one
+#'     from the current random number stream, so that a run without a seed in
+#'     `set$seed` is still reproducible after `set.seed()` and behaves the same
+#'     whether it runs in serial or in parallel. The seed is kept small enough
+#'     for `seed + nrep` to stay a valid integer.
+#'
+#' @param seed `set$seed`: a single number, `NULL` or `NA`.
+#' @param nrep number of replicates.
+#'
+#' @return A single integer.
+#'
+#' @keywords internal
+resolve.seed <- function(seed, nrep = 1){
+    if(is.null(seed) || (length(seed) == 1 && is.na(seed))){
+        return(sample.int(.Machine$integer.max - nrep, 1))
+    }
+    if(length(seed) != 1 || !is.numeric(seed) || !is.finite(seed))
+        stop("set$seed has to be a single number, NULL or NA.")
+    if(abs(seed) + nrep > .Machine$integer.max)
+        stop("set$seed is too large: set$seed + set$nrep has to be a valid integer.")
+    as.integer(seed)
 }
