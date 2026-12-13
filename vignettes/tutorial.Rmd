@@ -109,7 +109,7 @@ used for the reference calculation.
 set$refN <- 100
 
 ## Estimate stochastic reference levels
-dat <- est.ref.levels.stochastic(
+dat <- est.ref.levels(
   dat, set,
   fmax = 5,
   ncores = 2,
@@ -132,16 +132,11 @@ We now define a few simple HCRs:
 ```{r}
 ## Baseline HCRs
 
-## No fishing ("noF")
-iamse::def.hcr.ref(set. = set)
-
-## Fishing at true Fmsy ("refFmsy")
-iamse::def.hcr.ref(consF = "fmsy", set. = set)
-
-## Select HCRs to evaluate
-set$hcr <- c(
-  "noF",
-  "refFmsy"
+## Select HCRs to evaluate: no fishing ("noF") and fishing at the true
+## Fmsy ("refFmsy")
+set$hcr <- list(
+  iamse::def.hcr.ref(set. = set),
+  iamse::def.hcr.ref(consF = "fmsy", set. = set)
 )
 
 set$hcr
@@ -181,12 +176,27 @@ resMSE[[2]][[4]]$tacs$TAC
 The package provides helper plotting functions to visualize the evolution
 of fishing mortality, catch, and biomass over time for the different HCRs.
 
-```{r}
-par(mfrow = c(3, 1), mar = c(4, 4, 1, 1), oma = c(1, 1, 1, 1))
+```{r, fig.height = 7}
+plotiamse(dat, set, resMSE)
+```
 
-plotiamse.f(dat, set, resMSE)
-plotiamse.cw(dat, set, resMSE)
-plotiamse.b(dat, set, resMSE)
+The shaded period is the history; the reference lines are those of the
+operating model. Relative to the reference points (`rel = TRUE`), and as a
+stock status (Kobe) plot:
+
+```{r, fig.height = 7}
+plotiamse(dat, set, resMSE, rel = TRUE)
+```
+
+```{r, fig.height = 5}
+plotiamse.kobe(dat, set, resMSE)
+```
+
+The distribution over the replicates of, for example, the mean catch of
+the projection is shown by `plotiamse.boxplot()`:
+
+```{r}
+plotiamse.boxplot(dat, set, resMSE, quant = "CW", rel = TRUE)
 ```
 
 These plots show how the different management strategies affect the

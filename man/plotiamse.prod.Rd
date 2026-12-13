@@ -2,15 +2,29 @@
 % Please edit documentation in R/plotting.R
 \name{plotiamse.prod}
 \alias{plotiamse.prod}
-\title{plotiamse.prod}
+\title{Production curves}
 \usage{
-plotiamse.prod(prod, cols = NULL)
+plotiamse.prod(prod, cols = NULL, labs = NULL, leg.pos = "topright")
 }
 \arguments{
-\item{prod}{info}
+\item{prod}{Result of [est.productivity()].}
 
-\item{cols}{info}
+\item{cols}{Colours of the curves. Default [iamse.cols()].}
+
+\item{labs}{Labels of the curves. Default: their years.}
+
+\item{leg.pos}{Legend position. Default `"topright"`.}
+}
+\value{
+Invisibly `NULL`.
 }
 \description{
-plotiamse.prod
+`plotiamse.prod()` draws the production curves estimated by
+  [est.productivity()]: surplus production against total biomass, the
+  median and, for stochastic curves, the interval over replicates. One
+  curve for each combination of time-varying processes, labelled by its
+  years; a point marks MSY and a cross \eqn{B_{lim}}.
+}
+\seealso{
+[est.productivity()]
 }

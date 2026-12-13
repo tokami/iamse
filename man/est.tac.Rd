@@ -2,19 +2,34 @@
 % Please edit documentation in R/hcrs.R
 \name{est.tac}
 \alias{est.tac}
-\title{est.tac}
+\title{Apply a harvest control rule to the observations}
 \usage{
 est.tac(obs., hcr.fun, tacs. = NULL, pars. = NULL)
 }
 \arguments{
-\item{obs.}{observation}
+\item{obs.}{Observations available to the assessment (catches, indices,
+their timing, observations at age), as built by [initpop()] and
+[advancepop()].}
 
-\item{hcr.fun}{HCR function}
+\item{hcr.fun}{The harvest control rule, see [hcr()].}
 
-\item{tacs.}{tac daa frame}
+\item{tacs.}{Data frame of the earlier advice of the rule, see
+[gettacs()]; `NULL` (default) in the first assessment.}
 
-\item{pars.}{parameters}
+\item{pars.}{List of quantities of the operating model available to the
+rule: the true stock status (`bbmsy`, `ffmsy`, `b`, `f`), the reference
+points of the year (`fmsy`, `bmsy`, `blim`), selectivity, catch weight,
+natural mortality and numbers at age (`sel`, `weight`, `m`, `n`), the
+errors of a pseudo assessment (`bbmsySD`, `bbmsyBias`, `ffmsySD`,
+`ffmsyBias`, `fmsyBias`, `tacSD`, from `set`) and the number of seasons
+(`ns`). Default `NULL`.}
+}
+\value{
+The advice table `tacs.` with one row added, see [gettacs()].
 }
 \description{
-est.tac
+`est.tac()` calls the harvest control rule `hcr.fun` with
+  the observations of the stock, its earlier advice and the parameters
+  that [advancepop()] makes available to the rule. It is the place where
+  the operating model asks a rule for its advice.
 }

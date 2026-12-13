@@ -2,7 +2,7 @@
 % Please edit documentation in R/utility.R
 \name{get.converged}
 \alias{get.converged}
-\title{genConvs}
+\title{Converged replicates of an MSE}
 \usage{
 get.converged(
   mse,
@@ -13,16 +13,35 @@ get.converged(
 )
 }
 \arguments{
-\item{mse}{info}
+\item{mse}{MSE results, see [run.mse()].}
 
-\item{convyears}{info}
+\item{convyears}{Projection years (advice rows) in which the assessment
+has to have converged; `"all"` (default) all of them, `NA` none (all
+replicates are kept).}
 
-\item{convhcrs}{info}
+\item{convhcrs}{Rules whose convergence counts, by position or name;
+`"all"` (default). A replicate is kept for every rule if it converged
+for all `convhcrs`; the rule `"refFmsy"` keeps all replicates. With
+`convhcrs = NA`, each rule keeps its own converged replicates (the
+reference and empirical rules all of them).}
 
-\item{out}{info}
+\item{out}{`0` (default) returns the results, `1` the number of
+replicates kept per rule.}
 
-\item{verbose}{info}
+\item{verbose}{Logical; print the number of converged replicates.
+Default `FALSE`.}
+}
+\value{
+With `out = 0`, `mse` with the replicates kept, named by their
+  original number, as an object of class `"iamse"`; with `out = 1`, the
+  number of replicates per rule.
 }
 \description{
-Get converged simulates from a resMSE object
+`get.converged()` keeps the replicates in which the
+  assessments of the harvest control rules converged (column `conv` of the
+  advice table, see [gettacs()]), so that the rules are compared on the
+  same replicates.
+}
+\seealso{
+[est.metrics()]
 }

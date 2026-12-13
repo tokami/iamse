@@ -2,23 +2,28 @@
 % Please edit documentation in R/utility.R
 \name{getM}
 \alias{getM}
-\title{getM}
+\title{Maximum natural mortality from Gislason's equation}
 \usage{
 getM(Linf, K, mids, a = 0.55, b = 1.61, c = 1.44)
 }
 \arguments{
-\item{Linf}{Linf of vBGF}
+\item{Linf}{Linf of vBGF (cm)}
 
 \item{K}{K of vBGF}
 
-\item{mids}{midlengths}
+\item{mids}{midlengths (cm)}
 
-\item{a}{info}
-
-\item{b}{info}
-
-\item{c}{info}
+\item{a, b, c}{Coefficients of the equation. Defaults: 0.55, 1.61, 1.44
+(Gislason et al. 2010).}
+}
+\value{
+The maximum natural mortality, one value per element of `a`,
+  `b`, `c`.
 }
 \description{
-Function to estimate selectivity of natural mortality
+`getM()` returns the maximum over the length classes of the
+  natural mortality at length of Gislason et al. (2010),
+  \eqn{\log M = a - b \log L + c \log L_\infty + \log K}, with the
+  lengths below 10 cm set to 10 cm.
 }
+\keyword{internal}

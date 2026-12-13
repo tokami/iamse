@@ -2,104 +2,136 @@
 % Please edit documentation in R/plotting.R
 \name{plotiamse.cw}
 \alias{plotiamse.cw}
-\title{Plot catch time series from an IAMSE MSE}
+\alias{plotiamse.b}
+\alias{plotiamse.f}
+\title{Catch, biomass and fishing mortality of an MSE}
 \usage{
 plotiamse.cw(
   dat,
   set,
   resMSE,
-  trendline = TRUE,
+  trendline = FALSE,
   uncert = TRUE,
   med = TRUE,
   hcrs = NA,
   ylim = NULL,
-  plot.legend = TRUE,
+  plot.legend = NULL,
   labs = NULL,
   cols = NULL,
   yaxt = "s",
   xaxt = "s",
   lty.trend = 3,
-  leg.pos = "topright",
+  leg.pos = "topleft",
   leg.ncol = 1,
-  leg.cex = 1,
+  leg.cex = 0.85,
   leg.bg = NA,
-  ylab = "Catch",
-  xlab = ""
+  ylab = NULL,
+  xlab = "Year",
+  ...
+)
+
+plotiamse.b(
+  dat,
+  set,
+  resMSE,
+  trendline = FALSE,
+  uncert = TRUE,
+  med = TRUE,
+  hcrs = NA,
+  ylim = NULL,
+  plot.legend = NULL,
+  labs = NULL,
+  cols = NULL,
+  yaxt = "s",
+  xaxt = "s",
+  lty.trend = 3,
+  leg.pos = "topleft",
+  leg.ncol = 1,
+  leg.cex = 0.85,
+  leg.bg = NA,
+  ylab = NULL,
+  xlab = "Year",
+  ...
+)
+
+plotiamse.f(
+  dat,
+  set,
+  resMSE,
+  trendline = FALSE,
+  uncert = TRUE,
+  med = TRUE,
+  hcrs = NA,
+  ylim = NULL,
+  plot.legend = NULL,
+  labs = NULL,
+  cols = NULL,
+  yaxt = "s",
+  xaxt = "s",
+  lty.trend = 3,
+  leg.pos = "topleft",
+  leg.ncol = 1,
+  leg.cex = 0.85,
+  leg.bg = NA,
+  ylab = NULL,
+  xlab = "Year",
+  ...
 )
 }
 \arguments{
-\item{dat}{Data object as returned by [check.dat()], containing life-history
-and reference-point information used in the MSE.}
+\item{dat, set, resMSE}{Data, settings and result of [run.mse()].}
 
-\item{set}{Settings list as returned by [check.set()] and modified for the
-MSE run (e.g. containing `nysim`, `nrep`, and `hcr`).}
+\item{trendline}{`TRUE` or numbers of replicates to draw as thin lines.
+Default `FALSE`.}
 
-\item{resMSE}{Result object returned by [run.mse()], containing simulated
-time series for each HCR and replicate.}
+\item{uncert}{Logical; draw the intervals. Default `TRUE`.}
 
-\item{trendline}{Logical; if `TRUE`, draw a smoothed trend or additional
-line highlighting the general trajectory of catch over time (e.g. using
-a smoother or running mean). Default is `TRUE`.}
+\item{med}{Logical; draw the median. Default `TRUE`.}
 
-\item{uncert}{Logical; if `TRUE`, display uncertainty across replicates,
-typically in the form of quantile bands or envelopes around the median.
-Default is `TRUE`.}
+\item{hcrs}{Names or positions of the rules to plot. Default: all.}
 
-\item{med}{Logical; if `TRUE`, draw the median catch trajectory across
-replicates for each HCR. If `FALSE`, only uncertainty or other summaries
-are shown, depending on the internal implementation. Default is `TRUE`.}
+\item{ylim}{Limits of the y axis.}
 
-\item{hcrs}{Optional character vector or indices specifying which HCRs to
-plot. If `NA` (default), all HCRs present in `set$hcr` (and `resMSE`) are
-plotted.}
+\item{plot.legend}{Logical; legend. Default `NULL`, see [plotiamse.ts()].}
 
-\item{ylim}{Optional numeric vector of length two giving the y-axis limits.
-If `NULL` (default), limits are chosen automatically to encompass the
-plotted catch values.}
+\item{labs, cols}{Labels and colours of the rules.}
 
-\item{plot.legend}{Logical; if `TRUE` (default), add a legend identifying
-the plotted HCRs.}
+\item{yaxt, xaxt}{`"n"` suppresses the axis.}
 
-\item{labs}{Optional character vector (or list of expressions) of length
-`nms` giving the legend labels. If `NULL` (default), the HCR names in
-`set$hcr` are used.}
+\item{lty.trend}{Not used, kept for compatibility.}
 
-\item{cols}{Optional vector of colours, one per plotted HCR, recycled if
-shorter. If `NULL` (default), [grDevices::rainbow()] is used.}
+\item{leg.pos, leg.ncol, leg.cex, leg.bg}{Legend position, columns, size and
+background.}
 
-\item{yaxt, xaxt}{Axis type passed to [graphics::plot()], e.g. `"n"` to
-suppress the axis when several panels share it. Default `"s"`.}
+\item{ylab, xlab}{Axis labels.}
 
-\item{lty.trend}{Line type of the single-replicate trend line drawn when
-`trendline` is not `FALSE`. Default `3` (dotted), so that it is
-distinguishable from the median.}
-
-\item{leg.pos, leg.ncol, leg.cex}{Position, number of columns and character
-expansion of the legend.}
-
-\item{leg.bg}{Legend background colour. If `NA` (default) the legend is
-drawn without a box; give a colour (e.g. `"white"`) to draw a filled box.}
-
-\item{ylab}{Character string specifying the y-axis label. Default is
-`"Catch"`.}
-
-\item{xlab}{Character string specifying the x-axis label. Default is an
-empty string `""`. Often set to `"Year"` or similar by the user.}
+\item{...}{Further arguments to [plotiamse.ts()].}
 }
 \value{
-This function is called for its side effect of producing a plot.
-  Invisibly returns `NULL`.
+Invisibly, the medians, see [plotiamse.ts()].
 }
 \description{
-`plotiamse.cw()` produces time-series plots of catch (typically catch in
-weight) for each harvest control rule (HCR) evaluated in an IAMSE
-management strategy evaluation. The function aggregates results across
-replicates and can display median trajectories, uncertainty envelopes, and
-optional smoothed trend lines.
+Time series of catch (`plotiamse.cw()`), total biomass
+  (`plotiamse.b()`) and fishing mortality (`plotiamse.f()`) for each
+  harvest control rule: median and 95% and 50% intervals over replicates.
+  They are [plotiamse.ts()] with `quant = "CW"`, `"TSB"` and `"FM"`; see
+  there for the further arguments (`...`), e.g. `rel = TRUE` for catch /
+  MSY, B / Bmsy and F / Fmsy.
 }
-\details{
-By default, one line per HCR is drawn, and uncertainty across stochastic
-replicates is indicated (for example, by plotting quantile bands; the exact
-representation depends on the internal implementation). The function uses
-base R graphics.
+\examples{
+\donttest{
+data(stocklist)
+dat <- check.dat(stocklist$mlh, verbose = FALSE)
+set <- check.set()
+set$nysim <- 10; set$nrep <- 10
+set$noise$time$R <- c(0.5, 0.3, 1)
+dat <- est.ref.levels(dat, set, stochastic = FALSE)
+set$hcr <- list(def.hcr.ref(set. = set), def.hcr.ref(consF = "fmsy", set. = set))
+res <- run.mse(dat, set, verbose = FALSE)
+plotiamse.b(dat, set, res)
+plotiamse.f(dat, set, res, rel = TRUE)
+}
+}
+\seealso{
+[plotiamse()], [plotiamse.ts()]
 }

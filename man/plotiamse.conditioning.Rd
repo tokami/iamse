@@ -7,8 +7,9 @@
 plotiamse.conditioning(
   res,
   years = NULL,
-  col = "dodgerblue2",
-  col.assess = "darkorange2"
+  col = iamse.cols(1),
+  col.assess = iamse.cols(2)[2],
+  reps = FALSE
 )
 }
 \arguments{
@@ -16,9 +17,11 @@ plotiamse.conditioning(
 
 \item{years}{optional vector of years for the x axis}
 
-\item{col}{colour of the operating model replicates}
+\item{col}{colour of the operating model}
 
 \item{col.assess}{colour of the assessment}
+
+\item{reps}{logical; draw the single replicates as thin lines as well}
 }
 \value{
 Invisibly `NULL`, called for its side effect.
@@ -28,6 +31,10 @@ Six panels comparing the conditioned operating model with the
   assessment it was conditioned on: fishing mortality (absolute and
   relative to `Fmsy`), exploitable biomass (absolute and relative to
   `ESBmsy`), catch relative to `MSY`, and recruitment.
+
+  The operating model is shown by the median over its replicates and the
+  range of the replicates (band), the assessment by a dashed line, with
+  its 95% confidence interval for the fitted relative biomass.
 
   The catch panel is the one to look at: catch is **not** part of the
   objective, so it shows how far the age-structured production of the

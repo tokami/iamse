@@ -2,17 +2,27 @@
 % Please edit documentation in R/refs.R
 \name{sbr}
 \alias{sbr}
-\title{sbr}
+\title{Spawning biomass and yield per recruit}
 \usage{
 sbr(FM, dat, out = 0)
 }
 \arguments{
-\item{FM}{info}
+\item{FM}{Annual fishing mortality (fully selected).}
 
-\item{dat}{info}
+\item{dat}{List with one value per age (0 to `amax`) of the natural
+mortality `M`, the selectivity `sel`, the stock weight `weight`, the
+maturity `mat`, the fecundity `fecun` and the catch weight `weightFs`,
+and `amax`. Note that this is a simpler structure than the output of
+[check.dat()].}
 
-\item{out}{info}
+\item{out}{`0` (default) for the spawning biomass per recruit, otherwise
+the yield per recruit.}
+}
+\value{
+The spawning biomass or yield per recruit (a number).
 }
 \description{
-sbr
+`sbr()` computes the spawning biomass (including fecundity)
+  or the yield per recruit of an annual, age-structured stock under a
+  constant fishing mortality, without a plus group.
 }

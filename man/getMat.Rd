@@ -2,7 +2,7 @@
 % Please edit documentation in R/utility.R
 \name{getMat}
 \alias{getMat}
-\title{getMat}
+\title{Maturity at age from maturity at length}
 \usage{
 getMat(Lm50, Lm95, mids, plba)
 }
@@ -15,6 +15,12 @@ getMat(Lm50, Lm95, mids, plba)
 
 \item{plba}{probability of being in mids given age}
 }
-\description{
-Function to estimate maturity at age
+\value{
+A vector of maturity per age-season group.
 }
+\description{
+`getMat()` computes a logistic maturity at length from the
+  lengths at 50\% and 95\% maturity and converts it to maturity per
+  age-season group with the probability of length at age.
+}
+\keyword{internal}

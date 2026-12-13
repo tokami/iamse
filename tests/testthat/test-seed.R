@@ -30,8 +30,19 @@ test_that("run.mse in parallel works without a seed and matches serial", {
     expect_s3_class(rp, "iamse")
     expect_length(rp[[1]], s$set$nrep)
 
-    ## same seed: serial and parallel give the same replicates
+    ## same seed: two parallel runs agree
     s$set$seed <- attr(rp, "seed")
+    rp2 <- run.mse(s$dat, s$set, ncores = 2, verbose = FALSE)
+    for(i in seq_len(s$set$nrep))
+        expect_equal(rp[[1]][[i]]$TSB, rp2[[1]][[i]]$TSB)
+
+    ## serial == parallel. The workers load the installed package, so this is
+    ## only meaningful when the tests run against it (R CMD check), not
+    ## against devtools::load_all()
+    dev <- "pkgload" %in% loadedNamespaces() &&
+        getExportedValue("pkgload", "is_dev_package")("iamse")
+    skip_if(dev,
+            "workers use the installed iamse, not the loaded source")
     rs <- run.mse(s$dat, s$set, ncores = 1, verbose = FALSE)
     for(i in seq_len(s$set$nrep))
         expect_equal(rp[[1]][[i]]$TSB, rs[[1]][[i]]$TSB)

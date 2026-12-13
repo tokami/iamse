@@ -2,7 +2,7 @@
 % Please edit documentation in R/utility.R
 \name{getMsel}
 \alias{getMsel}
-\title{getMsel}
+\title{Natural mortality at age from Gislason's equation}
 \usage{
 getMsel(
   Linf,
@@ -26,18 +26,27 @@ getMsel(
 
 \item{plba}{probability of being in mids given age}
 
-\item{a}{info}
+\item{a, b, c}{Coefficients of the equation. Defaults: 0.55, 1.61, 1.44
+(Gislason et al. 2010).}
 
-\item{b}{info}
+\item{scale}{Logical; scale to a maximum of 1. Default `TRUE`.}
 
-\item{c}{info}
+\item{lunit}{Unit of `Linf` and `mids`, `"cm"` (default) or `"mm"`; the
+equation uses cm.}
 
-\item{scale}{logical; scale to have maximum 1 (default: true)}
-
-\item{lunit}{info}
-
-\item{useBelow10}{info}
+\item{useBelow10}{Logical; use the equation also for lengths below 10 cm
+instead of the mortality at 10 cm. Default `FALSE`.}
+}
+\value{
+A list with one vector per age-season group for each element of
+  `a`, `b`, `c`.
 }
 \description{
-Function to estimate selectivity of natural mortality
+`getMsel()` computes the natural mortality at length of
+  Gislason et al. (2010),
+  \eqn{\log M = a - b \log L + c \log L_\infty + \log K}, and converts
+  it to natural mortality per age-season group with the probability of
+  length at age. [check.dat()] uses it unscaled and scales it to an adult
+  mean of 1 itself.
 }
+\keyword{internal}

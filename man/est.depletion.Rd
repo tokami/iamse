@@ -8,7 +8,7 @@ est.depletion(
   dat,
   set = NULL,
   fmin = 1e-04,
-  fmax = 10,
+  fmax = 100,
   nrep = 100,
   verbose = TRUE,
   method = "percentile",
@@ -30,7 +30,7 @@ and noise structure.}
 F-multiplier) considered in the depletion calculation. Default is `0.0001`.}
 
 \item{fmax}{Numeric value giving the maximum fishing mortality considered in
-the depletion calculation. Default is `10`.}
+the depletion calculation. Default is `100`.}
 
 \item{nrep}{Integer specifying the number of stochastic replicates used for
 each fishing mortality level. Larger values give more stable depletion

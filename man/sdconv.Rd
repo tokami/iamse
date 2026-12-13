@@ -2,15 +2,29 @@
 % Please edit documentation in R/utility.R
 \name{sdconv}
 \alias{sdconv}
-\title{sdconv}
+\title{Log-scale standard deviation of a log-normal distribution}
 \usage{
 sdconv(mu, sd)
 }
 \arguments{
-\item{mu}{info}
+\item{mu}{Mean on the natural scale.}
 
-\item{sd}{info}
+\item{sd}{Standard deviation on the natural scale.}
+}
+\value{
+The standard deviation on the log scale.
 }
 \description{
-sdconv
+The standard deviation on the log scale,
+  \eqn{\sqrt{\log(1 + sd^2/\mu^2)}}, of a log-normal distribution with
+  mean `mu` and standard deviation `sd` on the natural scale.
+}
+\examples{
+sdl <- sdconv(1, 0.3)
+mul <- muconv(1, 0.3)
+c(mean = exp(mul + sdl^2 / 2), sd = sqrt((exp(sdl^2) - 1) * exp(2 * mul + sdl^2)))
+
+}
+\seealso{
+[muconv()]
 }

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-18 -18 554 636" width="554" height="636"><metadata><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/"><rdf:Description><dc:creator>RealFaviconGenerator</dc:creator><dc:source>https://realfavicongenerator.net</dc:source></rdf:Description></rdf:RDF></metadata><defs>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#ffffff"></path>
+    </marker>
+  </defs><polygon points="259,0 518,150 518,450 259,600 0,450 0,150" fill="#0b2545" stroke="#0b2545" stroke-width="30" stroke-linejoin="round"></polygon><polygon points="259,0 518,150 518,450 259,600 0,450 0,150" fill="none" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"></polygon><g stroke="#0b2545" stroke-width="7" stroke-linejoin="round">
+    <path fill="#8fd694" d="M128.5,120.4 A222,222 0 0 1 389.5,120.4 L332.5,198.9 A125,125 0 0 0 185.5,198.9 Z"></path> <!-- OM  -->
+    <path fill="#f6d365" d="M389.5,120.4 A222,222 0 0 1 470.1,368.6 L377.9,338.6 A125,125 0 0 0 332.5,198.9 Z"></path> <!-- OBS -->
+    <path fill="#f19a5b" d="M470.1,368.6 A222,222 0 0 1 259,522 L259,425 A125,125 0 0 0 377.9,338.6 Z"></path>         <!-- EM  -->
+    <path fill="#e57a8c" d="M259,522 A222,222 0 0 1 47.9,368.6 L140.1,338.6 A125,125 0 0 0 259,425 Z"></path>           <!-- HCR -->
+    <path fill="#7fb8e6" d="M47.9,368.6 A222,222 0 0 1 128.5,120.4 L185.5,198.9 A125,125 0 0 0 140.1,338.6 Z"></path>   <!-- IM  -->
+  </g><path stroke="#ffffff" stroke-width="7" stroke-linecap="round" d="M125.0,115.5 L115.6,102.6 M393.0,115.5 L402.4,102.6
+           M475.8,370.5 L491.1,375.4 M259,528 L259,544
+           M42.2,370.5 L26.9,375.4"></path><path stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.8" d="M287.7,26.7 L286.7,36.6 M313.9,41.8 L311.8,51.6 M338.3,55.9 L335.2,65.4 M361.7,69.4 L357.6,78.6 M430.7,109.3 L424.0,116.7 M455.2,123.4 L447.7,130.1 M481.4,138.4 L473.3,144.3 M510.1,188.2 L501.0,192.3 M510.0,218.4 L500.5,221.5 M510.0,246.6 L500.2,248.7 M510.0,273.6 L500.1,274.7 M510.0,326.4 L500.1,325.3 M510.0,353.4 L500.2,351.3 M510.1,411.8 L501.0,407.7 M481.4,461.6 L473.3,455.7 M455.2,476.6 L447.7,469.9 M430.7,490.7 L424.0,483.3 M407.3,504.2 L401.5,496.1 M361.7,530.6 L357.6,521.4 M338.3,544.1 L335.2,534.6 M313.9,558.2 L311.8,548.4 M287.7,573.3 L286.7,563.4 M230.3,573.3 L231.3,563.4 M204.1,558.2 L206.2,548.4 M179.7,544.1 L182.8,534.6 M156.3,530.6 L160.4,521.4 M110.7,504.2 L116.5,496.1 M87.3,490.7 L94.0,483.3 M62.8,476.6 L70.3,469.9 M36.6,461.6 L44.7,455.7 M7.9,411.8 L17.0,407.7 M8.0,353.4 L17.8,351.3 M8.0,326.4 L17.9,325.3 M8.0,273.6 L17.9,274.7 M8.0,246.6 L17.8,248.7 M8.0,218.4 L17.5,221.5 M7.9,188.2 L17.0,192.3 M36.6,138.4 L44.7,144.3 M62.8,123.4 L70.3,130.1 M87.3,109.3 L94.0,116.7 M156.3,69.4 L160.4,78.6 M179.7,55.9 L182.8,65.4 M204.1,41.8 L206.2,51.6 M230.3,26.7 L231.3,36.6"></path><path stroke="#ffffff" stroke-width="5" stroke-linecap="round" d="M259.0,10.0 L259.0,29.0 M384.5,82.6 L375.0,99.1 M510.1,155.0 L493.7,164.5 M510.0,300.0 L491.0,300.0 M510.1,445.0 L493.7,435.5 M384.5,517.4 L375.0,500.9 M133.5,517.4 L143.0,500.9 M7.9,445.0 L24.3,435.5 M8.0,300.0 L27.0,300.0 M7.9,155.0 L24.3,164.5 M133.5,82.6 L143.0,99.1"></path><g fill="none" stroke="#0b2545" stroke-linecap="round" stroke-linejoin="round">
+
+    <!-- OM: the fish population -->
+    <g transform="translate(265,127) scale(1.0)" stroke="none">
+      <path d="M-24,0 L-44,-16 L-38,0 L-44,16 Z" fill="#0b2545"></path>
+      <path d="M32,0 C18,-20 -14,-20 -28,0 C-14,20 18,20 32,0 Z" fill="#0b2545"></path>
+      <path d="M2,-13 C6,-4 6,4 2,13" fill="none" stroke="#ffffff" stroke-width="2"></path>
+      <circle cx="20" cy="-4" r="4" fill="#ffffff"></circle>
+      <circle cx="21" cy="-4" r="1.8" fill="#0b2545"></circle>
+    </g>
+
+    <!-- OBS: noisy observations with error bars -->
+    <g transform="translate(422,247) scale(0.78)">
+      <path d="M-38,-40 L-38,36 L42,36" stroke-width="7"></path>
+      <g stroke-width="4">
+        <path d="M-22,-4 L-22,22 M-27,-4 L-17,-4 M-27,22 L-17,22"></path>
+        <path d="M-6,-20 L-6,10 M-11,-20 L-1,-20 M-11,10 L-1,10"></path>
+        <path d="M10,-10 L10,12 M5,-10 L15,-10 M5,12 L15,12"></path>
+        <path d="M26,-34 L26,-4 M21,-34 L31,-34 M21,-4 L31,-4"></path>
+      </g>
+      <g fill="#0b2545" stroke="none">
+        <circle cx="-22" cy="9" r="6"></circle>
+        <circle cx="-6" cy="-5" r="6"></circle>
+        <circle cx="10" cy="1" r="6"></circle>
+        <circle cx="26" cy="-19" r="6"></circle>
+      </g>
+    </g>
+
+    <!-- EM: assessment, fitted trend with uncertainty band -->
+    <g transform="translate(359,437) scale(0.78)">
+      <path d="M-30,12 Q0,-8 38,-46 L38,-4 Q4,16 -30,24 Z" fill="#ffffff" fill-opacity="0.55" stroke="none"></path>
+      <path d="M-30,18 Q2,4 36,-25" stroke-width="8"></path>
+      <path d="M-38,-22 L-38,36 L42,36" stroke-width="7"></path>
+    </g>
+
+    <!-- HCR: hockey-stick harvest control rule -->
+    <g transform="translate(159,437) scale(0.78)">
+      <path d="M-38,-40 L-38,36 L42,36" stroke-width="7"></path>
+      <path d="M4,-18 L4,36" stroke-width="4" stroke-dasharray="6 7"></path>
+      <path d="M-38,36 L4,-18 L40,-18" stroke-width="8"></path>
+    </g>
+
+    <!-- IM: the fleet implementing the advice -->
+    <g transform="translate(95,253) scale(0.88)">
+      <path d="M22,4 L36,-34" stroke-width="5"></path>
+      <path d="M36,-34 L42,16" stroke-width="3" stroke-dasharray="5 5"></path>
+      <rect x="-22" y="-16" width="26" height="22" rx="3" fill="#0b2545" stroke="none"></rect>
+      <rect x="-16" y="-10" width="9" height="8" fill="#7fb8e6" stroke="none"></rect>
+      <path d="M-40,4 L36,4 L26,26 L-30,26 Z" fill="#0b2545" stroke-width="4"></path>
+    </g>
+  </g><path d="M259,200 A100,100 0 1 1 172.4,250" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" marker-end="url(#arrowhead)"></path><text x="259" y="318" text-anchor="middle" font-family="'Fira Sans', 'Helvetica Neue', Arial, sans-serif" font-size="52" font-weight="700" fill="#ffffff">iamse</text></svg>

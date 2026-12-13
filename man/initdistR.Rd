@@ -2,7 +2,7 @@
 % Please edit documentation in R/utility.R
 \name{initdistR}
 \alias{initdistR}
-\title{initdistR}
+\title{Equilibrium age-season distribution of a population}
 \usage{
 initdistR(M, FM = NULL, ns, asmax, indage0, spawning, R0 = 1)
 }

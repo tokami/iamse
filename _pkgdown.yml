@@ -1,4 +1,142 @@
 url: https://tokami.github.io/iamse/
+
+authors:
+  Tobias Mildenberger:
+    href: https://github.com/tokami
+
 template:
   bootstrap: 5
+  math-rendering: mathjax
+  light-switch: yes
+  bslib:
+    primary: '#0769A2'
+    border-radius: 0.5rem
+    btn-border-radius: 0.25rem
+    danger: '#922943'
 
+development:
+  mode: auto
+
+navbar:
+  structure:
+    left:  [intro, reference, articles, news]
+    right: [search, github, lightswitch]
+
+home:
+  title: Intra-annual management strategy evaluation for fish stocks
+  sidebar:
+    structure: [links, license, citation, authors, funding, dev]
+    components:
+      funding:
+        title: Funding
+        text: The development of *iamse* was co-funded by the European Union.
+
+figures:
+  bg: white
+
+articles:
+- title: Getting started
+  navbar: ~
+  contents:
+  - iamse
+  - tutorial
+- title: Operating model
+  navbar: Operating model
+  contents:
+  - seasons
+  - timevarying
+  - conditioning
+- title: Management
+  navbar: Management
+  contents:
+  - hcrs
+
+reference:
+- title: Package
+  contents:
+  - iamse
+- title: Data and settings
+  desc: Validate and expand the life-history inputs (`dat`) and the simulation settings (`set`).
+  contents:
+  - check.dat
+  - check.set
+  - stocklist
+- title: Reference points and productivity
+  desc: Deterministic and stochastic reference points, production curves and depletion.
+  contents:
+  - est.ref.levels
+  - est.productivity
+  - est.depletion
+  - get.ssb0
+  - get.leslie.r
+- title: Conditioning
+  desc: Condition the historic fishing mortality of the operating model on a SPiCT assessment.
+  contents:
+  - condition.on.spict
+  - check.spict.dat
+  - get.spict.targets
+  - print.iamse.cond
+  - spict.reportmode1.ok
+- title: Harvest control rules
+  desc: >
+    Built-in rules return objects of class `hcr`; custom rules are made with `hcr()`.
+    Put one or more rules into `set$hcr` as a list.
+  contents:
+  - hcr
+  - hcr.ids
+  - starts_with("def.hcr")
+  - est.tac
+  - gettacs
+  - get.f
+- title: Running the MSE
+  contents:
+  - run.mse
+  - combine.resMSE
+  - thin.resMSE
+  - summary.iamse
+- title: Performance metrics
+  contents:
+  - est.metrics
+  - est.cons.mets
+  - get.converged
+- title: Plotting
+- subtitle: MSE results
+  contents:
+  - plotiamse
+  - plotiamse.ts
+  - plotiamse.cw
+  - plotiamse.kobe
+  - plotiamse.boxplot
+  - plotiamse.tradeoff
+  - plotiamse.quant
+- subtitle: Operating model
+  contents:
+  - plotiamse.lh
+  - plotiamse.refs
+  - plotiamse.prod
+  - plotiamse.conditioning
+- subtitle: Colours and graphical parameters
+  contents:
+  - iamse.cols
+  - iamse.par
+- title: Operating model
+  desc: Population dynamics underlying the simulations.
+  contents:
+  - initpop
+  - advancepop
+  - simpop
+  - initdistR
+  - baranov
+  - recfunc
+  - sbr
+  - fpat
+- title: Noise and uncertainty
+  contents:
+  - gen.noise
+  - get.errs
+  - muconv
+  - sdconv
+- title: Deprecated
+  contents:
+  - est.ref.levels.stochastic
+  - est.productivity.stochastic

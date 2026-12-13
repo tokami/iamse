@@ -2,17 +2,25 @@
 % Please edit documentation in R/utility.R
 \name{get.leslie.r}
 \alias{get.leslie.r}
-\title{get.leslie.r}
+\title{Intrinsic growth rate and generation time from a Leslie matrix}
 \usage{
 get.leslie.r(dat)
 }
 \arguments{
-\item{dat}{iamse data set}
+\item{dat}{Data list, see [check.dat()].}
+}
+\value{
+A list with `r`, the intrinsic growth rate (per year), and `gt`,
+    the generation time (years).
 }
 \description{
-Function to estimate intrinsic growth rate r and generation
-    time
+`get.leslie.r()` estimates the intrinsic rate of
+    population increase \eqn{r} (the log of the dominant eigenvalue of
+    an annual Leslie matrix) and the generation time (the mean age of
+    the spawners in the unfished stock), with the natural mortality of
+    the last historical year. Useful e.g. as priors of a surplus
+    production model.
 }
 \details{
-Function adopted from Henning Winker's spmpriors package
+Adapted from the package SPMpriors of Henning Winker.
 }

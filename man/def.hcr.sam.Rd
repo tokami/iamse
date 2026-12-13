@@ -2,27 +2,46 @@
 % Please edit documentation in R/hcrs.R
 \name{def.hcr.sam}
 \alias{def.hcr.sam}
-\title{Define harvest control rule for SAM}
+\title{Define a SAM-based harvest control rule}
 \usage{
 def.hcr.sam(
   id = "sam",
-  nonconvHCR = "conscat",
+  nonconvHCR = NULL,
   silent = TRUE,
   verbose = FALSE,
-  env = globalenv()
+  env = NULL
 )
 }
 \arguments{
 \item{id}{Name/ID of HCR. Default: "sam"}
 
-\item{nonconvHCR}{HCR if SAM does not converge. Default: "conscat" (constant catch).}
+\item{nonconvHCR}{HCR used when the assessment fails, e.g.
+`def.hcr.conscat(set. = set)`. `NULL` (default) uses the constant-catch
+rule of [def.hcr.conscat()] with its defaults. The name of an HCR function
+in the global environment is accepted from earlier versions.}
 
-\item{silent}{silent}
+\item{silent}{Logical; passed to `stockassessment::sam.fit()`. Default
+`TRUE`.}
 
-\item{verbose}{verbose}
+\item{verbose}{Logical; print a message when the assessment fails.
+Default `FALSE`.}
 
-\item{env}{Environment. Default: globalenv()}
+\item{env}{Deprecated. If an environment, the rule is also assigned there
+under its identifier, as in earlier versions. Default `NULL`.}
+}
+\value{
+The HCR, see [hcr()]. Put it into `set$hcr`, e.g.
+  `set$hcr <- list(def.hcr.ref(set. = set), def.hcr.sam())`.
 }
 \description{
-def.hcr.sam
+`def.hcr.sam()` defines a rule that fits the state-space
+  assessment model SAM (package `stockassessment`) with its default
+  configuration to the catch and index observations at age, and advises
+  the catch of the short-term forecast at status quo fishing mortality.
+  If the fit or the forecast fails, the fallback rule `nonconvHCR` gives
+  the advice and the replicate is marked as not converged.
+}
+\note{
+Needs the package `stockassessment` (not on CRAN, see
+  <https://github.com/fishfollower/SAM>).
 }

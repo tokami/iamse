@@ -2,23 +2,58 @@
 % Please edit documentation in R/opmod.R
 \name{initpop}
 \alias{initpop}
-\title{initpop}
+\title{Initialise the operating model over the historical period}
 \usage{
 initpop(dat, set = NULL, out.opt = 1, verbose = TRUE, plot = FALSE, dbg = 0)
 }
 \arguments{
-\item{dat}{info}
+\item{dat}{Data list, see [check.dat()].}
 
-\item{set}{info}
+\item{set}{Settings list, see [check.set()]; `NULL` (default) uses
+`check.set()` (no noise).}
 
-\item{out.opt}{info}
+\item{out.opt}{What to return: `1` (default) the full history (see
+Value); `2`, `3` the total or spawning biomass at the start of the last
+historical year relative to the reference point `dat$depl.quant` of
+`dat$ref`; `6` the same as `2` for the first year; `4` the total
+biomass and `5` the catch of the last historical year. Options 2 to 6
+are used by [est.depletion()].}
 
-\item{verbose}{info}
+\item{verbose}{Logical; print messages. Default `TRUE`.}
 
-\item{plot}{info}
+\item{plot}{Logical; plot the numbers at length per season in every year
+(needs the length-based processes, `dat$plba`). Default `FALSE`.}
 
-\item{dbg}{info}
+\item{dbg}{Debugging level; `> 0` prints the initial age distribution of
+[initdistR()], the C++ implementation and the burn-in for comparison.
+Default `0`.}
+}
+\value{
+With `out.opt = 1`, a list with the numbers (`lastNAA`) and
+  fishing mortality (`lastFAA`) at age-season of the last season; the
+  annual biomasses `TSBfinal`, `SSBfinal`, `ESBfinal` (at the start or end
+  of the year, see `set$recordLast`); the years x seasons matrices of the
+  total (`TSB`, `TSB1plus`), exploitable (`ESB`) and spawning (`SSB`)
+  biomass, the catch (`CW`) and the fishing mortality (`FM`, including
+  its noise); the recruitment (`rec`), the spawning potential ratio
+  (`SPR`) and the unfished spawning biomass (`SSB0`) per year; `TACs`;
+  the noise (`errs`); and the observations (`obs`). Otherwise a single
+  number, see `out.opt`.
 }
 \description{
-initpop
+`initpop()` simulates the stock over the `dat$ny` historical
+  years, season by season: it draws the noise of the replicate (or uses
+  `set$errs`), starts from the equilibrium of the first year, runs the
+  burn-in period (`set$burnin`), and records the population, the catches
+  and the catch, index and effort observations. [run.mse()] calls it once
+  per replicate and projects the result with [advancepop()].
+}
+\examples{
+dat <- check.dat(stocklist$mlh, verbose = FALSE)
+pop <- initpop(dat, check.set(), verbose = FALSE)
+rowSums(pop$CW)
+
+}
+\seealso{
+[advancepop()], [run.mse()]
 }

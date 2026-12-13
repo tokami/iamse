@@ -37,14 +37,14 @@ def.hcr.spict(
   cpvec = FALSE,
   halfAssessInt = FALSE,
   intC = NA,
-  nonconvHCR = "conscat",
+  nonconvHCR = NULL,
   clType = "TAC",
   clyears = 1,
   stab = FALSE,
   lower = 0.8,
   upper = 1.2,
   bm = FALSE,
-  env = globalenv(),
+  env = NULL,
   scenario = NA
 )
 }
@@ -170,10 +170,10 @@ is `FALSE`.}
 predefined catch level in an initial period or over an interval. Default
 is `NA`.}
 
-\item{nonconvHCR}{Character string giving the name of an alternative HCR to
-be used if the SPiCT assessment does not converge. Default is `"conscat"`,
-which typically corresponds to a constant-catch rule defined by
-[def.hcr.conscat()].}
+\item{nonconvHCR}{HCR used when the assessment fails, e.g.
+`def.hcr.conscat(set. = set)`. `NULL` (default) uses the constant-catch
+rule of [def.hcr.conscat()] with its defaults. The name of an HCR function
+in the global environment is accepted from earlier versions.}
 
 \item{clType}{Character string specifying the type of control variable
 returned by the HCR, e.g. `"TAC"` for catch advice. Used in combination
@@ -199,16 +199,15 @@ interpreted as the maximum allowed ratio \eqn{\text{Advice}_{y+1} /
 are applied. If a positive integer is supplied (e.g. `5`), the biomass
 reference `Bref` may be redefined every `bm` years (benchmarking).}
 
-\item{env}{Environment in which the generated HCR function(s) are created
-and stored. Defaults to [globalenv()].}
+\item{env}{Deprecated. If an environment, the rule is also assigned there
+under its identifier, as in earlier versions. Default `NULL`.}
 
 \item{scenario}{Optional label (character or `NA`) used to identify the
 scenario associated with this HCR in subsequent summaries and plots.}
 }
 \value{
-A character vector containing the name(s) of the HCR function(s)
-  created. The main purpose of the function is its side effect of defining
-  SPiCT-based HCRs in `env`.
+The HCR, see [hcr()]. Put it into `set$hcr`, e.g.
+  `set$hcr <- list(def.hcr.ref(set. = set), def.hcr.spict())`.
 }
 \description{
 `def.hcr.spict()` defines one or more harvest control rules (HCRs) that use

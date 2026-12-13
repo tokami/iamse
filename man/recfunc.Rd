@@ -2,7 +2,7 @@
 % Please edit documentation in R/utility.R
 \name{recfunc}
 \alias{recfunc}
-\title{recfunc}
+\title{Stock-recruitment function}
 \usage{
 recfunc(
   h,
@@ -17,24 +17,50 @@ recfunc(
 )
 }
 \arguments{
-\item{h}{steepness}
+\item{h}{Steepness (`"bevholt"`).}
 
-\item{SSBPR0}{spawning biomass produced by one recrut in its lifetime}
+\item{SSBPR0}{Unfished spawning output per recruit (`"bevholt"`).}
 
-\item{SSB}{spawning biomass}
+\item{SSB}{Spawning output (spawning biomass times fecundity).}
 
-\item{R0}{recruitment in unfished population}
+\item{R0}{Unfished recruitment (`"bevholt"`, `"average"`,
+`"hockey-stick"`). Default `1e6`.}
 
-\item{method}{SR type}
+\item{method}{Stock-recruitment function:
+\describe{
+  \item{`"bevholt"`}{(default) Beverton-Holt parameterised by steepness,
+    \eqn{R = S / (\alpha + \beta S)} with
+    \eqn{\alpha = SSBPR_0 (1 - h)/(4h)},
+    \eqn{\beta = (5h - 1)/(4 h R_0)}.}
+  \item{`"bevholt2"`}{Beverton-Holt with given `alpha`, `beta`.}
+  \item{`"ricker"`}{\eqn{R = bp \, S e^{-\beta S}}.}
+  \item{`"average"`}{constant recruitment `R0`.}
+  \item{`"hockey-stick"`}{`R0` above the breakpoint `bp`, linear to 0
+    below.}
+  \item{`"bent-hyperbola"`}{Watts-Bacon bent hyperbola with breakpoint
+    `bp`, slope `beta` and curvature `gamma`.}
+}}
 
-\item{bp}{breakpoint for hockey-stick SR}
+\item{bp}{Breakpoint (`"hockey-stick"`, `"bent-hyperbola"`) or
+productivity (`"ricker"`). Default `0`.}
 
-\item{beta}{info}
+\item{beta}{Density dependence (`"ricker"`, `"bevholt2"`) or slope
+(`"bent-hyperbola"`). Default `0`.}
 
-\item{gamma}{info}
+\item{gamma}{Curvature near the breakpoint of the bent hyperbola; as
+`gamma` goes to 0 it becomes a hockey stick. Default `0`.}
 
-\item{alpha}{info}
+\item{alpha}{Parameter of `"bevholt2"`. Default `0`.}
+}
+\value{
+The recruitment, the same length as `SSB`.
 }
 \description{
-Function to calculate recruitment (Beverton - Holt)
+`recfunc()` computes the recruitment produced by a spawning
+  output under one of several stock-recruitment functions.
+}
+\examples{
+ssb <- seq(0, 2e6, length.out = 5)
+recfunc(h = 0.74, SSBPR0 = 2, SSB = ssb, R0 = 1e6)
+
 }

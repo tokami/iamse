@@ -2,7 +2,7 @@
 % Please edit documentation in R/utility.R
 \name{getSel}
 \alias{getSel}
-\title{getSel}
+\title{Selectivity at age from selectivity at length}
 \usage{
 getSel(L50, L95, mids, plba)
 }
@@ -15,6 +15,13 @@ getSel(L50, L95, mids, plba)
 
 \item{plba}{probability of being in mids given age}
 }
-\description{
-Function to estimate selectivity ogive
+\value{
+A list with one vector of selectivity per age-season group for
+  each element of `L50`, `L95`.
 }
+\description{
+`getSel()` computes a logistic selectivity at length from
+  the lengths at 50\% and 95\% selectivity and converts it to
+  selectivity per age-season group with the probability of length at age.
+}
+\keyword{internal}

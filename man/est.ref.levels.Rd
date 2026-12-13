@@ -2,79 +2,101 @@
 % Please edit documentation in R/refs.R
 \name{est.ref.levels}
 \alias{est.ref.levels}
-\title{Estimate deterministic reference points}
+\title{Estimate reference points}
 \usage{
 est.ref.levels(
   dat,
   set = NULL,
-  fvec = seq(0, 5, 0.1),
-  ncores = parallel::detectCores() - 1,
-  ref = c("Fmsy", "Bmsy", "MSY", "ESBmsy", "SSBmsy", "B0"),
-  plot = FALSE
+  stochastic = TRUE,
+  fmax = 10,
+  fmax.limit = 100,
+  ncores = 1,
+  ref = c("Fmsy", "Bmsy", "MSY", "ESBmsy", "SSBmsy", "B0", "ESB0"),
+  timevarying = TRUE,
+  get.final = FALSE,
+  plot = FALSE,
+  fvec = NULL
 )
 }
 \arguments{
-\item{dat}{Data object as returned by [check.dat()], containing life-history
-and stock information for one or more stocks. The list element
-`dat$ref` is created or updated with the estimated reference levels.}
+\item{dat}{Data object as returned by [check.dat()].}
 
-\item{set}{Optional settings list as returned by [check.set()]. If `NULL`
-(default), internal defaults are used where needed. When provided, `set`
-can control aspects of the operating model and reference-point
-calculation.}
+\item{set}{Settings list as returned by [check.set()]; default
+`check.set()`. Used are the noise settings, `refN`, `refYears`,
+`refYearsMSY` and `refMethod`.}
 
-\item{fvec}{Numeric vector giving the grid of fishing mortality values
-(e.g. \eqn{F} or \eqn{F/F_{MSY}}) over which yield and biomass are
-evaluated. Default is `seq(0, 5, 0.1)`.}
+\item{stochastic}{Logical; if `TRUE` (default), stochastic reference
+points with the noise in `set`, else deterministic ones.}
 
-\item{ncores}{Integer giving the number of CPU cores to use for parallel
-computation across stocks. Default is `parallel::detectCores() - 1`. On
-non-Unix systems (e.g. Windows), `mclapply()` falls back to serial
-execution regardless of `ncores`.}
+\item{fmax}{Initial upper bound of the search for \eqn{F_{MSY}} (annual
+fishing mortality). Default is `10`.}
 
-\item{ref}{Character vector specifying which reference points to estimate.
-Typical entries include:
-\itemize{
-  \item `"Fmsy"`: Fishing mortality at MSY.
-  \item `"Bmsy"`: Biomass at MSY.
-  \item `"MSY"`: Maximum sustainable yield.
-  \item `"ESBmsy"`: Equilibrium spawning biomass at F\eqn{_{MSY}}.
-  \item `"SSBmsy"`: Spawning stock biomass at F\eqn{_{MSY}}.
-  \item `"B0"`: Unfished (virgin) biomass.
-}
-The default is `c("Fmsy", "Bmsy", "MSY", "ESBmsy", "SSBmsy", "B0")`.}
+\item{fmax.limit}{Largest upper bound of the search. If \eqn{F_{MSY}} is
+still at the bound, the yield increases with F throughout, and a warning
+is given. Default is `100`.}
 
-\item{plot}{Logical; if `TRUE`, produce diagnostic plots of the relationship
-between fishing mortality and yield/biomass (e.g. equilibrium yield
-curves, biomass vs. F). Default is `FALSE`.}
+\item{ncores}{Number of cores for the replicates ([parallel::mclapply()],
+serial on Windows). Default is `1`.}
+
+\item{ref}{Reference levels to estimate, any of `"Fmsy"`, `"Bmsy"`,
+`"MSY"`, `"ESBmsy"`, `"SSBmsy"`, `"B0"` and `"ESB0"` (default: all).}
+
+\item{timevarying}{Logical; reference points per year for time-varying
+processes (default), see Details.}
+
+\item{get.final}{Logical; reference points for the conditions of the last
+historical year. Default is `FALSE`.}
+
+\item{plot}{Logical; plot the reference points (see
+[plotiamse.refs()]). Default is `FALSE`.}
+
+\item{fvec}{Deprecated: a vector of fishing mortalities, whose maximum is
+used as `fmax`.}
 }
 \value{
-The updated `dat` object, with the component `dat$ref` containing a
-  table or list of estimated reference levels for each stock. The object is
-  also returned invisibly.
+`dat` with `dat$ref`, a data frame with one row per historical
+  year and one column per reference level, `dat$refdist`, a list with one
+  matrix per reference level (replicates x combinations of time-varying
+  processes), and `dat$refyear`, the combination of each year.
 }
 \description{
-`est.ref.levels()` estimates deterministic reference points for each stock
-in an IAMSE data object over a grid of fishing mortality values. Typical
-reference points include \eqn{F_{MSY}}, \eqn{B_{MSY}}, MSY, and unfished
-biomass \eqn{B_0}. The function evaluates the operating model at a range of
-fishing mortalities (`fvec`), identifies the values that maximise long-term
-yield, and stores the resulting reference levels in `dat$ref`.
+`est.ref.levels()` estimates the MSY-based reference points
+\eqn{F_{MSY}}, \eqn{B_{MSY}}, MSY, \eqn{ESB_{MSY}}, \eqn{SSB_{MSY}} and the
+unfished biomass \eqn{B_0} (\eqn{ESB_0}) of the operating model, by
+simulating it to equilibrium for `set$refYears` years.
 }
 \details{
-This function provides a fast, deterministic alternative to
-[est.ref.levels.stochastic()], which uses stochastic simulations. It can
-use multiple cores via `parallel::mclapply()` on Unix-like systems.
+\eqn{F_{MSY}} maximises the long-term yield (mean or median, see
+`set$refMethod`, over the last `set$refYearsMSY` years), searched with
+[optimise()] between 0.001 and `fmax`; the upper bound is raised up to
+`fmax.limit` while \eqn{F_{MSY}} is found at the bound.
 
+**Stochastic reference points.** With `stochastic = TRUE` (default) and
+noise in `set$noise`, the reference points are estimated for each of
+`set$refN` replicates with process noise (recruitment, natural mortality,
+...), and `dat$ref` holds their mean or median (`set$refMethod`); the
+replicates are kept in `dat$refdist`. Without noise in `set`, or with
+`stochastic = FALSE`, a single deterministic replicate is used.
 
-The function typically:
-\enumerate{
-  \item Loops over stocks defined in `dat`.
-  \item For each stock, evaluates equilibrium quantities over `fvec`.
-  \item Identifies \eqn{F_{MSY}} and associated biomass and yield metrics.
-  \item Stores the requested reference points in `dat$ref`.
+**Time-varying processes.** If natural mortality (`dat$M`), its age
+pattern (`dat$Msel`), selectivity (`dat$sel`) change over the years,
+or weight at age, steepness or \eqn{R_0}, given per year, the reference
+points are estimated for each distinct combination of them over the
+years ([tv.combos()]) and `dat$ref` holds those of each year
+(`timevarying = TRUE`, default). [run.mse()] uses the reference points of
+the last historical year in the projection, which keeps its conditions.
+With `timevarying = FALSE`, one set of reference points for the average
+conditions is used for all years; with `get.final = TRUE`, the one for
+the conditions of the last historical year.
 }
-Parallelisation is implemented via [parallel::mclapply()], which uses
-forking on Unix-like systems. On Windows, the computation is executed in
-serial even if `ncores > 1`.
+\examples{
+\donttest{
+data(stocklist)
+dat <- check.dat(stocklist$mlh, verbose = FALSE)
+dat <- est.ref.levels(dat)
+dat$ref[1, ]
+}
+}
+\seealso{
+[est.productivity()], [plotiamse.refs()]
 }

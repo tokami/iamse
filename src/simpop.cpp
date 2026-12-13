@@ -68,19 +68,160 @@ NumericVector initdist(NumericVector MAA, NumericVector FAA, double R0, NumericV
 }
 
 
+// Recruitment from the stock-recruitment function for spawning biomass SSB.
+// SPR (unfished spawning biomass per recruit) is only used by "bevholt".
+// Used both by simpop() and by eqrec(), so the two cannot diverge.
+double srfun(std::string SR, double SSB, double SPR, double R0, double h,
+             double bp, double recBeta, double recGamma){
+  double rec = 0.0;
+  if(SR == "bevholt"){
+    rec = 4 * h * R0 * SSB / (SPR * R0 * (1-h) + SSB * (5*h-1));
+  }else if(SR == "ricker"){
+    rec = bp * SSB * exp(-recBeta * SSB);
+  }else if(SR == "average"){
+    rec = R0;
+  }else if(SR == "hockey-stick"){
+    if(SSB > bp){
+      rec = R0;
+    }else{
+      rec = SSB * R0/bp;
+    }
+  }else if(SR == "bent-hyperbola"){
+    rec = recBeta * (SSB + sqrt(pow(bp,2) + pow(recGamma,2)/4) -
+                     sqrt(pow(SSB-bp,2) + pow(recGamma,2)/4));
+  }
+  return rec;
+}
+
+
+// Unfished spawning biomass per recruit in season s, as simpop() computes it
+// for the Beverton-Holt function.
+double sprseason(NumericVector MAA, NumericVector mat, NumericVector weight,
+                 NumericVector spawning, int indage0, int s, double fecun){
+  int asmax = MAA.size();
+  NumericVector F0(asmax);
+  NumericVector N = initdist(MAA, F0, 1.0, spawning, indage0);
+  int s2 = s;
+  while(s2 > 0){
+    for(int a=0; a<asmax; a++){
+      N(a) = N(a) * exp(-MAA(a));
+    }
+    N(asmax-1) += N(asmax-2);
+    for(int a=(asmax-2); a>0; a--){
+      N(a) = N(a-1);
+    }
+    s2 = s2 - 1;
+  }
+  double SPR = 0.0;
+  for(int a=0; a<asmax; a++){
+    SPR += N(a) * mat(a) * weight(a) * fecun;
+  }
+  return SPR;
+}
+
+
+// Equilibrium annual recruitment under constant mortality.
+//
+// With constant recruitment R the population is R * initdist(MAA, FAA, 1),
+// an exact equilibrium of simpop()'s season loop, so the spawning biomass in
+// season s is R * phi(s), with phi(s) the spawning biomass per recruit. The
+// equilibrium R solves R = SR(R * phi(s)). For all implemented functions
+// SR(S)/S does not increase with S, so q(R) = SR(R phi)/R - 1 has at most one
+// sign change and is found by bisection on log(R). With several spawning
+// seasons the spawning-weighted mean over seasons is returned. Returns 0 if
+// the stock cannot persist.
+//
+// [[Rcpp::export]]
+double eqrec(NumericVector MAA, NumericVector FAA, NumericVector mat,
+             NumericVector weight, double pzbm, NumericVector spawning,
+             int indage0, std::string SR, double R0, double h, double bp,
+             double recBeta, double recGamma){
+
+  int asmax = MAA.size();
+  int ns = spawning.size();
+  double fecun = 1.0;
+  NumericVector ZAA = MAA + FAA;
+  NumericVector N = initdist(MAA, FAA, 1.0, spawning, indage0);
+  NumericVector phi(ns);
+  NumericVector spr(ns);
+
+  // one year of simpop()'s season loop with recruitment 1
+  for(int s=0; s<ns; s++){
+    phi(s) = 0.0;
+    for(int a=0; a<asmax; a++){
+      phi(s) += N(a) * mat(a) * weight(a) * exp(-pzbm * ZAA(a));
+    }
+    spr(s) = sprseason(MAA, mat, weight, spawning, indage0, s, fecun);
+    N(indage0-1) = spawning(s);
+    for(int a=0; a<asmax; a++){
+      N(a) = N(a) * exp(-ZAA(a));
+    }
+    N(asmax-1) = N(asmax-1) + N(asmax-2);
+    for(int a=(asmax-2); a>0; a--){
+      N(a) = N(a-1);
+    }
+    N(indage0-1) = 0;
+  }
+
+  // search interval: R0 * exp(-30) to R0 * exp(30)
+  double scale = R0;
+  if(!(scale > 0)) scale = 1.0;
+
+  double Rsum = 0.0;
+  double wsum = 0.0;
+  for(int s=0; s<ns; s++){
+    if(!(spawning(s) > 0)) continue;
+    wsum += spawning(s);
+    if(!(phi(s) > 0)) continue;   // no spawners: no recruitment
+    double lo = log(scale) - 30.0;
+    double hi = log(scale) + 30.0;
+    double qlo = srfun(SR, exp(lo) * phi(s), spr(s), R0, h, bp, recBeta, recGamma) / exp(lo) - 1.0;
+    double qhi = srfun(SR, exp(hi) * phi(s), spr(s), R0, h, bp, recBeta, recGamma) / exp(hi) - 1.0;
+    double Rs = 0.0;
+    if(!(qlo > 0)){
+      Rs = 0.0;                    // stock cannot replace itself
+    }else if(qhi > 0){
+      Rs = exp(hi);
+    }else{
+      for(int it=0; it<200; it++){
+        double mid = 0.5 * (lo + hi);
+        double qmid = srfun(SR, exp(mid) * phi(s), spr(s), R0, h, bp, recBeta, recGamma) / exp(mid) - 1.0;
+        if(qmid > 0) lo = mid; else hi = mid;
+        if(hi - lo < 1e-14) break;
+      }
+      Rs = exp(0.5 * (lo + hi));
+    }
+    Rsum += spawning(s) * Rs;
+  }
+  if(!(wsum > 0)) return 0.0;
+  return Rsum / wsum;
+}
+
+
 //' @name simpop
 //'
 //' @title Simulate an age-based population
 //'
-//' @details Simulate a pop
+//' @description `simpop()` simulates the population of `dat` under a
+//'   constant fishing mortality for `set$refYears` years, with the noise in
+//'   `set$errs`. It is the fast C++ engine of the equilibrium simulations of
+//'   [est.ref.levels()] and [est.productivity()], which optimise its yield
+//'   over `logFM`. Only the first element of `dat$Msel` and `dat$sel` is
+//'   used; time-varying stocks are handled per year by the caller.
 //'
-//' @param logF fishing mortality
-//' @param dat List with species data
-//' @param set List with MSE settings
-//' @param tvy year index for all time-variant (tv) processes (so far: Msel, Ms, sel)
-//' @param opt If 1 the function returns the yield in the last year,
-//' if 2 the function returns a list with yield, TSB, SSB, and ESB over
-//' the whole simulation period.
+//' @param logFM Log of the annual fishing mortality.
+//' @param dat Data list, see [check.dat()].
+//' @param set Settings list, see [check.set()], with the noise of the
+//'   simulation in `set$errs`.
+//' @param out `1` returns the mean or median (`set$refMethod`) surplus
+//'   production (the yield at equilibrium) over the last `set$refYearsMSY`
+//'   years; `0` a list with the annual catch
+//'   (`CW`), total, exploitable and spawning biomass (`TSB`, `ESB`, `SSB`),
+//'   surplus production (`SP`), spawning potential ratio (`SPR`),
+//'   recruitment (`rec`), spawning output (`SSB2`), and the final numbers,
+//'   maturity and weight per age-season group (`NAAS`, `maty`, `weighty`).
+//'
+//' @return See `out`.
 //'
 //' @export
 
@@ -113,6 +254,12 @@ List simpop(double logFM, List dat, List set, int out) {
   List selList = as<List>(dat["sel"]);
   IntegerVector s1vec = as<IntegerVector>(dat["s1vec"]);
   NumericVector mat = as<NumericVector>(dat["mat"]);
+  // relative fecundity per unit of mature biomass (see check.dat()); a single
+  // value is recycled
+  NumericVector fecin = dat.containsElementNamed("fecun") ?
+    as<NumericVector>(dat["fecun"]) : NumericVector::create(1.0);
+  NumericVector fec(asmax);
+  for(int a=0; a<asmax; a++) fec(a) = fecin(fecin.size() == 1 ? 0 : a);
   NumericVector initN = as<NumericVector>(dat["initN"]);
   int sptype = as<int>(set["spType"]);
   NumericVector spawning = as<NumericVector>(dat["spawning"]);
@@ -148,7 +295,6 @@ List simpop(double logFM, List dat, List set, int out) {
   NumericVector weighty(asmax);
   NumericVector weightFy(asmax);
   double rec = 0.0;
-  double fecun = 1.0;
   double hy = 0.0;
   double R0y = 0.0;
   double Ctmp = 0.0;
@@ -221,7 +367,22 @@ List simpop(double logFM, List dat, List set, int out) {
   eMeanR /= ny;
   eMeanR0 /= ny;
 
-  NumericVector NAAS = initdist(MAA0, FAA0, R0, spawning, indage0); //  * eTimeF(0) * eRepF   // R0 * eMeanR * eMeanR0 / MAA0 * eMeanM
+  // Start at the equilibrium under F for this replicate (between-replicate
+  // errors, no temporal errors). Starting at the unfished recruitment R0
+  // instead converged so slowly with a stock-recruitment relationship that
+  // the long-term means were still biased after several hundred years.
+  NumericVector MAAe = MAA0 * eRepM;
+  NumericVector FAAe(asmax);
+  NumericVector mate(asmax);
+  NumericVector weighte(asmax);
+  for(int a=0; a<asmax; a++){
+    FAAe(a) = fs * sel(a) * eRepSel;
+    mate(a) = mat(a) * eRepMat * fec(a);  // spawning output per unit biomass
+    weighte(a) = weight(a) * eRepW;
+  }
+  double Req = eqrec(MAAe, FAAe, mate, weighte, pzbm, spawning, indage0, SR,
+                     R0 * eRepR0, h * eRepH, bp, recBeta, recGamma);
+  NumericVector NAAS = initdist(MAAe, FAAe, Req, spawning, indage0);
 
   // for(int a=0; a<asmax; a++){
   //   std::cout << "NAAS(" << a << "): " << NAAS(a) << std::endl;
@@ -265,7 +426,7 @@ List simpop(double logFM, List dat, List set, int out) {
       // Recruitment
       SSB = 0.0;
       for(int a=0; a<asmax; a++){
-        SSB += NAAS(a) * maty(a) * weighty(a) * exp(-pzbm * ZAA(a));
+        SSB += NAAS(a) * maty(a) * fec(a) * weighty(a) * exp(-pzbm * ZAA(a));
       }
       SSB2vec(y) = SSB;
       //    std::cout << "SSB(" << s << "): " << SSB << std::endl;
@@ -285,25 +446,12 @@ List simpop(double logFM, List dat, List set, int out) {
         }
         SPR = 0.0;
         for(int a=0; a<asmax; a++){
-          SPR += NAAStmp(a) * maty(a) * weighty(a) * fecun; // SPR(s) += NnatM(a,s) * maty(a,s) * weighty(a,s) * fecun;
+          SPR += NAAStmp(a) * maty(a) * weighty(a) * fec(a);
         }
         SPR /= (R0y * eTimeR0(y) * eRepR0);
         SPRvec(y) = SPR;
-        rec = 4 * hy * R0y * SSB / (SPR * R0y * (1-hy) + SSB * (5*hy-1));
-      }else if(SR == "ricker"){
-        rec = bp * SSB * exp(-recBeta * SSB);
-      }else if(SR == "average"){
-        rec = R0y;
-      }else if(SR == "hockey-stick"){
-        if(SSB > bp){
-          rec = R0y;
-        }else{
-          rec = SSB * R0y/bp;
-        }
-      }else if(SR == "bent-hyperbola"){
-        rec = recBeta * (SSB + sqrt(pow(bp,2) + pow(recGamma,2)/4) -
-                         sqrt(pow(SSB-bp,2) + pow(recGamma,2)/4));
       }
+      rec = srfun(SR, SSB, SPR, R0y, hy, bp, recBeta, recGamma);
       NAAS(indage0-1) = rec * spawning(s) * eTimeR(y) * eRepR;
       recvec(y) = NAAS(indage0-1);
 

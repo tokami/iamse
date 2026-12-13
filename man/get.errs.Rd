@@ -2,21 +2,36 @@
 % Please edit documentation in R/utility.R
 \name{get.errs}
 \alias{get.errs}
-\title{get.errs}
+\title{Noise of one replicate or time step}
 \usage{
 get.errs(dat, set, x, hist = NULL, rep = FALSE)
 }
 \arguments{
-\item{dat}{info}
+\item{dat}{Data list, see [check.dat()].}
 
-\item{set}{info}
+\item{set}{Settings list, see [check.set()].}
 
-\item{x}{info}
+\item{x}{Indices of the years (`set$errs$time`) or replicate
+(`set$errs$rep`) to return.}
 
-\item{hist}{info}
+\item{hist}{The state of the stock with the noise so far (`hist$errs`),
+see [initpop()]. Default `NULL`.}
 
-\item{rep}{info}
+\item{rep}{Logical; noise between replicates (`set$noise$rep`,
+`set$errs$rep`) instead of over time. Default `FALSE`.}
+}
+\value{
+A list with one element per process (`eF`, `eR`, `eM`, `eH`,
+  `eR0`, `eAlpha`, `eBeta`, `eMat`, `eSel`, `eW`, `eImp`, `eC`, `eE`), a
+  list with one element per survey (`eI`), and the multivariate noise of
+  the observations at age and length (`eCmvA`, `eCmvL`, `eImvA`,
+  `eImvL`).
 }
 \description{
-get.errs
+`get.errs()` returns the noise of all processes and
+  observations for the time steps `x`: the values of `set$errs` if given
+  (to reproduce or condition a simulation), otherwise new noise drawn with
+  [gen.noise()] from `set$noise`. With `hist`, auto-correlated noise
+  continues from the last value of `hist$errs`, and the new values are
+  appended to it.
 }

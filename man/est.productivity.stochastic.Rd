@@ -2,7 +2,7 @@
 % Please edit documentation in R/utility.R
 \name{est.productivity.stochastic}
 \alias{est.productivity.stochastic}
-\title{Estimate stochastic productivity relationship}
+\title{Estimate stochastic production curves (deprecated)}
 \usage{
 est.productivity.stochastic(
   dat,
@@ -15,28 +15,12 @@ est.productivity.stochastic(
 )
 }
 \arguments{
-\item{dat}{info}
-
-\item{set}{info}
-
-\item{fmax}{info}
-
-\item{nf}{info}
-
-\item{prob}{info}
-
-\item{ncores}{info}
-
-\item{plot}{info}
+\item{dat, set, fmax, nf, prob, ncores, plot}{see [est.productivity()]}
 }
 \value{
-An object (typically a list or data frame) containing stochastic
-  productivity summaries as a function of fishing mortality (and possibly
-  biomass or depletion) for each stock, including the quantiles specified
-  in \code{prob}. The exact structure depends on the internal implementation.
-  The object is usually returned invisibly if the function is called
-  primarily for its side effects (for example plotting).
+see [est.productivity()]
 }
 \description{
-Estimate stochastic productivity relationship
+Deprecated: use [est.productivity()], which is stochastic by
+  default.
 }

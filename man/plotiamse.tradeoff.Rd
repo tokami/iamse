@@ -8,7 +8,8 @@ plotiamse.tradeoff(
   mets,
   metrics = c("avRelCatch", "PBBlim"),
   hcrs = NA,
-  plot.legend = TRUE,
+  plot.legend = NULL,
+  point.labels = NULL,
   xlim = NULL,
   ylim = NULL,
   labs = NULL,
@@ -18,7 +19,7 @@ plotiamse.tradeoff(
   uncert.type = c("box", "cross"),
   cross.hcrs = NULL,
   connect = NULL,
-  cols.connect = "grey80",
+  cols.connect = "#C9D1DC",
   shade = NULL,
   xlab = NULL,
   ylab = NULL,
@@ -26,7 +27,7 @@ plotiamse.tradeoff(
   xaxt = "s",
   leg.pos = "topright",
   leg.ncol = 1,
-  leg.cex = 1
+  leg.cex = 0.85
 )
 }
 \arguments{
@@ -43,8 +44,11 @@ names.}
 HCRs to include in the trade-off plot. If `NA` (default), all HCRs in
 `mets` are plotted.}
 
-\item{plot.legend}{Logical; if `TRUE` (default), draw a legend identifying
-the plotted HCRs.}
+\item{plot.legend}{Logical; draw a legend identifying the plotted HCRs.
+Default `NULL`: if the points are not labelled (`point.labels`).}
+
+\item{point.labels}{Logical; label each point with the name of its HCR.
+Default `NULL`: if there are at most four HCRs.}
 
 \item{xlim}{Optional numeric vector of length two giving the x-axis limits.
 If `NULL` (default), limits are chosen automatically based on the selected
@@ -56,11 +60,12 @@ side only.}
 \item{labs}{Optional character vector (or list of expressions) giving the
 legend labels. If `NULL` (default), `names(mets)` are used.}
 
-\item{cols}{Optional vector of colours, one per HCR, recycled if shorter.
-If `NULL` (default), [grDevices::rainbow()] is used.}
+\item{cols}{Optional vector of colours, one per HCR of `mets` (also when
+only some are selected with `hcrs`), recycled if shorter. If `NULL`
+(default), [iamse.cols()].}
 
 \item{pchs}{Optional vector of plotting symbols, one per HCR, recycled if
-shorter. Default `16` for all.}
+shorter. Default `21` (filled circle with a white ring) for all.}
 
 \item{alpha}{Opacity of the uncertainty boxes. Default `0.2`.}
 

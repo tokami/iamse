@@ -2,66 +2,77 @@
 % Please edit documentation in R/utility.R
 \name{est.productivity}
 \alias{est.productivity}
-\title{Estimate productivity curve}
+\title{Estimate production curves}
 \usage{
 est.productivity(
   dat,
   set = NULL,
-  ny = 100,
+  stochastic = TRUE,
   fmax = 10,
-  nf = 1000,
-  tsSplit = 8,
-  plot = TRUE
+  nf = 100,
+  prob = c(0.1, 0.9),
+  ncores = 1,
+  plot = TRUE,
+  ny = NULL,
+  tsSplit = NULL
 )
 }
 \arguments{
-\item{dat}{Data object as returned by [check.dat()], containing life-history
-and stock information for one or more stocks.}
+\item{dat}{Data object as returned by [check.dat()].}
 
-\item{set}{Optional settings list as returned by [check.set()]. If `NULL`
-(default), internal defaults are used where possible. When supplied, `set`
-controls aspects such as the number of replicates, noise structure, and
-other operating-model options.}
+\item{set}{Settings list as returned by [check.set()]; default
+`check.set()`.}
 
-\item{ny}{Integer giving the number of years to simulate when estimating the
-productivity relationship. Larger values allow the system to approach
-equilibrium or typical dynamic behaviour under each fishing level.
-Default is `100`.}
+\item{stochastic}{Logical; stochastic (default) or deterministic curves.}
 
-\item{fmax}{Numeric value giving the maximum fishing mortality (or
-F-multiplier) considered when constructing the productivity curve.
-Default is `10`.}
+\item{fmax}{Largest annual fishing mortality. Default is `10`.}
 
-\item{nf}{Integer giving the number of fishing-mortality levels (or points
-along the F gradient) to consider between 0 and `fmax`. Default is
-`1e3` (1000 points), providing a relatively fine grid.}
+\item{nf}{Number of fishing mortalities between 0 and `fmax`. Default is
+`100`.}
 
-\item{tsSplit}{Integer controlling how the simulated time series are split
-into segments when summarising productivity (for example, discarding
-an initial burn-in and using the remaining periods for analysis). The
-precise interpretation depends on the internal implementation. Default is
-`8`.}
+\item{prob}{Lower and upper quantile of the replicates. Default is
+`c(0.1, 0.9)`.}
 
-\item{plot}{Logical; if `TRUE` (default), produce diagnostic plots of the
-productivity relationship (e.g. yield or surplus production vs. biomass
-or F). If `FALSE`, no plots are produced.}
+\item{ncores}{Number of cores for the replicates. Default is `1`.}
+
+\item{plot}{Logical; plot the curves with [plotiamse.prod()]. Default is
+`TRUE`.}
+
+\item{ny, tsSplit}{Not used, kept for compatibility.}
 }
 \value{
-An object (typically a list or data frame) containing productivity
-  summaries as a function of fishing mortality and/or biomass for each
-  stock. The exact structure depends on the internal implementation. The
-  object is usually returned invisibly if the function is called primarily
-  for its side effects (e.g. plotting).
+An object of class `"iamse.prod"`, a list with, for each
+  combination of time-varying processes, data frames over the fishing
+  mortalities (columns `f`, `TSB`, `SSB`, `ESB`, `CW`, `SP`): `meds`
+  (medians), `means`, `lo`, `up` (quantiles `prob`); `blims` (\eqn{B_{lim}}
+  of each replicate) and `blim` (their median); `year` (the combination of
+  each historical year); `stochastic`, `nrep` and `prob`.
 }
 \description{
-`est.productivity()` estimates a productivity relationship for the IAMSE
-operating model, typically linking biomass (or depletion) to surplus
-production or long-term yield. The operating model is simulated over a
-range of fishing mortalities up to `fmax` for `ny` years, and summary
-quantities are extracted to characterise the stock's productivity.
+`est.productivity()` relates the equilibrium biomass of the operating
+model to its surplus production: for `nf` fishing mortalities between 0
+and `fmax`, the stock is simulated for `set$refYears` years, and the means
+of biomass (TSB, SSB, ESB), catch (CW) and surplus production (SP) over
+the last `set$refYearsMSY` years are recorded. Biomass and surplus production trace the production curve,
+whose maximum is MSY. \eqn{B_{lim}} is estimated as the biomass at half of
+MSY on the left limb (ICES WKBUT 2013, Cadrin 1999).
 }
 \details{
-The function can be used to construct productivity curves or clouds that
-relate state variables (e.g. biomass, depletion) to production, which can
-then be analysed or plotted for diagnostics and comparison across stocks.
+With `stochastic = TRUE` (default) and noise in `set$noise`, the curve is
+computed for `set$refN` replicates and summarised by the median and the
+quantiles `prob`; without noise or with `stochastic = FALSE`, a single
+deterministic replicate is used. If natural mortality, its age pattern or
+selectivity vary over the years, one curve is estimated for each
+distinct combination ([tv.combos()]), as in [est.ref.levels()].
+}
+\examples{
+\donttest{
+data(stocklist)
+dat <- check.dat(stocklist$mlh, verbose = FALSE)
+pr <- est.productivity(dat, nf = 30, plot = FALSE)
+pr$blim
+}
+}
+\seealso{
+[plotiamse.prod()], [est.ref.levels()]
 }

@@ -2,19 +2,44 @@
 % Please edit documentation in R/hcrs.R
 \name{def.hcr.ref}
 \alias{def.hcr.ref}
-\title{def.hcr.ref}
+\title{Define a reference harvest control rule}
 \usage{
-def.hcr.ref(consF = 0, fracFmsy = NULL, set. = check.set(), env = globalenv())
+def.hcr.ref(
+  consF = 0,
+  fracFmsy = NULL,
+  id = NULL,
+  set. = check.set(),
+  env = NULL
+)
 }
 \arguments{
-\item{consF}{either numeric indicating constant F level or "fmsy" for fishing at fmsy}
+\item{consF}{`0` (default) for no fishing (identifier `"noF"`), `"fmsy"`
+for fishing at the operating model's \eqn{F_{MSY}} (`"refFmsy"`), or a
+positive number for a constant annual fishing mortality
+(`"consF_<value>"`).}
 
-\item{fracFmsy}{fraction of fmsy}
+\item{fracFmsy}{If given, fish at this fraction of \eqn{F_{MSY}}
+(`"refFmsy_<value>"`); `consF` is then ignored.}
 
-\item{set.}{settings}
+\item{id}{Identifier of the rule; by default derived from `consF` and
+`fracFmsy` as above. [est.metrics()] treats the rules `"noF"` and
+`"refFmsy"` as the references for some metrics.}
 
-\item{env}{environment}
+\item{set.}{Settings list as returned by [check.set()]; its
+`assessmentInterval` gives the number of years covered by one advice.}
+
+\item{env}{Deprecated. If an environment, the rule is also assigned there
+under its identifier, as in earlier versions.}
+}
+\value{
+The HCR, see [hcr()]. Put it into `set$hcr`, e.g.
+  `set$hcr <- list(def.hcr.ref(set. = set), def.hcr.ref(consF = "fmsy",
+  set. = set))`.
 }
 \description{
-def.hcr.ref
+Reference rules fish at a fixed fishing mortality, using the
+  true state of the operating model. They show what could be achieved with
+  perfect knowledge and serve as benchmarks for other rules. They are rules
+  of `type = "f"` (see [hcr()]): the operating model applies their fishing
+  mortality directly and records the realised catch as their TAC.
 }

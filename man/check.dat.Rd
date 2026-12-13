@@ -2,18 +2,99 @@
 % Please edit documentation in R/data.R
 \name{check.dat}
 \alias{check.dat}
-\title{check.dat}
+\title{Check and complete the life-history data}
 \usage{
 check.dat(dat = NULL, verbose = TRUE)
 }
 \arguments{
-\item{dat}{data list with all parameters}
+\item{dat}{List with the life-history and stock data; `NULL` (default)
+gives a generic stock with all defaults. See Details.}
 
-\item{verbose}{print informative messages}
+\item{verbose}{Logical; print messages about the defaults that are used.
+Default `TRUE`.}
 }
 \value{
-Updated data list
+The completed data list `dat`.
 }
 \description{
-Checks data list and fills missing slots
+`check.dat()` validates the life-history and stock data of
+  the operating model and completes them: missing inputs get defaults, and
+  the per-age-season quantities (length, weight, maturity, selectivity and
+  natural mortality at age, the age-season indices) are derived from the
+  parameters given. Run it once before [check.set()] and
+  [est.ref.levels()], and again after changing `dat`.
+}
+\details{
+Main inputs (defaults in parentheses):
+\describe{
+  \item{`ny`, `ns`, `amax`}{Number of historical years (35), seasons per
+    year (1) and the maximum age (10); ages 0 to `amax`, the last being a
+    plus group.}
+  \item{`Linf`, `K`, `t0`}{Von Bertalanffy growth. With any of them given,
+    the missing ones default to 100, 0.1 and -0.1, and length at age, the
+    probability of length at age (`plba`, with `CVlen`, default 0.1, and
+    `binwidth`, default 1) and the length-based processes below are
+    derived.}
+  \item{`lwa`, `lwb` (`lwaF`, `lwbF`)}{Length-weight relationship of the
+    stock (of the catch); alternatively `weight` (`weightF`) at age.}
+  \item{`Lm50`, `Lm95`}{Length at 50\% and 95\% maturity; alternatively
+    `mat` at age.}
+  \item{`Ls50`, `Ls95`}{Length at 50\% and 95\% selectivity of the
+    fishery (default: the maturity parameters); alternatively `sel` at
+    age.}
+  \item{`M`, `Msel`}{Natural mortality, see below.}
+  \item{`FM`, `depl`}{Historical fishing mortality, see below, and the
+    target depletion of [est.depletion()] (0.5).}
+  \item{`SR`, `h`, `R0`}{Stock-recruitment function (`"bevholt"`), see
+    [recfunc()], steepness (0.74) and unfished recruitment (1e6); `bp`,
+    `recAlpha`, `recBeta`, `recGamma` (0) parameterise the other
+    functions.}
+  \item{`spawning`}{Proportion of the recruitment per season (all in
+    season 1); normalised to sum to 1.}
+  \item{`pzbm`}{Proportion of the total mortality before spawning (0).}
+  \item{`surveyTimes`, `surveyBeforeAssessment`, `selI`, `q`, `beta`}{One
+    element per survey: the time of the survey within the year
+    (`c(1/12, 7/12)`), whether it is available to the assessment of the
+    same year (`c(TRUE, FALSE)`), its selectivity (that of the fishery),
+    catchability (0.005) and hyperstability, \eqn{I = q B^\beta} (1).}
+  \item{`nyC`, `nyI`, `nyE`, `catchSeasons`, `effortSeasons`}{Number of
+    historical years with catch, index and effort observations (`ny`,
+    `ny`, none) and whether catches and effort are observed per season
+    (1: annual).}
+  \item{`fixProcs`}{If `TRUE`, `weight`, `weightF`, `mat`, `sel` and
+    `Msel` are kept as they are when `check.dat()` is run again (`FALSE`).}
+}
+
+  Natural mortality: a single value of `dat$M` is the annual
+  natural mortality averaged over the adults, i.e. the maturity-weighted
+  mean over the age-season groups. Its distribution over ages is given by
+  `dat$Msel`, by default Gislason's (2010) size-dependent natural
+  mortality, which is scaled so that its adult average is 1 (unless
+  `dat$fixProcs`). Without `dat$M`, the Gislason natural mortality at age
+  is used as it is and `dat$M` is its adult average. A matrix `dat$M`
+  (years x seasons) gives the adult average per season.
+
+  Historical fishing mortality: without `dat$FM`, the fishing history of a
+  developing fishery, peaking at the natural mortality of the exploited
+  ages. [est.depletion()] rescales it to a given depletion. A vector of
+  length `ny` is the annual F, spread evenly over the seasons; otherwise
+  `dat$FM` is a years x seasons matrix.
+
+  Fecundity: `dat$fecun` is the relative fecundity per unit of mature
+  biomass (default 1), a single value, one value per age (0 to `amax`) or per
+  age-season group (`amax * ns`). The spawning output that drives
+  recruitment is \eqn{\sum N w m f e^{-p_{zbm} Z}}; the reported spawning
+  biomass (SSB) does not include it. With Beverton-Holt recruitment
+  parameterised by steepness, only the pattern over ages matters; with
+  `dat$recAlpha`, `dat$recBeta` or `dat$bp`, these refer to the spawning
+  output.
+}
+\examples{
+dat <- check.dat(stocklist$mlh, verbose = FALSE)
+c(ny = dat$ny, ns = dat$ns, amax = dat$amax)
+
+}
+\seealso{
+[check.set()], [est.ref.levels()], [stocklist] for example
+  stocks.
 }

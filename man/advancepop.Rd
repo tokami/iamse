@@ -2,23 +2,43 @@
 % Please edit documentation in R/opmod.R
 \name{advancepop}
 \alias{advancepop}
-\title{advancepop}
+\title{Advance the operating model by one year}
 \usage{
 advancepop(dat, hist, set, hcr, year, verbose = TRUE)
 }
 \arguments{
-\item{dat}{info}
+\item{dat}{Data list, see [check.dat()].}
 
-\item{hist}{info}
+\item{hist}{The state of the stock: the output of [initpop()] or of the
+previous call of `advancepop()`, with the reference points of every
+year in `hist$refs` (see `extend.refs()`).}
 
-\item{set}{info}
+\item{set}{Settings list, see [check.set()].}
 
-\item{hcr}{info}
+\item{hcr}{The harvest control rule, see [hcr()].}
 
-\item{year}{info}
+\item{year}{Projection year, `1` to `set$nysim`; the assessment years are
+counted from the start of the projection.}
 
-\item{verbose}{info}
+\item{verbose}{Logical; print messages. Default `TRUE`.}
+}
+\value{
+`hist` extended by one year: the same elements as the output of
+  [initpop()] (without `TSB1plus`, `SPR`, `SSB0`), the advice of all
+  years so far (`tacs`, see [gettacs()]), the realised catch of the last
+  advice (`TACprev`) and the reference points (`refs`).
 }
 \description{
-advancepop
+`advancepop()` projects the stock by one year, season by
+  season. In the assessment years (every `set$assessmentInterval` years)
+  the harvest control rule is applied in season `set$assessmentTiming` to
+  the observations available then; its advice (a catch, an F or an
+  escapement biomass, see [hcr()]) is converted to the fishing mortality
+  of the advice period with implementation noise. The noise of the year
+  is drawn and appended to `hist$errs`, and the year's states and
+  observations are appended to those of `hist`. [run.mse()] calls it
+  `set$nysim` times per replicate and rule.
+}
+\seealso{
+[initpop()], [run.mse()]
 }

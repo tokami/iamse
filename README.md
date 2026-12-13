@@ -1,39 +1,63 @@
-# Intra-annual Management Strategy Evaluation (iamse) <img src="man/figures/logo.png" align="right" height="139" alt="iamse logo" />
+# iamse <img src="man/figures/logo.png" align="right" height="139" alt="iamse logo" />
 
-`iamse` is an R package for **intra-annual, age-based management strategy evaluation (MSE)**.
-It is designed to explore how different harvest control rules (HCRs) perform when key processes
-(e.g. growth, recruitment, fishing mortality) vary within the year and through time.
+[![pkgdown](https://github.com/tokami/iamse/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/tokami/iamse/actions/workflows/pkgdown.yaml)
+[![License: GPL
+v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
----
+`iamse` is an R package for **intra-annual management strategy evaluation
+(MSE)**. It is designed to explore how different harvest control rules (HCRs)
+perform when key processes (e.g. growth, recruitment, fishing mortality) vary
+within the year and through time.
 
-## Highlights
+Key features include:
 
-1. **Sub-annual time steps**
-   - Explicit intra-annual dynamics (e.g. seasons or quarters) in the operating model.
+- **Sub-annual time steps**: Explicit intra-annual dynamics (e.g. seasons or
+quarters) in the operating model.
 
-2. **Optional length-dependent processes**
-   - Length-based growth, selectivity, and mortality can be included where data allow.
+-  **Optional length-dependent processes**: Length-based growth, selectivity,
+and mortality can be included where data allow.
 
-3. **Stochastic age–length key**
-   - Flexible, stochastic age–length conversion to link length-based observations to age-based dynamics.
+- **Stochastic age–length key**: Flexible, stochastic age–length conversion to
+link length-based observations to age-based dynamics.
 
-4. **Stochastic reference points**
-   - Simulation-based estimation of reference points (e.g. MSY, F_MSY, B_MSY, B_0) using
-     `est.ref.levels.stochastic()`.
+- **Stochastic reference points**: Simulation-based estimation of reference
+points (e.g. MSY, F_MSY, B_MSY, B_0) using `est.ref.levels()`.
 
-5. **Dynamic (time-varying) processes and reference points**
-   - Time-varying life-history parameters and reference points to reflect changing productivity.
+- **Dynamic (time-varying) processes and reference points**: Time-varying
+life-history parameters and reference points to reflect changing productivity.
 
----
+# Installation
 
-## Getting started
+*iamse* can be installed from GitHub:
+
+``` r
+## Install the package
+remotes::install_github("tokami/iamse")
+```
+
+Or the development version:
+
+``` r
+## Install the package
+remotes::install_github("tokami/iamse", ref = "dev")
+```
+
+Note that if you want to install vignettes locally, you have to use an
+extra argument:
+
+``` r
+## Install the package with vignettes
+remotes::install_github("tokami/iamse", build_vignettes = TRUE)
+```
+
+# Getting started
 
 Once the package is installed and loaded, a typical workflow is:
 
 1. Prepare life-history and stock data with `check.dat()`.
 2. Set up simulation and noise settings with `check.set()`.
 3. Estimate reference points (deterministic or stochastic).
-4. Define one or more HCRs (e.g. `def.hcr.conscat()`, `def.hcr.ref()`, `def.hcr.spict()`).
+4. Define one or more HCRs (e.g. `def.hcr.conscat()`, `def.hcr.ref()`, `def.hcr.spict()`, or your own with `hcr()`) and put them into `set$hcr` as a list.
 5. Run the MSE with `run.mse()`.
 6. Summarise and visualise results using the `plotiamse.*()` and `est.metrics()` functions.
 
@@ -65,57 +89,49 @@ set$noise$time$C <- c(0.1, 0, 1)
 
 ## Stochastic reference points
 set$refN <- 100
-dat <- est.ref.levels.stochastic(dat, set, fmax = 5,
+dat <- est.ref.levels(dat, set, fmax = 5,
                                  ncores = 2, plot = TRUE)
 
 dat$ref$Blim <- 0.2 * dat$ref$B0
 
 ## Define some HCRs
-iamse::def.hcr.ref(set. = set)                      # "noF"
-iamse::def.hcr.ref(consF = "fmsy", set. = set)      # "refFmsy"
-iamse::def.hcr.conscat(set. = set)                  # "conscat"
+set$hcr <- list(
+  iamse::def.hcr.ref(set. = set),                   # "noF"
+  iamse::def.hcr.ref(consF = "fmsy", set. = set),   # "refFmsy"
+  iamse::def.hcr.conscat(set. = set)                # "conscat"
+)
 
-set$hcr <- c("noF", "refFmsy", "conscat")
 
 ## Run MSE (single core for portability)
 resMSE <- run.mse(dat, set, ncores = 1, verbose = TRUE)
 
 ## Plot time series
-par(mfrow = c(3, 1), mar = c(4, 4, 1, 1))
-plotiamse.f(dat, set, resMSE)
-plotiamse.cw(dat, set, resMSE)
-plotiamse.b(dat, set, resMSE)
+plotiamse(dat, set, resMSE)
 ```
 
----
+# Documentation
 
-## Documentation
+The documentation is available at <https://tokami.github.io/iamse/>. The
+articles cover:
 
-A **vignette** will be available to provide a more complete introduction to:
+- [Introduction to iamse](https://tokami.github.io/iamse/articles/iamse.html)
+  and [MSE with iamse](https://tokami.github.io/iamse/articles/tutorial.html):
+  the complete workflow from the life-history data to the performance metrics.
+- [Intra-annual dynamics](https://tokami.github.io/iamse/articles/seasons.html):
+  seasons, spawning and the timing of fishing and surveys within the year.
+- [Time-varying processes](https://tokami.github.io/iamse/articles/timevarying.html):
+  time-varying life-history parameters and reference points.
+- [Conditioning on a SPiCT assessment](https://tokami.github.io/iamse/articles/conditioning.html):
+  conditioning the historic fishing mortality on a fitted assessment.
+- [Harvest control rules](https://tokami.github.io/iamse/articles/hcrs.html):
+  the built-in rules and how to write your own with `hcr()`.
 
-- The structure of the operating model,
-- How to define and combine HCRs,
-- Options for stochastic reference points and productivity analysis,
-- Interpretation of key performance metrics and trade-offs.
+The [function reference](https://tokami.github.io/iamse/reference/) lists all
+functions by topic. In R, the help pages are available as usual, e.g.
+`?check.dat`, `?run.mse` or `?def.hcr.conscat`, and the articles with
+`browseVignettes("iamse")` (if the vignettes were installed).
 
-Until then, the main help pages are a good starting point:
-
-- `?check.dat` – prepare and validate life-history / stock input.
-- `?check.set` – define simulation and noise settings.
-- `?run.mse` – run the MSE given data, settings, and HCRs.
-
-Function-specific documentation is available via the usual R help system, e.g.:
-
-```r
-?check.dat
-?run.mse
-?def.hcr.conscat
-?plotiamse.tradeoff
-```
-
----
-
-## Package requirements
+# Package requirements
 
 The package depends on several other R packages. Key ones include:
 
@@ -127,26 +143,7 @@ The package depends on several other R packages. Key ones include:
 
 For the full list of dependencies, see the `DESCRIPTION` file of the package.
 
----
-
-## Installing the `iamse` package
-
-You can install the development version of `iamse` from GitHub with:
-
-```r
-# install.packages("remotes")
-remotes::install_github("tokami/iamse")
-```
-
-Then load it with:
-
-```r
-library(iamse)
-```
-
----
-
-## Citation
+# Citation
 
 Please use:
 
@@ -156,13 +153,11 @@ citation("iamse")
 
 to get the recommended citations for the package and associated methodology.
 
----
-
-## Funding
+# Funding
 
 The development of **iamse** was co-funded by the European Union.
 
----
+------------------------------------------------------------------------
 
 <figure>
   <img src="man/figures/EN_Co-fundedbytheEU_RGB_POS.png" width="250"

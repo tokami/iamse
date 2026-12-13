@@ -5,21 +5,36 @@
 #'
 #' @title Simulate an age-based population
 #'
-#' @details Simulate a pop
+#' @description `simpop()` simulates the population of `dat` under a
+#'   constant fishing mortality for `set$refYears` years, with the noise in
+#'   `set$errs`. It is the fast C++ engine of the equilibrium simulations of
+#'   [est.ref.levels()] and [est.productivity()], which optimise its yield
+#'   over `logFM`. Only the first element of `dat$Msel` and `dat$sel` is
+#'   used; time-varying stocks are handled per year by the caller.
 #'
-#' @param logF fishing mortality
-#' @param dat List with species data
-#' @param set List with MSE settings
-#' @param tvy year index for all time-variant (tv) processes (so far: Msel, Ms, sel)
-#' @param opt If 1 the function returns the yield in the last year,
-#' if 2 the function returns a list with yield, TSB, SSB, and ESB over
-#' the whole simulation period.
+#' @param logFM Log of the annual fishing mortality.
+#' @param dat Data list, see [check.dat()].
+#' @param set Settings list, see [check.set()], with the noise of the
+#'   simulation in `set$errs`.
+#' @param out `1` returns the mean or median (`set$refMethod`) surplus
+#'   production (the yield at equilibrium) over the last `set$refYearsMSY`
+#'   years; `0` a list with the annual catch
+#'   (`CW`), total, exploitable and spawning biomass (`TSB`, `ESB`, `SSB`),
+#'   surplus production (`SP`), spawning potential ratio (`SPR`),
+#'   recruitment (`rec`), spawning output (`SSB2`), and the final numbers,
+#'   maturity and weight per age-season group (`NAAS`, `maty`, `weighty`).
+#'
+#' @return See `out`.
 #'
 #' @export
 NULL
 
 initdist <- function(MAA, FAA, R0, spawning, indage0) {
     .Call(`_iamse_initdist`, MAA, FAA, R0, spawning, indage0)
+}
+
+eqrec <- function(MAA, FAA, mat, weight, pzbm, spawning, indage0, SR, R0, h, bp, recBeta, recGamma) {
+    .Call(`_iamse_eqrec`, MAA, FAA, mat, weight, pzbm, spawning, indage0, SR, R0, h, bp, recBeta, recGamma)
 }
 
 simpop <- function(logFM, dat, set, out) {

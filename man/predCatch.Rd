@@ -26,7 +26,8 @@ predCatch(
   eR,
   indage0,
   TAC = NULL,
-  out = 0
+  out = 0,
+  what = "catch"
 )
 }
 \arguments{
@@ -99,6 +100,9 @@ predicted catch and `TAC`, depending on `out`.}
 precise meaning depends on the internal implementation but typically
 distinguishes between returning the predicted catch, the difference
 between catch and `TAC`, or possibly additional diagnostics.}
+
+\item{what}{`"catch"` (default) or `"TSB"`, the total biomass at the end
+of the period (for escapement rules).}
 }
 \value{
 A numeric value or vector containing the predicted catch over the

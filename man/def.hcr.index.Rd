@@ -20,112 +20,87 @@ def.hcr.index(
   bbtriggerSD = 0,
   rightRef = 1,
   assessmentInterval = 1,
-  env = globalenv()
+  env = NULL
 )
 }
 \arguments{
-\item{id}{Character vector giving the identifier(s) for the HCR(s)
-(e.g. `"r23"`). These names are used when referring to the HCR in the
-MSE setup and outputs.}
+\item{id}{Character string identifying the HCR. Used as the name of the
+created function, in `set$hcr`, and in summaries and plots.}
 
-\item{x}{Numeric scalar or vector used to parameterise the index-based
-rule. Together with `y`, it controls how changes in the biomass index
-translate into changes in TAC (e.g. slope, threshold, or tuning factor).}
+\item{x}{Number of most recent index values in the numerator. Default 2.}
 
-\item{y}{Numeric scalar or vector used alongside `x` to tune the response
-of the HCR to the biomass index. If `x` and `y` are vectors, they must
-have the same length.}
+\item{y}{Number of index values before those in the denominator. Default 3.}
 
-\item{stab}{Logical; if `TRUE` (default), apply stabilisation bounds to
-limit year-to-year changes in the TAC or fishing mortality.}
+\item{stab}{Logical; if `TRUE` (default), limit the advice to between
+`lower` and `upper` times the reference catch. Whether a bound was hit is
+recorded in the column `hitSC` of `tacs` (1 lower, 2 upper, 0 none).}
 
-\item{lower}{Numeric value giving the lower stabilisation bound, typically
-interpreted as the minimum allowed ratio \eqn{\text{TAC}_{y+1} /
-\text{TAC}_y}. The default is `0.8` (maximum 20\% decrease).}
+\item{lower, upper}{Bounds of the stability clause, relative to the
+reference catch. Defaults 0.8 and 1.2 (at most 20\% change).}
 
-\item{upper}{Numeric value giving the upper stabilisation bound, typically
-interpreted as the maximum allowed ratio \eqn{\text{TAC}_{y+1} /
-\text{TAC}_y}. The default is `1.2` (maximum 20\% increase).}
+\item{clType}{Reference catch: `"TAC"` (default) uses the previous advice of
+the rule, and in the first year the mean of the last three observed
+catches; `"observed"` uses the mean of the last `clyears` observed
+catches.}
 
-\item{clType}{Character string specifying the type of control variable
-returned by the HCR. Common options include `"TAC"` for catch limits or
-`"F"` for fishing mortality targets. The default is `"TAC"`.}
+\item{clyears}{Number of observed catches averaged for `clType =
+"observed"`. Default 1.}
 
-\item{clyears}{Integer specifying the number of recent years used to
-calculate the reference catch level when deriving TAC advice (e.g. mean
-catch over the last `clyears` years).}
+\item{red}{Precautionary buffer: the advice is multiplied by `1 - red`
+when the perceived fishing mortality is above \eqn{F_{MSY}} or the
+perceived biomass below \eqn{B_{MSY}/2}. `NA` (default) switches it off.
+The perceived status is the true status of the operating model plus
+normal errors with standard deviations `ffmsySD` and `bbtriggerSD`.}
 
-\item{red}{Optional numeric reduction factor applied to the catch when
-biomass is low (e.g. `0.8` for a 20\% reduction). If `NA` (default), no
-automatic biomass-based reduction is applied.}
+\item{redyears}{The buffer is not applied again within `redyears` years of
+its last application. Default 3.}
 
-\item{redyears}{Integer giving the number of years over which the biomass
-condition for reduction is evaluated (e.g. how many years below a
-threshold before the reduction is triggered).}
+\item{redAlways}{Logical; if `TRUE`, apply the buffer whenever `redyears`
+allows it, regardless of the stock status. Default `FALSE`.}
 
-\item{redAlways}{Logical; if `TRUE`, the reduction rule is evaluated and
-applied whenever the criteria are met. If `FALSE`, the reduction may only
-be applied under more restrictive conditions, depending on the internal
-implementation.}
+\item{ffmsySD, bbtriggerSD}{Standard deviations of the errors of the
+perceived \eqn{F/F_{MSY}} and \eqn{B/B_{MSY}} used by the buffer.
+Default 0.}
 
-\item{ffmsySD}{Non-negative numeric specifying the standard deviation of
-the (log) assessment error in \eqn{F/F_{MSY}} associated with this HCR,
-when simulating perceived stock status.}
+\item{rightRef}{Probability that the buffer decision based on the
+perceived status is kept; with probability `1 - rightRef` it is reversed.
+Default 1.}
 
-\item{bbtriggerSD}{Non-negative numeric specifying the standard deviation
-of the (log) assessment error in biomass-related indicators (e.g.
-\eqn{B/B_{trigger}}) associated with this HCR.}
+\item{assessmentInterval}{Years covered by one piece of advice. Default 1;
+other values are not supported by the rule yet.}
 
-\item{rightRef}{Integer index specifying which set of reference points
-should be used when evaluating this HCR (e.g. an index into a reference
-table).}
-
-\item{assessmentInterval}{Positive integer giving the interval (in years)
-between full assessments and updates of the advice. The default `1`
-corresponds to annual updates.}
-
-\item{env}{Environment in which the generated HCR function(s) are created
-and stored. Defaults to [globalenv()].}
+\item{env}{Deprecated. If an environment, the rule is also assigned there
+under its identifier, as in earlier versions. Default `NULL`.}
 }
 \value{
-A character vector with the name(s) of the HCR function(s) created.
-  The main purpose of the function is its side effect of defining these HCRs
-  in `env`.
+The HCR, see [hcr()], e.g.
+  `set$hcr <- list(def.hcr.index(id = "r23"), def.hcr.index(id = "r12",
+  x = 1, y = 2))`.
 }
 \description{
-`def.hcr.index()` defines one or more harvest control rules (HCRs) that use
-changes in a relative biomass index to set catch advice (TAC) or fishing
-mortality. The function constructs HCR functions and assigns them to the
-specified environment, typically the global environment, so they can be
-used within an MSE framework.
+`def.hcr.index()` defines an empirical "x over y" harvest control rule: the
+advice is a reference catch multiplied by the ratio of the mean of the last
+`x` index values to the mean of the `y` values before those,
+\deqn{\text{TAC} = C_\text{ref} \, \bar I_{\text{last } x} /
+  \bar I_{\text{previous } y},}
+optionally limited by a stability clause and reduced by a precautionary
+buffer. With several surveys, the ratio is computed per survey and averaged.
 }
 \details{
-The generated HCR functions usually take arguments of the form
-`function(x, Data, reps, ...)`, where `Data` contains the catch and index
-time series and `reps` is the number of stochastic TAC draws (if used).
-Internally, the rule uses recent values of a biomass index, applies
-stabilisation bounds on year-to-year changes, and can optionally reduce
-catch when biomass is low.
-
-Several arguments (e.g. `id`, `x`, `y`) can be provided as vectors of equal
-length, in which case multiple HCRs are created in a single call.
+The function returns the HCR (see [hcr()]). Like every HCR, it has the
+signature `function(obs, tacs = NULL, pars = NULL)`: `obs` holds the
+observations, `tacs` the previous advice of the rule, and `pars` the true
+state of the operating model, used here only for the precautionary buffer.
 }
 \examples{
 \dontrun{
-  ## Define a single index-based HCR with default tuning
-  hcr_names <- def.hcr.index(id = "index_HCR")
-  hcr_names
-
-  ## Define several index-based HCRs at once with different tuning
-  hcr_names2 <- def.hcr.index(
-    id = c("index_low", "index_high"),
-    x  = c(0.8, 1.0),
-    y  = c(1.2, 1.5)
-  )
-  hcr_names2
-
-  ## The created functions are available in the chosen environment
-  ls(pattern = "index_", envir = globalenv())
+  ## 2 over 3 rule with a 20\% stability clause
+  set$hcr <- list(def.hcr.index(id = "r23"),
+               ## 1 over 2 rule without stability clause
+               def.hcr.index(id = "r12", x = 1, y = 2, stab = FALSE))
 }
 
+}
+\seealso{
+`vignette("hcrs", package = "iamse")`
 }

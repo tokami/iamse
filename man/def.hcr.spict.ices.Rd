@@ -23,9 +23,9 @@ def.hcr.spict.ices(
   manstartdY = 0,
   maxCV = 10,
   reportmode = NA,
-  nonconvHCR = "conscat",
+  nonconvHCR = NULL,
   set. = check.set(),
-  env = globalenv(),
+  env = NULL,
   dbg = 0
 )
 }
@@ -79,22 +79,22 @@ detects what the installed spict supports, see the Report mode section;
 `0` reports every state and works everywhere but is slower; `1` is faster
 and needs the `iamse` branch of spict.}
 
-\item{nonconvHCR}{HCR used when the assessment is rejected, either the name
-of an HCR or the function itself. Default `"conscat"`, the constant-catch
-rule defined by [def.hcr.conscat()], which therefore has to exist when
-this function is called.}
+\item{nonconvHCR}{HCR used when the assessment fails, e.g.
+`def.hcr.conscat(set. = set)`. `NULL` (default) uses the constant-catch
+rule of [def.hcr.conscat()] with its defaults. The name of an HCR function
+in the global environment is accepted from earlier versions.}
 
 \item{set.}{An `iamse` settings list as returned by [check.set()].}
 
-\item{env}{Environment the HCR function is created in. Defaults to
-[globalenv()], where [run.mse()] looks for it.}
+\item{env}{Deprecated. If an environment, the rule is also assigned there
+under its identifier, as in earlier versions. Default `NULL`.}
 
 \item{dbg}{Integer; `> 1` opens a browser after the fit and keeps the full
 SPiCT report so that `plot(fit)` works. Default `0`.}
 }
 \value{
-Invisibly the identifier `id`, so that HCRs can be registered with
-  `set$hcr <- c(def.hcr.spict.ices(...), def.hcr.spict.ices(...))`.
+The HCR, see [hcr()]. Put it into `set$hcr`, e.g.
+  `set$hcr <- list(def.hcr.ref(set. = set), def.hcr.spict.ices(set. = set))`.
 }
 \description{
 `def.hcr.spict.ices()` defines a harvest control rule that fits a SPiCT
@@ -113,9 +113,8 @@ Relative to [def.hcr.spict()], which calls `spict:::get.TAC()`, this rule
 * splits a multi-annual management period into one TAC per year, rather
   than issuing a single TAC for the whole period.
 
-The function is called for its side effects: it creates the HCR function in
-`env` under the name `id`. Register it for a run with
-`set$hcr <- c(set$hcr, def.hcr.spict.ices(...))`.
+The function returns the HCR (see [hcr()]); add it to the rules of a run
+with `set$hcr <- c(set$hcr, list(def.hcr.spict.ices(set. = set)))`.
 }
 \section{Convergence}{
 

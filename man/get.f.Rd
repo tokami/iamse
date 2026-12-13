@@ -26,7 +26,8 @@ get.f(
   eR,
   indage0,
   lastFM = 0.01,
-  upper = log(100)
+  upper = log(100),
+  what = "catch"
 )
 }
 \arguments{
@@ -97,6 +98,10 @@ mortality used as an initial guess in the numerical search. Default is
 \item{upper}{Numeric value giving the upper bound (on the log scale) for
 the search over fishing mortality. Default is `log(100)`, corresponding
 to a relatively high maximum F.}
+
+\item{what}{`"catch"` (default): `TAC` is the catch to take; `"TSB"`:
+`TAC` is the total biomass to leave at the end of the period
+(escapement), and the result is 0 if the stock ends below it unfished.}
 }
 \value{
 A numeric value giving the fishing mortality (or F-multiplier) that

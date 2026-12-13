@@ -1,16 +1,41 @@
-##' run.mse
+##' Run a management strategy evaluation
 ##'
-##' @description Run MSE
+##' @description `run.mse()` runs the management strategy evaluation: for
+##'     each of `set$nrep` replicates it simulates the historical period with
+##'     [initpop()] and projects it with every harvest control rule in
+##'     `set$hcr` over `set$nysim` years with [advancepop()]. All rules see
+##'     the same noise in a replicate. With `ncores > 1` the replicates run in
+##'     parallel (via `future`), with the same seeds as in a serial run.
 ##'
-##' @param dat data
-##' @param set settings
-##' @param fest F
-##' @param ncores for parallel
-##' @param globals list with extra objects to be passed on to cluseters (only if
-##'     ncores > 1)
-##' @param verbose logical; print info
+##' @param dat Data list with reference points, see [check.dat()] and
+##'     [est.ref.levels()].
+##' @param set settings, see [check.set()]. `set$hcr` holds the harvest control
+##'     rules to evaluate: a list of HCRs created with the `def.hcr.*()`
+##'     functions or [hcr()], e.g.
+##'     `set$hcr <- list(def.hcr.ref(set. = set), def.hcr.index(id = "r23"))`.
+##'     Their identifiers name the elements of the result.
+##' @param fest Optional matrix of the historical annual fishing mortality,
+##'     one row per replicate (at least `set$nrep`) and one column per year,
+##'     e.g. estimated per replicate. Needs the noise of every replicate in
+##'     `set$errs` (lists `time` and `rep`). Default `NULL`: `dat$FM`.
+##' @param ncores Number of cores; replicates are run in parallel if
+##'     `ncores > 1` (then `verbose` is `FALSE`). Default `1`.
+##' @param globals character vector with the names of objects in the global
+##'     environment that a custom HCR looks up by name at run time; they are
+##'     sent to the workers (only if ncores > 1). The HCRs themselves and the
+##'     settings of the `def.hcr.*()` rules travel with `set$hcr`; a custom
+##'     rule defined in the global environment that uses other global objects
+##'     needs them named here.
+##' @param verbose Logical; print the replicate being run. Default `TRUE`.
 ##'
-##' @return a list with MSE results
+##' @return A list of class `"iamse"` with one element per harvest control
+##'     rule, named by [hcr.ids()], each a list of the `set$nrep` replicates
+##'     as returned by [advancepop()] after the last projection year. The
+##'     seed used is attached as attribute `"seed"`. See [summary.iamse()],
+##'     [est.metrics()], [plotiamse()], and [thin.resMSE()] to make the
+##'     object smaller.
+##'
+##' @seealso [combine.resMSE()] to combine runs in chunks.
 ##'
 ##' @importFrom parallel detectCores makeCluster stopCluster clusterExport clusterEvalQ
 ##' @importFrom future.apply future_lapply
@@ -25,44 +50,20 @@ run.mse <- function(dat, set,
 
     if(ncores > 1) verbose <- FALSE
 
-    ## define constant catch (resort HCR if something not converging)
-    def.hcr.conscat(set. = set)
-
     ## Variables
     ## --------------------
-    ## set$hcr holds the NAMES of the HCRs; advancepop() looks the functions up
-    ## with get().  A named list of HCR functions (as returned directly by the
-    ## def.hcr.* family in older versions) is accepted and converted.
-    hcrs <- set$hcr
-    if(is.list(hcrs) && length(hcrs) > 0 &&
-       all(vapply(hcrs, is.function, logical(1)))){
-        if(is.null(names(hcrs)) || any(!nzchar(names(hcrs))))
-            stop("set$hcr is a list of HCR functions without names. Use the ",
-                 "HCR names instead, e.g. ",
-                 "set$hcr <- c(def.hcr.ref(set. = set), def.hcr.spict(set. = set)).")
-        ## the def.hcr.* functions already put these into 'env' (globalenv() by
-        ## default), which is where advancepop() looks them up, so only the
-        ## names are needed here
-        if(verbose)
-            message("set$hcr holds HCR functions; using their names instead.")
-        hcrs <- names(hcrs)
-    }
-    hcrs <- as.character(unlist(hcrs))
+    ## set$hcr holds the HCRs themselves (see hcr()); names of HCR functions
+    ## in the global environment are accepted from earlier versions
+    hcrs <- as.hcr.list(set$hcr)
     nhcrs <- length(hcrs)
-    if(nhcrs == 0) stop("Please define at least one hcr in set$hcr!")
-    if(any(is.na(hcrs)) || any(!nzchar(hcrs)))
-        stop("set$hcr contains empty HCR names.")
-    if(anyDuplicated(hcrs))
-        stop("set$hcr contains duplicated HCR names: ",
-             paste(unique(hcrs[duplicated(hcrs)]), collapse = ", "), ".")
-    miss <- hcrs[!vapply(hcrs, exists, logical(1))]
-    if(length(miss) > 0)
-        stop("HCR(s) not found: ", paste(miss, collapse = ", "),
-             ". Define them with the def.hcr.* functions before calling run.mse().")
     set$hcr <- hcrs
     ## the same seeds are used in serial and parallel runs; without set$seed
     ## one is drawn from the current stream (returned as attribute "seed")
     set$seed <- resolve.seed(set$seed, set$nrep)
+    if(length(set$assessmentTiming) != 1 ||
+       !set$assessmentTiming %in% seq_len(dat$ns))
+        stop("set$assessmentTiming has to be a single season between 1 and dat$ns (",
+             dat$ns, ").")
     nysim <- set$nysim
     nrep <- set$nrep
     ny <- dat$ny
@@ -76,13 +77,11 @@ run.mse <- function(dat, set,
     ## --------------------
 
     ## Reference points provided
-    if(!any(names(dat) == "ref")) stop("Reference levels have to be part of dat. Use est.ref.levels/est.ref.levels.stochastic to estimate them.")
+    if(!any(names(dat) == "ref")) stop("Reference levels have to be part of dat. Use est.ref.levels() to estimate them.")
     refs <- dat$ref
 
-    nrefs <- nrow(refs)
-    if(nrefs < ntall){
-        refs <- rbind(refs, refs[rep((nrefs-ns+1):nrefs, ntall-nt),])
-    }
+    ## one row per year; the projection uses those of the last historical year
+    refs <- extend.refs(refs, nyall)
 
     if(!is.null(fest)){
         if(!inherits(fest, "matrix")){
@@ -109,24 +108,24 @@ run.mse <- function(dat, set,
         if(verbose) writeLines("No M provided for (all of) the projection period. Using M in the last provided year for the remaining projection years.")
     }
     dat$M <- pad.M(dat$M, nyall, ns)
-    ## per age
-    if(length(dat$Msel) == nt){
-        dat$Msel <- c(dat$Msel, rep(tail(dat$Msel,1), ntall - nt))
-        if(verbose) writeLines("No Msel provided for projection period. Using Msel in the last historical year for the projection period.")
-    }else if(length(dat$Msel) != 1 && length(dat$Msel) < nt){
-        if(verbose) warning("Length of list with relative natural mortality at age (dat$Msel) is shorter than the historical period. Using last provided values for missing time step and projection period.")
-        dat$Msel <- c(dat$Msel, rep(tail(dat$Msel,1), nt - length(dat$Msel)))
+
+    ## per age: one element per year (or a single, time-invariant element)
+    if(length(dat$Msel) > 1 && length(dat$Msel) < ny){
+        warning("dat$Msel has fewer elements (", length(dat$Msel), ") than historical years (",
+                ny, "). Using Msel of the last provided year for the missing years and the projection period.")
+    }else if(length(dat$Msel) > 1 && length(dat$Msel) < nyall){
+        if(verbose) writeLines("No Msel provided for (all of) the projection period. Using Msel in the last provided year for the remaining projection years.")
     }
+    dat$Msel <- pad.list(dat$Msel, nyall)
 
     ## Selectivity
     ## --------------------
-    ## per age
-    if(length(dat$sel) == nt){
-        dat$sel <- c(dat$sel, rep(tail(dat$sel,1), ntall - nt))
-    }else if(length(dat$sel) != 1 && length(dat$sel) < nt){
-        if(verbose) warning("Length of list with selectivity at age (dat$sel) is shorter than the historical period. Using last provided values for missing years and projection period.")
-        dat$sel <- c(dat$sel, rep(tail(dat$sel,1), nt - length(dat$sel)))
+    ## per age: one element per year (or a single, time-invariant element)
+    if(length(dat$sel) > 1 && length(dat$sel) < ny){
+        warning("dat$sel has fewer elements (", length(dat$sel), ") than historical years (",
+                ny, "). Using sel of the last provided year for the missing years and the projection period.")
     }
+    dat$sel <- pad.list(dat$sel, nyall)
 
 
     ## Overwritting indices (accounting for projection period)
@@ -143,14 +142,13 @@ run.mse <- function(dat, set,
         tryCatch({
             future::plan(cluster, workers = cl)
 
-            ## Objects that are looked up by name at run time rather than
-            ## passed as arguments: the HCRs (advancepop() calls get(hcr)),
-            ## the constant-catch fallback used when an assessment fails, and
-            ## anything named in 'globals'.  clusterExport() is not enough
-            ## here: future resets a worker's global environment before every
-            ## future, so these have to travel with the future itself and be
-            ## re-assigned inside it (see below).
-            expnames <- unique(c(globals, hcrs, "conscat"))
+            ## The HCRs travel with the future as objects (set$hcr). Objects
+            ## that a custom HCR looks up by name at run time can be named in
+            ## 'globals'. clusterExport() is not enough for those: future
+            ## resets a worker's global environment before every future, so
+            ## they travel with the future itself and are re-assigned inside
+            ## it (see below).
+            expnames <- unique(as.character(globals))
             expnames <- expnames[vapply(expnames, function(x)
                 is.character(x) && exists(x, envir = .GlobalEnv),
                 logical(1))]
@@ -164,7 +162,7 @@ run.mse <- function(dat, set,
             ## res <- parallel::mclapply(as.list(1:nrep), function(x){
             res <- future.apply::future_lapply(1:nrep, function(x){
 
-                ## make the HCRs findable by get() on this worker
+                ## objects named in 'globals'
                 if(length(expobjs)) list2env(expobjs, envir = globalenv())
 
                 if(verbose) writeLines(paste0("Running replicate: ", x))
@@ -313,7 +311,7 @@ run.mse <- function(dat, set,
            names(tmp) <- 1:nrep
            resList[[x]] <- tmp
        })
-       names(res2) <- hcrs
+       names(res2) <- names(hcrs)
 
     class(res2) <- c(class(res2), "iamse")
     attr(res2, "seed") <- set$seed

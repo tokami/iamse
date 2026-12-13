@@ -2,15 +2,23 @@
 % Please edit documentation in R/utility.R
 \name{muconv}
 \alias{muconv}
-\title{muconv}
+\title{Log-scale mean of a log-normal distribution}
 \usage{
 muconv(mu, sd)
 }
 \arguments{
-\item{mu}{info}
+\item{mu}{Mean on the natural scale.}
 
-\item{sd}{info}
+\item{sd}{Standard deviation on the natural scale.}
+}
+\value{
+The mean on the log scale.
 }
 \description{
-muconv
+The mean on the log scale,
+  \eqn{\log(\mu) - \log(1 + sd^2/\mu^2)/2}, of a log-normal distribution
+  with mean `mu` and standard deviation `sd` on the natural scale.
+}
+\seealso{
+[sdconv()]
 }

@@ -2,17 +2,25 @@
 % Please edit documentation in R/utility.R
 \name{baranov}
 \alias{baranov}
-\title{baranov}
+\title{Baranov catch equation}
 \usage{
 baranov(F, M, N)
 }
 \arguments{
-\item{F}{info}
+\item{F}{Fishing mortality (per age or age-season group).}
 
-\item{M}{info}
+\item{M}{Natural mortality of the same time step.}
 
-\item{N}{info}
+\item{N}{Numbers at the start of the time step.}
+}
+\value{
+The catch in numbers, the same length as the inputs.
 }
 \description{
-baranov
+The catch in numbers, \eqn{C = F/Z \, N (1 - e^{-Z})}
+  with \eqn{Z = F + M}, of a time step with constant mortality.
+}
+\examples{
+baranov(F = 0.2, M = 0.3, N = 1000)
+
 }

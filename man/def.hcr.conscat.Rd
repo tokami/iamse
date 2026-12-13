@@ -16,7 +16,7 @@ def.hcr.conscat(
   bbtriggerSD = 0,
   rightRef = 1,
   set. = check.set(),
-  env = globalenv()
+  env = NULL
 )
 }
 \arguments{
@@ -63,12 +63,12 @@ used when evaluating this HCR (e.g. an index into `dat$ref`).}
 \item{set.}{An `iamse` settings list as returned by [check.set()]. This
 object is updated to include the newly defined HCR.}
 
-\item{env}{Environment in which the HCR function is created and stored.
-Defaults to [globalenv()]. In most cases the default should be used.}
+\item{env}{Deprecated. If an environment, the rule is also assigned there
+under its identifier, as in earlier versions. Default `NULL`.}
 }
 \value{
-Invisibly returns the updated `set.` object. The function is called
-  for its side effects (defining and registering the HCR).
+The HCR, see [hcr()]. Put it into `set$hcr`, e.g.
+  `set$hcr <- list(def.hcr.ref(set. = set), def.hcr.conscat(set. = set))`.
 }
 \description{
 `def.hcr.conscat()` defines a simple harvest control rule (HCR) that
@@ -78,8 +78,6 @@ optional reduction rules can be used to step down the TAC when performance
 is poor (e.g. low biomass or repeated assessment failure).
 }
 \details{
-The function is usually called for its side effects: it registers a new HCR
-with identifier `id` in the `iamse` settings object `set.` and, by default,
-also in the supplied environment `env`. The HCR can then be included in
-`set$hcr` and evaluated with [run.mse()].
+The rule is also the default fallback of the assessment-based rules (see
+`nonconvHCR` of [def.hcr.spict.ices()]).
 }

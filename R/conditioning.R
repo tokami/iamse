@@ -98,11 +98,10 @@ initdist.weights <- function(ns, asmax, indage0, spawning){
 #' @details The layout mirrors [initpop()] (`R/opmod.R`) exactly, including
 #'   its use of `mean(errs$time$eX * errs$rep$eX)` during the burn-in, its use
 #'   of `errs$time$eAlpha[1]` / `errs$time$eBeta[1]` (year 1, not year `y`) for
-#'   the stock-recruitment shape parameters, and its use of `dat$beta` rather
-#'   than `dat$recBeta` for the `beta` argument of [recfunc()]. The latter two
-#'   are quirks of `initpop()`; they are reproduced here so that [sim.hist()]
-#'   and [initpop()] agree exactly. Neither is used by the Beverton-Holt
-#'   stock-recruitment relationship.
+#'   the stock-recruitment shape parameters. The latter is a quirk of
+#'   `initpop()`; it is reproduced here so that [sim.hist()] and [initpop()]
+#'   agree exactly. It does not affect the Beverton-Holt stock-recruitment
+#'   relationship.
 #'
 #' @param dat stock data list, as returned by [check.dat()]
 #' @param set settings list, as returned by [check.set()]
@@ -129,9 +128,7 @@ prep.hist <- function(dat, set, errs){
     R0 <- check.par(dat$R0, ny)
     h <- check.par(dat$h, ny)
     alpha <- check.par(dat$recAlpha, ny)
-    ## NOTE: initpop() overwrites the recruitment beta with dat$beta (the
-    ## survey hyperstability parameter) before the main loop; mirrored here.
-    beta <- dat$beta
+    beta <- check.par(dat$recBeta, ny)
 
     mselFlag <- inherits(dat$Msel, "list") && length(dat$Msel) > 1
     selFlag <- inherits(dat$sel, "list") && length(dat$sel) > 1
@@ -140,7 +137,9 @@ prep.hist <- function(dat, set, errs){
     er <- errs$rep
 
     ## ---- per-year quantities ------------------------------------------
-    MAA <- sely <- maty <- weighty <- weightFy <- vector("list", ny)
+    MAA <- sely <- maty <- matfy <- weighty <- weightFy <- vector("list", ny)
+    ## spawning output per unit biomass: maturity x fecundity
+    fecv <- fecun.of(dat)
     hy <- R0y <- alphay <- betay <- eRy <- rep(NA_real_, ny)
     for(y in 1:ny){
         selInd <- ifelse(selFlag, y, 1)
@@ -149,6 +148,7 @@ prep.hist <- function(dat, set, errs){
         MAA[[y]] <- dat$M[y, as2s] * as.numeric(t(dat$Msel[[mselInd]])) *
             et$eM[y] * er$eM
         maty[[y]] <- as.numeric(t(dat$mat)) * et$eMat[y] * er$eMat
+        matfy[[y]] <- maty[[y]] * fecv
         weighty[[y]] <- as.numeric(t(weight[, y])) * et$eW[y] * er$eW
         weightFy[[y]] <- as.numeric(t(weightF[, y])) * et$eW[y] * er$eW
         hy[y] <- h[y] * et$eH[y] * er$eH
@@ -168,7 +168,7 @@ prep.hist <- function(dat, set, errs){
         for(s in 1:ns){
             if(dat$spawning[s] > 0){
                 r0i <- R0y[y] * eRy[y]
-                ssbpr0[y, s] <- get.ssb0(MAA[[y]], maty[[y]], weighty[[y]],
+                ssbpr0[y, s] <- get.ssb0(MAA[[y]], matfy[[y]], weighty[[y]],
                                          fecun = 1, asmax, ns, dat$spawning,
                                          indage0 = indage0, R0 = r0i,
                                          season = s, FM = 0) / r0i
@@ -184,7 +184,8 @@ prep.hist <- function(dat, set, errs){
     bi <- list(
         eF = eFbi,
         sel = as.numeric(t(dat$sel[[1]])) * et$eSel[1] * er$eSel,
-        mat = as.numeric(t(dat$mat)) * et$eMat[1] * er$eMat,
+        ## spawning output per unit biomass (maturity x fecundity)
+        mat = as.numeric(t(dat$mat)) * et$eMat[1] * er$eMat * fecv,
         weight = as.numeric(t(weight[, 1])) * et$eW[1] * er$eW,
         h = h[1] * et$eH[1] * er$eH,
         R0 = R0[1] * eR0bi,
@@ -203,17 +204,14 @@ prep.hist <- function(dat, set, errs){
         }
     }
 
-    ## initpop() clamps negative recruitment. For the stock-recruitment
-    ## relationships below, recruitment is guaranteed non-negative as long as
-    ## steepness stays below one, so the (tape-expanding) clamp can be skipped.
-    clamp <- !(dat$SR %in% c("bevholt", "average", "hockey-stick", "ricker")) ||
-        any(c(hy, bi$h) >= 1, na.rm = TRUE)
+    ## recruitment floor, the same rule as initpop() (see rec.clamp())
+    clamp <- rec.clamp(dat$SR, c(hy, bi$h))
 
     list(ny = ny, ns = ns, asmax = asmax, indage0 = indage0,
          spawning = dat$spawning, pzbm = dat$pzbm, SR = dat$SR,
          bp = dat$bp, recGamma = dat$recGamma,
          burnin = if(is.null(set$burnin)) 0 else set$burnin,
-         MAA = MAA, sely = sely, maty = maty,
+         MAA = MAA, sely = sely, maty = maty, matfy = matfy,
          weighty = weighty, weightFy = weightFy,
          hy = hy, R0y = R0y, alphay = alphay, betay = betay, eRy = eRy,
          ssbpr0 = ssbpr0, bi = bi, clamp = clamp,
@@ -260,8 +258,13 @@ sim.hist <- function(pre, FM){
     ## ---- initial age distribution and burn-in --------------------------
     Fbi <- FM[1] / ns * bi$sel * bi$eF
     Zbi <- bi$M + Fbi
-    NAAS <- initdist.ad(bi$M, Fbi, pre$idw, asmax, indage0, ns,
-                        bi$R0 * bi$eR)
+    ## start at the equilibrium for the initial F, as initpop() does
+    Req <- eq.rec(initdist.ad(bi$M, Fbi, pre$idw, asmax, indage0, ns, 1), Zbi,
+                  bi$weight, bi$mat, pzbm, spawning, asmax, indage0, ns,
+                  pre$SR, bi$h, bi$ssbpr0, bi$R0, pre$bp, bi$beta, bi$alpha,
+                  bi$eR)
+    if(is.null(Req)) Req <- bi$R0 * bi$eR
+    NAAS <- initdist.ad(bi$M, Fbi, pre$idw, asmax, indage0, ns, Req)
     if(is.numeric(pre$burnin) && pre$burnin > 0){
         for(y in 1:pre$burnin){
             for(s in 1:ns){
@@ -287,6 +290,7 @@ sim.hist <- function(pre, FM){
     for(y in 1:ny){
         sely <- pre$sely[[y]]
         maty <- pre$maty[[y]]
+        matfy <- pre$matfy[[y]]
         weighty <- pre$weighty[[y]]
         weightFy <- pre$weightFy[[y]]
         MAA <- pre$MAA[[y]]
@@ -299,7 +303,7 @@ sim.hist <- function(pre, FM){
         ssby <- 0
         for(s in 1:ns){
             if(spawning[s] > 0){
-                ssbi <- sum(NAAS * weighty * maty * exp(-pzbm * ZAA))
+                ssbi <- sum(NAAS * weighty * matfy * exp(-pzbm * ZAA))
                 reci <- spawning[s] *
                     recfunc(h = pre$hy[y], SSBPR0 = pre$ssbpr0[y, s],
                             SSB = ssbi, R0 = R0y, method = pre$SR,
@@ -453,7 +457,7 @@ check.spict.dat <- function(dat, set = NULL, fit, verbose = TRUE){
 
     ## ---- reference points ----------------------------------------------
     if(!"ref" %in% names(dat))
-        stop("Reference levels have to be part of dat. Use est.ref.levels() or est.ref.levels.stochastic().")
+        stop("Reference levels have to be part of dat. Use est.ref.levels().")
     for(r in c("ESBmsy", "MSY", "Fmsy"))
         if(!r %in% names(dat$ref) || !is.finite(dat$ref[[r]][1]))
             stop(paste0("dat$ref$", r, " is missing or not finite."))
@@ -504,7 +508,8 @@ get.spict.targets <- function(fit, dat, set = NULL, verbose = TRUE){
     tt <- fit$inp$time[ind]
 
     ## relative biomass at the end of each year
-    bb <- spict::get.par("logBBmsy", fit, exp = TRUE)[ind, 2]
+    bbp <- spict::get.par("logBBmsy", fit, exp = TRUE)[ind, , drop = FALSE]
+    bb <- bbp[, 2]
     ieoy <- sapply(ali$years, function(y){
         w <- which(tt < y + 1 - 1e-8)
         if(length(w) == 0) NA_integer_ else max(w)
@@ -512,6 +517,8 @@ get.spict.targets <- function(fit, dat, set = NULL, verbose = TRUE){
     if(any(is.na(ieoy)))
         stop("Could not locate end-of-year biomass estimates for all assessment years.")
     bbmsy <- as.numeric(bb[ieoy])
+    ## its 95% confidence interval
+    bbmsy.ci <- cbind(lo = as.numeric(bbp[ieoy, 1]), up = as.numeric(bbp[ieoy, 3]))
 
     ## relative fishing mortality as a within-year mean
     ff <- spict::get.par("logFFmsy", fit, exp = TRUE)[ind, 2]
@@ -525,7 +532,7 @@ get.spict.targets <- function(fit, dat, set = NULL, verbose = TRUE){
     cp <- as.numeric(cp[fit$inp$timeCpred %in% fit$inp$timeC])
     cmsy <- cp[ali$ind] / msy
 
-    list(bbmsy = bbmsy, ffmsy = ffmsy, cmsy = cmsy,
+    list(bbmsy = bbmsy, bbmsy.ci = bbmsy.ci, ffmsy = ffmsy, cmsy = cmsy,
          years = ali$years, nya = ali$nya,
          sdf = gp("logsdf"), MSY = msy,
          Fmsy = { x <- gp("logFmsy"); if(is.finite(x)) x else gp("logFmsyd") },
@@ -810,7 +817,7 @@ condition.on.spict <- function(dat, set = NULL, fit, nrep = 1,
         dat$R0 <- dat$R0 * fac
         message("dat$R0 scaled by ", signif(fac, 4),
                 " so that the operating model's MSY matches the assessment's. ",
-                "Reference levels have to be re-estimated (est.ref.levels.stochastic()); ",
+                "Reference levels have to be re-estimated (est.ref.levels()); ",
                 "fishing mortality and all relative quantities are unchanged.")
     }
 
@@ -833,55 +840,87 @@ condition.on.spict <- function(dat, set = NULL, fit, nrep = 1,
 #'   relative to `Fmsy`), exploitable biomass (absolute and relative to
 #'   `ESBmsy`), catch relative to `MSY`, and recruitment.
 #'
+#'   The operating model is shown by the median over its replicates and the
+#'   range of the replicates (band), the assessment by a dashed line, with
+#'   its 95% confidence interval for the fitted relative biomass.
+#'
 #'   The catch panel is the one to look at: catch is **not** part of the
 #'   objective, so it shows how far the age-structured production of the
 #'   operating model is from the assessment's surplus-production curve.
 #'
 #' @param res an object of class `iamse.cond` from [condition.on.spict()]
 #' @param years optional vector of years for the x axis
-#' @param col colour of the operating model replicates
+#' @param col colour of the operating model
 #' @param col.assess colour of the assessment
+#' @param reps logical; draw the single replicates as thin lines as well
 #'
 #' @return Invisibly `NULL`, called for its side effect.
 #'
 #' @export
 plotiamse.conditioning <- function(res, years = NULL,
-                                   col = "dodgerblue2",
-                                   col.assess = "darkorange2"){
+                                   col = iamse.cols(1),
+                                   col.assess = iamse.cols(2)[2],
+                                   reps = FALSE){
 
     stopifnot(inherits(res, "iamse.cond"))
     ny <- ncol(res$FM)
     if(is.null(years)) years <- res$obs$years
     nrep <- nrow(res$FM)
+    ink <- iamse.col("ink")
+    muted <- iamse.col("muted")
+    na <- rep(NA_real_, ny)
 
-    panel <- function(om, ass, ylab, hline = NA){
-        rng <- range(c(om, ass), na.rm = TRUE)
-        plot(years, om[1, ], type = "n", ylim = c(0.9, 1.1) * rng,
-             xlab = "Year", ylab = ylab)
-        if(is.finite(hline)) graphics::abline(h = hline, col = "grey70", lty = 2)
-        for(i in 1:nrep)
-            graphics::lines(years, om[i, ],
-                            col = grDevices::adjustcolor(col, if(nrep > 1) 0.4 else 1))
+    panel <- function(om, ass, ylab, note = NULL, hline = NA, ci = NULL){
+        med <- apply(om, 2, stats::median)
+        lo <- apply(om, 2, min)
+        up <- apply(om, 2, max)
+        top <- max(c(up, ass, ci[, "up"], hline), na.rm = TRUE)
+        empty.panel(range(years), c(0, 1.08 * top), xlab = "Year", ylab = ylab)
+        if(is.finite(hline)){
+            graphics::segments(min(years), hline, max(years), hline,
+                               col = iamse.col("ref"), lty = 2)
+        }
+        if(!is.null(ci))
+            band(years, ci[, "lo"], ci[, "up"],
+                 grDevices::adjustcolor(col.assess, 0.18))
         if(nrep > 1)
-            graphics::lines(years, apply(om, 2, stats::median), col = col, lwd = 2)
+            band(years, lo, up, grDevices::adjustcolor(col, 0.18))
+        if(reps)
+            for(i in seq_len(nrep))
+                graphics::lines(years, om[i, ], lwd = 0.6,
+                                col = grDevices::adjustcolor(col, 0.45))
+        graphics::lines(years, med, col = col, lwd = 2)
         if(!all(is.na(ass)))
             graphics::lines(years, ass, col = col.assess, lwd = 2, lty = 2)
-        graphics::box(lwd = 1.5)
+        if(!is.null(note))
+            graphics::mtext(note, side = 3, line = 0.1, adj = 0.02, cex = 0.7,
+                            col = muted, font = 3)
     }
 
-    op <- graphics::par(mfrow = c(3, 2), mar = c(4, 4, 1, 1),
-                        oma = c(0, 0, 2.5, 0))
+    op <- iamse.par(mfrow = c(3, 2), mar = c(3.4, 4.4, 1.4, 1),
+                    oma = c(0, 0, 2, 0))
     on.exit(graphics::par(op))
 
-    panel(res$FM, res$obs$ffmsy * res$fmsy, "F")
+    ci <- res$obs$bbmsy.ci
+    panel(res$FM, res$obs$ffmsy * res$fmsy, "Fishing mortality")
     panel(res$FM / res$fmsy, res$obs$ffmsy, "F / Fmsy", hline = 1)
-    panel(res$esb, rep(NA_real_, ny), "ESB")
-    panel(res$esb / res$esbmsy, res$obs$bbmsy, "ESB / ESBmsy   (fitted)", hline = 1)
-    panel(res$cw / res$msy, res$obs$cmsy, "Catch / MSY   (not fitted)", hline = 1)
-    panel(res$rec, rep(NA_real_, ny), "Recruitment")
+    panel(res$esb, na, "Exploitable biomass")
+    panel(res$esb / res$esbmsy, res$obs$bbmsy, "ESB / ESBmsy",
+          note = "fitted", hline = 1, ci = ci)
+    panel(res$cw / res$msy, res$obs$cmsy, "Catch / MSY",
+          note = "not fitted", hline = 1)
+    panel(res$rec, na, "Recruitment")
 
-    graphics::mtext("operating model (solid) vs assessment (dashed)",
-                    outer = TRUE, side = 3, line = 0.8, cex = 0.9)
+    ## common legend above the panels
+    graphics::par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0),
+                  new = TRUE)
+    graphics::plot.new()
+    labs <- c(if(nrep > 1) paste0("operating model (median, ", nrep,
+                                  " replicates)") else "operating model",
+              "assessment")
+    graphics::legend("top", legend = labs, col = c(col, col.assess),
+                     lwd = 2, lty = c(1, 2), horiz = TRUE, bty = "n",
+                     cex = 0.85, text.col = ink, seg.len = 2.2, inset = 0.005)
     invisible(NULL)
 }
 

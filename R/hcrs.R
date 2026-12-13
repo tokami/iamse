@@ -84,12 +84,28 @@ spict.reportmode1.probe <- function(){
 
 
 
-#' est.tac
+#' Apply a harvest control rule to the observations
 #'
-#' @param obs. observation
-#' @param hcr.fun HCR function
-#' @param tacs. tac daa frame
-#' @param pars. parameters
+#' @description `est.tac()` calls the harvest control rule `hcr.fun` with
+#'   the observations of the stock, its earlier advice and the parameters
+#'   that [advancepop()] makes available to the rule. It is the place where
+#'   the operating model asks a rule for its advice.
+#'
+#' @param obs. Observations available to the assessment (catches, indices,
+#'   their timing, observations at age), as built by [initpop()] and
+#'   [advancepop()].
+#' @param hcr.fun The harvest control rule, see [hcr()].
+#' @param tacs. Data frame of the earlier advice of the rule, see
+#'   [gettacs()]; `NULL` (default) in the first assessment.
+#' @param pars. List of quantities of the operating model available to the
+#'   rule: the true stock status (`bbmsy`, `ffmsy`, `b`, `f`), the reference
+#'   points of the year (`fmsy`, `bmsy`, `blim`), selectivity, catch weight,
+#'   natural mortality and numbers at age (`sel`, `weight`, `m`, `n`), the
+#'   errors of a pseudo assessment (`bbmsySD`, `bbmsyBias`, `ffmsySD`,
+#'   `ffmsyBias`, `fmsyBias`, `tacSD`, from `set`) and the number of seasons
+#'   (`ns`). Default `NULL`.
+#'
+#' @return The advice table `tacs.` with one row added, see [gettacs()].
 #'
 #' @export
 est.tac <- function(obs., hcr.fun, tacs.=NULL, pars.=NULL) {
@@ -103,19 +119,60 @@ est.tac <- function(obs., hcr.fun, tacs.=NULL, pars.=NULL) {
 
 
 
-#' gettacs
+#' Add a piece of advice to the advice table of an HCR
 #'
-#' @param tacs. info
-#' @param id. info
-#' @param TAC. info
-#' @param obs. info
+#' Every harvest control rule returns its advice by adding a row to the data
+#' frame of its earlier advice. `gettacs()` creates that row, with all columns
+#' the operating model and the summary functions expect, and appends it. Use it
+#' at the end of a custom HCR; see `vignette("hcrs", package = "iamse")`.
 #'
-gettacs <- function(tacs.=NULL, id.="", TAC.=NA, obs.=NULL) {
+#' @param tacs. The advice table passed to the HCR (`tacs`), `NULL` in the
+#'   first advice year.
+#' @param id. Identifier of the HCR, recorded in the column `id`. A rule that
+#'   falls back to another rule records the other rule's identifier.
+#' @param TAC. The advice of a rule of `type = "tac"` (see [hcr()]): one
+#'   TAC per year of the management period, stored in the columns `TAC1`,
+#'   `TAC2`, ...
+#' @param F. The advice of a rule of `type = "f"`: one annual fishing
+#'   mortality per year of the management period, stored in the columns
+#'   `F1`, `F2`, ... The `TAC*` columns are then `NA`; the operating model
+#'   records the realised catch in `TAC1`. For a rule of `type =
+#'   "escapement"`, an optional upper limit of the annual fishing mortality.
+#' @param B. The advice of a rule of `type = "escapement"`: one total biomass
+#'   to leave at the end of the advice period per year of the management
+#'   period, stored in the columns `B1`, `B2`, ... The operating model records
+#'   the realised catch in `TAC1`.
+#' @param obs. The observations passed to the HCR (`obs`); used to create one
+#'   pair of columns for the estimated observation error of every survey.
+#'
+#' @return `tacs.` with one row added. Columns other than `TAC*` and `id`
+#'   (e.g. `conv`, `hitSC`, estimates of an assessment) are `NA` or `FALSE`
+#'   and can be filled in by the HCR afterwards.
+#'
+#' @examples
+#' ## a rule that always advises the same catch
+#' constTAC <- function(obs, tacs = NULL, pars = NULL)
+#'     gettacs(tacs. = tacs, id. = "constTAC", TAC. = 1000, obs. = obs)
+#' attr(constTAC, "id") <- "constTAC"
+#' tacs <- constTAC(list(obsI = list(1:5)))
+#' tacs <- constTAC(list(obsI = list(1:6)), tacs)
+#' tacs[, c("TAC1", "id", "conv")]
+#'
+#' @export
+gettacs <- function(tacs.=NULL, id.="", TAC.=NA, obs.=NULL, F.=NULL, B.=NULL) {
 
     if(!is.null(obs.) && is.list(obs.$obsI) && length(obs.$obsI) != 0)
         nis <- length(obs.$obsI) else nis <- 1
+    nadv <- max(length(F.), length(B.))
+    if(nadv > 0 && length(TAC.) == 1 && is.na(TAC.))
+        TAC. <- rep(NA_real_, nadv)
     names(TAC.) <- paste0("TAC", seq_len(length(TAC.)))
-    tactmp <- data.frame(t(TAC.), id=id.,
+    Fs <- if(is.null(F.)) NULL else
+              stats::setNames(as.list(as.numeric(F.)), paste0("F", seq_along(F.)))
+    Bs <- if(is.null(B.)) NULL else
+              stats::setNames(as.list(as.numeric(B.)), paste0("B", seq_along(B.)))
+    tactmp <- data.frame(c(as.list(TAC.), Fs, Bs), check.names = FALSE)
+    tactmp <- data.frame(tactmp, id=id.,
                          hitSC=NA,
                          red=NA,
                          barID=FALSE,
@@ -152,111 +209,153 @@ gettacs <- function(tacs.=NULL, id.="", TAC.=NA, obs.=NULL) {
 
 
 
-#' def.hcr.ref
+#' Define a reference harvest control rule
 #'
-#' @param consF either numeric indicating constant F level or "fmsy" for fishing at fmsy
-#' @param fracFmsy fraction of fmsy
-#' @param set. settings
-#' @param env environment
+#' @description Reference rules fish at a fixed fishing mortality, using the
+#'   true state of the operating model. They show what could be achieved with
+#'   perfect knowledge and serve as benchmarks for other rules. They are rules
+#'   of `type = "f"` (see [hcr()]): the operating model applies their fishing
+#'   mortality directly and records the realised catch as their TAC.
+#'
+#' @param consF `0` (default) for no fishing (identifier `"noF"`), `"fmsy"`
+#'   for fishing at the operating model's \eqn{F_{MSY}} (`"refFmsy"`), or a
+#'   positive number for a constant annual fishing mortality
+#'   (`"consF_<value>"`).
+#' @param fracFmsy If given, fish at this fraction of \eqn{F_{MSY}}
+#'   (`"refFmsy_<value>"`); `consF` is then ignored.
+#' @param id Identifier of the rule; by default derived from `consF` and
+#'   `fracFmsy` as above. [est.metrics()] treats the rules `"noF"` and
+#'   `"refFmsy"` as the references for some metrics.
+#' @param set. Settings list as returned by [check.set()]; its
+#'   `assessmentInterval` gives the number of years covered by one advice.
+#' @param env Deprecated. If an environment, the rule is also assigned there
+#'   under its identifier, as in earlier versions.
+#'
+#' @return The HCR, see [hcr()]. Put it into `set$hcr`, e.g.
+#'   `set$hcr <- list(def.hcr.ref(set. = set), def.hcr.ref(consF = "fmsy",
+#'   set. = set))`.
 #'
 #' @export
-#'
 def.hcr.ref <- function(consF = 0,
                         fracFmsy = NULL,
+                        id = NULL,
                         set. = check.set(),
-                        env = globalenv()
+                        env = NULL
                         ){
 
-    id <- NULL
+    nint <- set.$assessmentInterval
+    if(is.null(nint)) nint <- 1
 
     if(!is.null(fracFmsy)){
-        id <- paste0("refFmsy_", as.character(fracFmsy))
-        template  <- expression(paste0(
-            'function(obs, tacs=NULL, pars=NULL){
-        if(is.null(obs$timeE)){
-             inp <- obs[c("obsC","timeC","obsI","timeI")]
-        }else if(is.null(obs$timeI)){
-             inp <- obs[c("obsC","timeC","obsE","timeE")]
-        }else{
-             inp <- obs[c("obsC","timeC","obsI","timeI","obsE","timeE")]
-        }
-        ## inp <- spict::check.inp(inp, verbose = FALSE)
-        tacs <- iamse:::gettacs(tacs.=tacs, id.="',id,'",
-                        TAC.=rep(0, ',set.$assessmentInterval,'), obs.=inp)
-        return(tacs)
-    }'))
-    }else{
-        if(!is.numeric(consF) && !(consF %in% c("fmsy","Fmsy","FMSY","refFmsy","refFMSY","reffmsy")))
+        if(!is.numeric(fracFmsy) || length(fracFmsy) != 1 || fracFmsy < 0)
+            stop("'fracFmsy' has to be a single non-negative number.")
+        id0 <- paste0("refFmsy_", as.character(fracFmsy))
+        frac <- fracFmsy
+        ftarget <- function(pars) frac * pars$fmsy
+    }else if(is.character(consF)){
+        if(length(consF) != 1 || !tolower(consF) %in% c("fmsy", "reffmsy"))
             stop("'consF' has to be either the absolute F (numeric) or 'fmsy'.")
-
-        if(is.numeric(consF)){
-            ## TODO: don't think this is implemented, check mse.R
-            id <- paste0("consF_",consF)
-            template  <- expression(paste0(
-                'function(obs, tacs=NULL, pars=NULL){
-        if(is.null(obs$timeE)){
-             inp <- obs[c("obsC","timeC","obsI","timeI")]
-        }else if(is.null(obs$timeI)){
-             inp <- obs[c("obsC","timeC","obsE","timeE")]
-        }else{
-             inp <- obs[c("obsC","timeC","obsI","timeI","obsE","timeE")]
-        }
-        ## inp <- spict::check.inp(inp, verbose = FALSE)
-        tacs <- iamse:::gettacs(tacs.=tacs, id.="',id,'",
-                        TAC.=rep(0, ',set.$assessmentInterval,'), obs.=inp)
-        return(tacs)
-    }'))
-        }
-
-        if(consF == "fmsy" || consF == "Fmsy" || consF == "FMSY"){
-            id <- "refFmsy"
-            template  <- expression(paste0(
-                'function(obs, tacs=NULL, pars=NULL){
-        if(is.null(obs$timeE)){
-             inp <- obs[c("obsC","timeC","obsI","timeI")]
-        }else if(is.null(obs$timeI)){
-             inp <- obs[c("obsC","timeC","obsE","timeE")]
-        }else{
-             inp <- obs[c("obsC","timeC","obsI","timeI","obsE","timeE")]
-        }
-        ## inp <- spict::check.inp(inp, verbose = FALSE)
-        tacs <- iamse:::gettacs(tacs.=tacs, id.="',id,'",
-                        TAC.=rep(NA, ',set.$assessmentInterval,'), obs.=inp)
-        return(tacs)
-    }'))
-        }
-
-        if(consF == 0){
-            id <- "noF"
-            template  <- expression(paste0(
-                'function(obs, tacs=NULL, pars=NULL){
-        if(is.null(obs$timeE)){
-             inp <- obs[c("obsC","timeC","obsI","timeI")]
-        }else if(is.null(obs$timeI)){
-             inp <- obs[c("obsC","timeC","obsE","timeE")]
-        }else{
-             inp <- obs[c("obsC","timeC","obsI","timeI","obsE","timeE")]
-        }
-        ## inp <- spict::check.inp(inp, verbose = FALSE)
-        tacs <- iamse:::gettacs(tacs.=tacs, id.="',id,'",
-                        TAC.=rep(0, ',set.$assessmentInterval,'), obs.=inp)
-        return(tacs)
-    }'))
-        }
+        id0 <- "refFmsy"
+        ftarget <- function(pars) pars$fmsy
+    }else if(is.numeric(consF) && length(consF) == 1 && consF >= 0){
+        id0 <- if(consF == 0) "noF" else paste0("consF_", consF)
+        fcons <- consF
+        ftarget <- function(pars) fcons
+    }else{
+        stop("'consF' has to be either the absolute F (numeric) or 'fmsy'.")
     }
+    if(is.null(id)) id <- id0
+
+    fun <- function(obs, tacs = NULL, pars = NULL){
+        gettacs(tacs. = tacs, id. = id, F. = rep(ftarget(pars), nint),
+                obs. = obs)
+    }
+    new.hcr(fun, id = id, type = "f", env = env)
+}
 
 
-    ## create HCR as functions
-    ## templati <- eval(parse(text=paste(parse(text = eval(template)),collapse=" ")))
-    ## assign(value=templati, x=id, envir=env)
+#' Define an escapement harvest control rule
+#'
+#' @description An escapement rule leaves a target biomass in the water and
+#'   catches the rest: every advice year, the operating model fishes at the
+#'   fishing mortality that leaves the target total biomass at the end of the
+#'   advice period, and does not fish if the stock is below the target.
+#'   Escapement strategies are common for short-lived stocks, whose
+#'   recruitment depends on the spawners left behind. The target is set on
+#'   the true biomass of the operating model, as for [def.hcr.ref()], so the
+#'   rule shows what an escapement strategy could achieve with perfect
+#'   knowledge.
+#'
+#'   The rule is of `type = "escapement"` (see [hcr()]); the realised catch is
+#'   recorded as its TAC.
+#'
+#' @param target The biomass to leave: `"blim"` (default) or `"bmsy"` for the
+#'   operating model's \eqn{B_{lim}} (`dat$ref$Blim`, which has to be set)
+#'   or \eqn{B_{MSY}} (total biomass), or a positive number for an absolute
+#'   biomass.
+#' @param frac Multiplier of the target, e.g. `frac = 1.5` with
+#'   `target = "blim"` leaves \eqn{1.5 B_{lim}}.
+#' @param Fcap Optional upper limit of the annual fishing mortality: `NULL`
+#'   (default, only `set$maxF`), `"fmsy"` for the operating model's
+#'   \eqn{F_{MSY}}, or a positive number.
+#' @param id Identifier of the rule; by default `"escape_<target>"`, with
+#'   the fraction and the cap if given (e.g. `"escape_1.5blim_capFmsy"`).
+#' @param set. Settings list as returned by [check.set()]; its
+#'   `assessmentInterval` gives the number of years covered by one advice.
+#'
+#' @return The HCR, see [hcr()].
+#'
+#' @examples
+#' set <- check.set()
+#' ## leave Bmsy, but fish at most at Fmsy
+#' esc <- def.hcr.escape(target = "bmsy", Fcap = "fmsy", set. = set)
+#' esc
+#'
+#' @export
+def.hcr.escape <- function(target = "blim", frac = 1, Fcap = NULL,
+                           id = NULL, set. = check.set()){
+    nint <- set.$assessmentInterval
+    if(is.null(nint)) nint <- 1
+    if(!is.numeric(frac) || length(frac) != 1 || !is.finite(frac) || frac <= 0)
+        stop("'frac' has to be a single positive number.")
+    if(is.character(target)){
+        target <- tolower(target)
+        if(length(target) != 1 || !target %in% c("blim", "bmsy"))
+            stop("'target' has to be \"blim\", \"bmsy\" or a positive number.")
+        tlab <- target
+        tget <- if(target == "blim") function(pars){
+            if(is.null(pars$blim) || !is.finite(pars$blim))
+                stop("The escapement rule needs Blim: set dat$ref$Blim, e.g. ",
+                     "dat$ref$Blim <- 0.5 * dat$ref$Bmsy.", call. = FALSE)
+            pars$blim
+        } else function(pars) pars$bmsy
+    }else if(is.numeric(target) && length(target) == 1 && is.finite(target) &&
+             target > 0){
+        tlab <- format(target)
+        tval <- target
+        tget <- function(pars) tval
+    }else stop("'target' has to be \"blim\", \"bmsy\" or a positive number.")
+    if(is.null(Fcap)){
+        clab <- ""
+        cget <- function(pars) NA_real_
+    }else if(is.character(Fcap) && length(Fcap) == 1 && tolower(Fcap) == "fmsy"){
+        clab <- "_capFmsy"
+        cget <- function(pars) pars$fmsy
+    }else if(is.numeric(Fcap) && length(Fcap) == 1 && is.finite(Fcap) && Fcap >= 0){
+        clab <- paste0("_capF", format(Fcap))
+        cval <- Fcap
+        cget <- function(pars) cval
+    }else stop("'Fcap' has to be NULL, \"fmsy\" or a non-negative number.")
+    if(is.null(id))
+        id <- paste0("escape_", if(frac != 1) format(frac) else "", tlab, clab)
+    fr <- frac
 
-    templati <- eval(parse(text = eval(template)))
-    class(templati) <- c(class(templati), "hcr")
-    attributes(templati)$id <- id
-    assign(value=templati, x=id, envir=env)
-
-    ## allow for assigning names
-    invisible(id)
+    fun <- function(obs, tacs = NULL, pars = NULL){
+        gettacs(tacs. = tacs, id. = id, obs. = obs,
+                B. = rep(fr * tget(pars), nint),
+                F. = rep(cget(pars), nint))
+    }
+    new.hcr(fun, id = id, type = "escapement")
 }
 
 
@@ -269,10 +368,8 @@ def.hcr.ref <- function(consF = 0,
 #' optional reduction rules can be used to step down the TAC when performance
 #' is poor (e.g. low biomass or repeated assessment failure).
 #'
-#' The function is usually called for its side effects: it registers a new HCR
-#' with identifier `id` in the `iamse` settings object `set.` and, by default,
-#' also in the supplied environment `env`. The HCR can then be included in
-#' `set$hcr` and evaluated with [run.mse()].
+#' The rule is also the default fallback of the assessment-based rules (see
+#' `nonconvHCR` of [def.hcr.spict.ices()]).
 #'
 #' @param id Character string giving the identifier for this HCR (for example
 #'   `"conscat"`). This label is used when selecting HCRs in `set$hcr` and in
@@ -306,11 +403,11 @@ def.hcr.ref <- function(consF = 0,
 #'   used when evaluating this HCR (e.g. an index into `dat$ref`).
 #' @param set. An `iamse` settings list as returned by [check.set()]. This
 #'   object is updated to include the newly defined HCR.
-#' @param env Environment in which the HCR function is created and stored.
-#'   Defaults to [globalenv()]. In most cases the default should be used.
+#' @param env Deprecated. If an environment, the rule is also assigned there
+#'   under its identifier, as in earlier versions. Default `NULL`.
 #'
-#' @return Invisibly returns the updated `set.` object. The function is called
-#'   for its side effects (defining and registering the HCR).
+#' @return The HCR, see [hcr()]. Put it into `set$hcr`, e.g.
+#'   `set$hcr <- list(def.hcr.ref(set. = set), def.hcr.conscat(set. = set))`.
 #'
 #' @export
 def.hcr.conscat <- function(id = "conscat",
@@ -324,7 +421,7 @@ def.hcr.conscat <- function(id = "conscat",
                             bbtriggerSD = 0,
                             rightRef = 1,
                             set. = check.set(),
-                            env = globalenv()
+                            env = NULL
                             ){
 
     if (!requireNamespace("spict", quietly = TRUE)) {
@@ -334,32 +431,34 @@ def.hcr.conscat <- function(id = "conscat",
 
     if(is.null(constantC)) constantC = NA
 
-    template  <- expression(paste0(
-        'function(obs, tacs = NULL, pars=NULL){
-        red <- ',red,'
-        redyears <- ',redyears,'
-        assessInt <- ',set.$assessmentInterval,'
 
-        ffmsy <- rnorm(1, pars$ffmsy, ',ffmsySD,')
-        ## ffmsy <- runif(1, pars$ffmsy * ',ffmsySD,', pars$ffmsy)
+    assessInt0 <- set.$assessmentInterval
+    fun <- function(obs, tacs = NULL, pars=NULL){
+        red <- red
+        redyears <- redyears
+        assessInt <- assessInt0
+
+        ffmsy <- rnorm(1, pars$ffmsy, ffmsySD)
+        ## ffmsy <- runif(1, pars$ffmsy * ffmsySD, pars$ffmsy)
         ffmsy[ffmsy < 0] <- 0
-        bbtrigger <- rnorm(1, pars$bbmsy*2, ',bbtriggerSD,')
-        ## bbtrigger <- runif(1, pars$bbmsy*2, pars$bbmsy*2 * ',bbtriggerSD,')
+        bbtrigger <- rnorm(1, pars$bbmsy*2, bbtriggerSD)
+        ## bbtrigger <- runif(1, pars$bbmsy*2, pars$bbmsy*2 * bbtriggerSD)
         bbtrigger[bbtrigger < 0] <- 0
 
         obs <- spict::check.inp(obs, verbose = FALSE)
         if(is.null(tacs)){
             indBref <- obs$indBref
         }else{
-            indBref <- as.numeric(as.character(unlist(strsplit(as.character(tacs$indBref[nrow(tacs)]), "-"))))
+            ## as a fallback (nonconvHCR), tacs come from another rule and indBref can be missing
+            indBref <- suppressWarnings(as.numeric(as.character(unlist(strsplit(as.character(tacs$indBref[nrow(tacs)]), "-")))))
         }
         indBref2 <- paste(indBref, collapse="-")
 
 
-        tac <- ',constantC,'
+        tac <- constantC
         if(!is.numeric(tac)){
             annualcatch <- spict::annual(obs$timeC, obs$obsC/obs$dtc, type = "mean") ## CHECK: why not sum?
-            tac <- mean(tail(annualcatch$annvec, ',clyears,'))
+            tac <- mean(tail(annualcatch$annvec, clyears))
             ## accounted for by rep(tac, assessInt) below
             ## ## Account for non-annual assessments
             ## tac <- tac * assessInt
@@ -368,25 +467,25 @@ def.hcr.conscat <- function(id = "conscat",
         ## PA buffer (e.g. 0.2 reduction of TAC) if B < Btrigger proxy or F > Fmsy
         if(is.numeric(red)){
             if(is.null(tacs)){
-                if(',redAlways,'){
+                if(redAlways){
                     barID <- TRUE
                 }else{
                     if(ffmsy > 1 || bbtrigger < 1){
                         barID <- TRUE
                     }else barID <- FALSE
-                    right <- ifelse(runif(1) <= ',rightRef,', barID, !barID)
+                    right <- ifelse(runif(1) <= rightRef, barID, !barID)
                 }
             }else if(any(as.logical(tail(tacs$barID,ceiling(redyears/assessInt-1))),na.rm=TRUE)){
                 ## do not apply if applied during last x years (redyears)
                 barID <- FALSE
             }else{
-                if(',redAlways,'){
+                if(redAlways){
                     barID <- TRUE
                 }else{
                     if(ffmsy > 1 || bbtrigger < 1){
                         barID <- TRUE
                     }else barID <- FALSE
-                    right <- ifelse(runif(1) <= ',rightRef,', barID, !barID)
+                    right <- ifelse(runif(1) <= rightRef, barID, !barID)
                 }
             }
         }else barID <- FALSE
@@ -395,27 +494,17 @@ def.hcr.conscat <- function(id = "conscat",
             tac <- tac * (1-red)
         }
 
-        tac <- rep(tac, ',set.$assessmentInterval,')
-        tacs <- iamse:::gettacs(tacs.=tacs, id. = "',id,'", TAC. = tac, obs.=obs)
+        tac <- rep(tac, assessInt0)
+        tacs <- gettacs(tacs.=tacs, id. = id, TAC. = tac, obs.=obs)
         tacs$hitSC[nrow(tacs)] <- NA
         tacs$barID[nrow(tacs)] <- barID
         tacs$red[nrow(tacs)] <- red
         tacs$indBref[nrow(tacs)] <- indBref2
         tacs$assessInt[nrow(tacs)] <- assessInt
         return(tacs)
-    }'))
+    }
 
-    ## create HCR as functions
-    ## templati <- eval(parse(text=paste(parse(text = eval(template)),collapse=" ")))
-    ## assign(value=templati, x=id, envir=env)
-
-    templati <- eval(parse(text = eval(template)))
-    class(templati) <- c(class(templati), "hcr")
-    attributes(templati)$id <- id
-    assign(value=templati, x=id, envir=env)
-
-    ## allow for assigning names
-    invisible(id)
+    new.hcr(fun, id = id, type = "tac", env = env)
 }
 
 
@@ -423,90 +512,66 @@ def.hcr.conscat <- function(id = "conscat",
 
 #' Define an index-based harvest control rule
 #'
-#' `def.hcr.index()` defines one or more harvest control rules (HCRs) that use
-#' changes in a relative biomass index to set catch advice (TAC) or fishing
-#' mortality. The function constructs HCR functions and assigns them to the
-#' specified environment, typically the global environment, so they can be
-#' used within an MSE framework.
+#' `def.hcr.index()` defines an empirical "x over y" harvest control rule: the
+#' advice is a reference catch multiplied by the ratio of the mean of the last
+#' `x` index values to the mean of the `y` values before those,
+#' \deqn{\text{TAC} = C_\text{ref} \, \bar I_{\text{last } x} /
+#'   \bar I_{\text{previous } y},}
+#' optionally limited by a stability clause and reduced by a precautionary
+#' buffer. With several surveys, the ratio is computed per survey and averaged.
 #'
-#' The generated HCR functions usually take arguments of the form
-#' `function(x, Data, reps, ...)`, where `Data` contains the catch and index
-#' time series and `reps` is the number of stochastic TAC draws (if used).
-#' Internally, the rule uses recent values of a biomass index, applies
-#' stabilisation bounds on year-to-year changes, and can optionally reduce
-#' catch when biomass is low.
+#' The function returns the HCR (see [hcr()]). Like every HCR, it has the
+#' signature `function(obs, tacs = NULL, pars = NULL)`: `obs` holds the
+#' observations, `tacs` the previous advice of the rule, and `pars` the true
+#' state of the operating model, used here only for the precautionary buffer.
 #'
-#' Several arguments (e.g. `id`, `x`, `y`) can be provided as vectors of equal
-#' length, in which case multiple HCRs are created in a single call.
+#' @param id Character string identifying the HCR. Used as the name of the
+#'   created function, in `set$hcr`, and in summaries and plots.
+#' @param x Number of most recent index values in the numerator. Default 2.
+#' @param y Number of index values before those in the denominator. Default 3.
+#' @param stab Logical; if `TRUE` (default), limit the advice to between
+#'   `lower` and `upper` times the reference catch. Whether a bound was hit is
+#'   recorded in the column `hitSC` of `tacs` (1 lower, 2 upper, 0 none).
+#' @param lower,upper Bounds of the stability clause, relative to the
+#'   reference catch. Defaults 0.8 and 1.2 (at most 20\% change).
+#' @param clType Reference catch: `"TAC"` (default) uses the previous advice of
+#'   the rule, and in the first year the mean of the last three observed
+#'   catches; `"observed"` uses the mean of the last `clyears` observed
+#'   catches.
+#' @param clyears Number of observed catches averaged for `clType =
+#'   "observed"`. Default 1.
+#' @param red Precautionary buffer: the advice is multiplied by `1 - red`
+#'   when the perceived fishing mortality is above \eqn{F_{MSY}} or the
+#'   perceived biomass below \eqn{B_{MSY}/2}. `NA` (default) switches it off.
+#'   The perceived status is the true status of the operating model plus
+#'   normal errors with standard deviations `ffmsySD` and `bbtriggerSD`.
+#' @param redyears The buffer is not applied again within `redyears` years of
+#'   its last application. Default 3.
+#' @param redAlways Logical; if `TRUE`, apply the buffer whenever `redyears`
+#'   allows it, regardless of the stock status. Default `FALSE`.
+#' @param ffmsySD,bbtriggerSD Standard deviations of the errors of the
+#'   perceived \eqn{F/F_{MSY}} and \eqn{B/B_{MSY}} used by the buffer.
+#'   Default 0.
+#' @param rightRef Probability that the buffer decision based on the
+#'   perceived status is kept; with probability `1 - rightRef` it is reversed.
+#'   Default 1.
+#' @param assessmentInterval Years covered by one piece of advice. Default 1;
+#'   other values are not supported by the rule yet.
+#' @param env Deprecated. If an environment, the rule is also assigned there
+#'   under its identifier, as in earlier versions. Default `NULL`.
 #'
-#' @param id Character vector giving the identifier(s) for the HCR(s)
-#'   (e.g. `"r23"`). These names are used when referring to the HCR in the
-#'   MSE setup and outputs.
-#' @param x Numeric scalar or vector used to parameterise the index-based
-#'   rule. Together with `y`, it controls how changes in the biomass index
-#'   translate into changes in TAC (e.g. slope, threshold, or tuning factor).
-#' @param y Numeric scalar or vector used alongside `x` to tune the response
-#'   of the HCR to the biomass index. If `x` and `y` are vectors, they must
-#'   have the same length.
-#' @param stab Logical; if `TRUE` (default), apply stabilisation bounds to
-#'   limit year-to-year changes in the TAC or fishing mortality.
-#' @param lower Numeric value giving the lower stabilisation bound, typically
-#'   interpreted as the minimum allowed ratio \eqn{\text{TAC}_{y+1} /
-#'   \text{TAC}_y}. The default is `0.8` (maximum 20\% decrease).
-#' @param upper Numeric value giving the upper stabilisation bound, typically
-#'   interpreted as the maximum allowed ratio \eqn{\text{TAC}_{y+1} /
-#'   \text{TAC}_y}. The default is `1.2` (maximum 20\% increase).
-#' @param clType Character string specifying the type of control variable
-#'   returned by the HCR. Common options include `"TAC"` for catch limits or
-#'   `"F"` for fishing mortality targets. The default is `"TAC"`.
-#' @param clyears Integer specifying the number of recent years used to
-#'   calculate the reference catch level when deriving TAC advice (e.g. mean
-#'   catch over the last `clyears` years).
-#' @param red Optional numeric reduction factor applied to the catch when
-#'   biomass is low (e.g. `0.8` for a 20\% reduction). If `NA` (default), no
-#'   automatic biomass-based reduction is applied.
-#' @param redyears Integer giving the number of years over which the biomass
-#'   condition for reduction is evaluated (e.g. how many years below a
-#'   threshold before the reduction is triggered).
-#' @param redAlways Logical; if `TRUE`, the reduction rule is evaluated and
-#'   applied whenever the criteria are met. If `FALSE`, the reduction may only
-#'   be applied under more restrictive conditions, depending on the internal
-#'   implementation.
-#' @param ffmsySD Non-negative numeric specifying the standard deviation of
-#'   the (log) assessment error in \eqn{F/F_{MSY}} associated with this HCR,
-#'   when simulating perceived stock status.
-#' @param bbtriggerSD Non-negative numeric specifying the standard deviation
-#'   of the (log) assessment error in biomass-related indicators (e.g.
-#'   \eqn{B/B_{trigger}}) associated with this HCR.
-#' @param rightRef Integer index specifying which set of reference points
-#'   should be used when evaluating this HCR (e.g. an index into a reference
-#'   table).
-#' @param assessmentInterval Positive integer giving the interval (in years)
-#'   between full assessments and updates of the advice. The default `1`
-#'   corresponds to annual updates.
-#' @param env Environment in which the generated HCR function(s) are created
-#'   and stored. Defaults to [globalenv()].
+#' @return The HCR, see [hcr()], e.g.
+#'   `set$hcr <- list(def.hcr.index(id = "r23"), def.hcr.index(id = "r12",
+#'   x = 1, y = 2))`.
 #'
-#' @return A character vector with the name(s) of the HCR function(s) created.
-#'   The main purpose of the function is its side effect of defining these HCRs
-#'   in `env`.
+#' @seealso `vignette("hcrs", package = "iamse")`
 #'
 #' @examples
 #' \dontrun{
-#'   ## Define a single index-based HCR with default tuning
-#'   hcr_names <- def.hcr.index(id = "index_HCR")
-#'   hcr_names
-#'
-#'   ## Define several index-based HCRs at once with different tuning
-#'   hcr_names2 <- def.hcr.index(
-#'     id = c("index_low", "index_high"),
-#'     x  = c(0.8, 1.0),
-#'     y  = c(1.2, 1.5)
-#'   )
-#'   hcr_names2
-#'
-#'   ## The created functions are available in the chosen environment
-#'   ls(pattern = "index_", envir = globalenv())
+#'   ## 2 over 3 rule with a 20% stability clause
+#'   set$hcr <- list(def.hcr.index(id = "r23"),
+#'                ## 1 over 2 rule without stability clause
+#'                def.hcr.index(id = "r12", x = 1, y = 2, stab = FALSE))
 #' }
 #'
 #' @export
@@ -525,32 +590,35 @@ def.hcr.index <- function(id = "r23",
                           bbtriggerSD = 0,
                           rightRef=1,
                           assessmentInterval = 1,
-                          env = globalenv()
+                          env = NULL
                           ){
 
     if (!requireNamespace("spict", quietly = TRUE)) {
         stop("The 'spict' package is required for this function. ",
              "Please install it from GitHub: DTUAqua/spict/spict.", call. = FALSE)
     }
+    if(assessmentInterval != 1)
+        stop("def.hcr.index() supports only assessmentInterval = 1: it returns ",
+             "one TAC per advice.", call. = FALSE)
 
-    template  <- expression(paste0(
-        'function(obs, tacs = NULL, pars = NULL){
-        x <- ',x,'
-        y <- ',y,'
-        stab <- ',stab,'
-        lower <- ',lower,'
-        upper <- ',upper,'
-        clyears <- ',clyears,'
-        clType <- "',clType,'"
-        red <- ',red,'
-        redyears <- ',redyears,'
-        assessInt <- ',assessmentInterval,'
 
-        ffmsy <- rnorm(1, pars$ffmsy, ',ffmsySD,')
-        ## ffmsy <- runif(1, pars$ffmsy * ',ffmsySD,', pars$ffmsy)
+    fun <- function(obs, tacs = NULL, pars = NULL){
+        x <- x
+        y <- y
+        stab <- stab
+        lower <- lower
+        upper <- upper
+        clyears <- clyears
+        clType <- clType
+        red <- red
+        redyears <- redyears
+        assessInt <- assessmentInterval
+
+        ffmsy <- rnorm(1, pars$ffmsy, ffmsySD)
+        ## ffmsy <- runif(1, pars$ffmsy * ffmsySD, pars$ffmsy)
         ffmsy[ffmsy < 0] <- 0
-        bbtrigger <- rnorm(1, pars$bbmsy*2, ',bbtriggerSD,')
-        ## bbtrigger <- runif(1, pars$bbmsy*2, pars$bbmsy*2 * ',bbtriggerSD,')
+        bbtrigger <- rnorm(1, pars$bbmsy*2, bbtriggerSD)
+        ## bbtrigger <- runif(1, pars$bbmsy*2, pars$bbmsy*2 * bbtriggerSD)
         bbtrigger[bbtrigger < 0] <- 0
 
         obs <- spict::check.inp(obs, verbose = FALSE)
@@ -563,17 +631,18 @@ def.hcr.index <- function(id = "r23",
         ## benchmark (only benchmark in spict)
         bmID <- FALSE
         inds <- obs$obsI
-        if(length(inds) > 1){
-            ## WHAT TO DO IF SEVERAL INDICES AVAILABLE? ## for now: mean
-            indtab <- do.call(rbind, inds)
-            ind <- apply(indtab, 2, mean)
-        }else{
-            ind <- unlist(inds)
-        }
-        ninds <- length(ind)
-        inum <- ind[(ninds-(x-1)):ninds]
-        iden <- ind[(ninds-(x+y-1)):(ninds-x)]
-        r <- r0 <- mean(inum, na.rm = TRUE)/mean(iden, na.rm = TRUE)
+        if(!is.list(inds)) inds <- list(inds)
+        ## ratio of the last x to the preceding y values, per index; with
+        ## several indices the mean ratio. Indices can differ in length (a
+        ## survey after the assessment has one value less) and in
+        ## catchability, so they are not combined value by value.
+        rs <- sapply(inds, function(ind){
+            ninds <- length(ind)
+            inum <- ind[(ninds-(x-1)):ninds]
+            iden <- ind[(ninds-(x+y-1)):(ninds-x)]
+            mean(inum, na.rm = TRUE)/mean(iden, na.rm = TRUE)
+        })
+        r <- r0 <- mean(rs)
         ## account for seasonal and annual catches
         ## cl <- sum(tail(obs$obsC, tail(1/obs$dtc,1))) ## CHECK: dtc required?
         if(clType == "observed"){
@@ -594,33 +663,33 @@ def.hcr.index <- function(id = "r23",
         if(stab){
             cllo <- cl * lower
             clup <- cl * upper
-            if(any(tac < cllo)) hitSC <- 1 else hitSC <- 0
-            if(any(tac > clup)) hitSC <- 2 else hitSC <- 0
+            hitSC <- 0; if(any(tac < cllo)) hitSC <- 1
+            if(any(tac > clup)) hitSC <- 2
             tac[tac < cllo] <- cllo
             tac[tac > clup] <- clup
         }else hitSC <- 0
         ## PA buffer (e.g. 0.2 reduction of TAC) if B < Btrigger proxy or F > Fmsy
         if(is.numeric(red)){
             if(is.null(tacs)){
-                if(',redAlways,'){
+                if(redAlways){
                     barID <- TRUE
                 }else{
                     if(ffmsy > 1 || bbtrigger < 1){
                         barID <- TRUE
                     }else barID <- FALSE
-                    barID <- ifelse(runif(1) <= ',rightRef,', barID, !barID)
+                    barID <- ifelse(runif(1) <= rightRef, barID, !barID)
                 }
             }else if(any(as.logical(tail(tacs$barID,ceiling(redyears/assessInt-1))),na.rm=TRUE)){
                 ## do not apply if applied during last x years (redyears)
                 barID <- FALSE
             }else{
-                if(',redAlways,'){
+                if(redAlways){
                     barID <- TRUE
                 }else{
                     if(ffmsy > 1 || bbtrigger < 1){
                         barID <- TRUE
                     }else barID <- FALSE
-                    barID <- ifelse(runif(1) <= ',rightRef,', barID, !barID)
+                    barID <- ifelse(runif(1) <= rightRef, barID, !barID)
                 }
             }
         }else barID <- FALSE
@@ -628,7 +697,7 @@ def.hcr.index <- function(id = "r23",
         if(barID){
             tac <- tac * (1-red)
         }
-        tacs <- iamse:::gettacs(tacs.=tacs, id. = "',id,'", TAC. = tac, obs. = obs)
+        tacs <- gettacs(tacs.=tacs, id. = id, TAC. = tac, obs. = obs)
         tacs$hitSC[nrow(tacs)] <- hitSC
         tacs$barID[nrow(tacs)] <- barID
         tacs$red[nrow(tacs)] <- red
@@ -641,19 +710,9 @@ def.hcr.index <- function(id = "r23",
         tacs$bmID[nrow(tacs)] <- bmID
         tacs$assessInt[nrow(tacs)] <- assessInt
         return(tacs)
-    }'))
+    }
 
-    ## create HCR as functions
-    ## templati <- eval(parse(text=paste(parse(text = eval(template)),collapse=" ")))
-    ## assign(value=templati, x=id, envir=env)
-
-    templati <- eval(parse(text = eval(template)))
-    class(templati) <- c(class(templati), "hcr")
-    attributes(templati)$id <- id
-    assign(value=templati, x=id, envir=env)
-
-    ## allow for assigning names
-    invisible(id)
+    new.hcr(fun, id = id, type = "tac", env = env)
 }
 
 
@@ -769,10 +828,10 @@ def.hcr.index <- function(id = "r23",
 #'   predefined catch level in an initial period or over an interval. Default
 #'   is `NA`.
 #'
-#' @param nonconvHCR Character string giving the name of an alternative HCR to
-#'   be used if the SPiCT assessment does not converge. Default is `"conscat"`,
-#'   which typically corresponds to a constant-catch rule defined by
-#'   [def.hcr.conscat()].
+#' @param nonconvHCR HCR used when the assessment fails, e.g.
+#'   `def.hcr.conscat(set. = set)`. `NULL` (default) uses the constant-catch
+#'   rule of [def.hcr.conscat()] with its defaults. The name of an HCR function
+#'   in the global environment is accepted from earlier versions.
 #'
 #' @param clType Character string specifying the type of control variable
 #'   returned by the HCR, e.g. `"TAC"` for catch advice. Used in combination
@@ -793,14 +852,13 @@ def.hcr.index <- function(id = "r23",
 #' @param bm Logical or numeric. If `FALSE` (default), no explicit benchmarks
 #'   are applied. If a positive integer is supplied (e.g. `5`), the biomass
 #'   reference `Bref` may be redefined every `bm` years (benchmarking).
-#' @param env Environment in which the generated HCR function(s) are created
-#'   and stored. Defaults to [globalenv()].
+#' @param env Deprecated. If an environment, the rule is also assigned there
+#'   under its identifier, as in earlier versions. Default `NULL`.
 #' @param scenario Optional label (character or `NA`) used to identify the
 #'   scenario associated with this HCR in subsequent summaries and plots.
 #'
-#' @return A character vector containing the name(s) of the HCR function(s)
-#'   created. The main purpose of the function is its side effect of defining
-#'   SPiCT-based HCRs in `env`.
+#' @return The HCR, see [hcr()]. Put it into `set$hcr`, e.g.
+#'   `set$hcr <- list(def.hcr.ref(set. = set), def.hcr.spict())`.
 #'
 #' @details
 #' This function assumes that the **spict** package is available and that the
@@ -848,14 +906,14 @@ def.hcr.spict <- function(id = "spict-msy",
                           cpvec = FALSE,
                           halfAssessInt = FALSE,
                           intC = NA,
-                          nonconvHCR = "conscat",
+                          nonconvHCR = NULL,
                           clType = "TAC",
                           clyears = 1,
                           stab = FALSE,
                           lower = 0.8,
                           upper = 1.2,
                           bm = FALSE,  ## e.g. 5 => re-defining Bref at every benchmark
-                          env = globalenv(),
+                          env = NULL,
                           scenario = NA
                           ) {
 
@@ -882,8 +940,35 @@ def.hcr.spict <- function(id = "spict-msy",
     if(is.null(prob)) prob <- 0.95
     breakpointB1 <- breakpointB[1]
     breakpointB2 <- breakpointB[2]
+    ## spict::get.TAC() rejects NA: a single breakpoint is c(b), not c(b, NA)
+    bpB <- breakpointB[!is.na(breakpointB)]
+    if(length(bpB) == 0) bpB <- 0
 
-  template  <- expression(paste0('function(obs, tacs = NULL, pars=NULL){
+
+    ## features of a development version of spict
+    useBref <- brule %in% c(1, 2)
+    if(useBref && !exists("set.bref", envir = asNamespace("spict"), inherits = FALSE))
+        stop("brule = ", brule, " uses biomass reference levels (set.bref()), ",
+             "which the installed spict does not provide. They are on the ",
+             "'pubFF' branch: remotes::install_github(\"tokami/spict/spict\", ",
+             "ref = \"pubFF\"). brule = 0 works with the released spict.",
+             call. = FALSE)
+    if(isTRUE(cpvec) && !"cpvec" %in% names(formals(spict:::get.TAC)))
+        stop("cpvec = TRUE needs a spict version whose get.TAC() has the ",
+             "argument cpvec (e.g. the 'pubFF' branch of tokami/spict).",
+             call. = FALSE)
+    ## get.TAC() with the arguments the installed spict knows; the checks
+    ## above make sure that only arguments at their defaults are dropped
+    getTAC <- function(...){
+        a <- list(...)
+        keep <- names(a) == "" | names(a) %in% names(formals(spict:::get.TAC))
+        do.call(spict:::get.TAC, a[keep])
+    }
+
+    ## resolved now, so that the fallback travels with the rule
+    setfb <- check.set(); setfb$assessmentInterval <- assessmentInterval
+    nonconvHCR <- resolve.fallback(nonconvHCR, setfb)
+    fun <- function(obs, tacs = NULL, pars=NULL){
 
 if(is.null(obs$timeE)){
 
@@ -898,28 +983,28 @@ inp <- obs[c("obsC","timeC","obsE","timeE")]
 inp <- obs[c("obsC","timeC","obsI","timeI","obsE","timeE")]
 }
 
-        func2 <- get("',nonconvHCR,'")
-        inp$reportmode <- ',reportmode,'
-        inp$dteuler <- ',dteuler,'
-        inp$stabilise <- ',stabilise,'
-        bfac <- ',bfac,'
-        bm <- ',bm,'
-        fixn <- ',fixn,'
-        prob <- ',prob,'
-        lower <- ',lower,'
-        upper <- ',upper,'
-        probtar <- ',probtar,'
-        red <- ',red,'
-        redyears <- ',redyears,'
-        rai <- ',rai,'
-        brule <- ',brule,'
-        assessInt <- ',assessmentInterval,'
-        clyears <- ',clyears,'
-        clType <- "',clType,'"
-        nyBref <- ',nyBref,'
+        func2 <- nonconvHCR
+        inp$reportmode <- reportmode
+        inp$dteuler <- dteuler
+        inp$stabilise <- stabilise
+        bfac <- bfac
+        bm <- bm
+        fixn <- fixn
+        prob <- prob
+        lower <- lower
+        upper <- upper
+        probtar <- probtar
+        red <- red
+        redyears <- redyears
+        rai <- rai
+        brule <- brule
+        assessInt <- assessmentInterval
+        clyears <- clyears
+        clType <- clType
+        nyBref <- nyBref
         ## Intermediate year
-        manstart <- inp$timeC[length(inp$timeC)] + 1 + ',manstartdY,' ## assumes annual catches
-        if(',halfAssessInt,'){
+        manstart <- inp$timeC[length(inp$timeC)] + 1 + manstartdY ## assumes annual catches
+        if(halfAssessInt){
             inp$maninterval <- c(manstart, manstart + 1)
         }else{
             inp$maninterval <- c(manstart, manstart + assessInt)
@@ -928,27 +1013,21 @@ inp <- obs[c("obsC","timeC","obsI","timeI","obsE","timeE")]
         ## Check inp
         inp <- spict::check.inp(inp, verbose = FALSE)
         ## priors
-        inp$priors$logn <- c(',priorlogn[1],',',priorlogn[2],',',priorlogn[3],')
-        inp$priors$logsdf <- c(',priorlogsdf[1],',',priorlogsdf[2],',',
-        priorlogsdf[3],')
-        inp$priors$logsdc <- c(',priorlogsdc[1],',',priorlogsdc[2],',',
-        priorlogsdc[3],')
-        inp$priors$logalpha <- c(',priorlogalpha[1],',',priorlogalpha[2],',',
-        priorlogalpha[3],')
-        inp$priors$logbeta <- c(',priorlogbeta[1],',',priorlogbeta[2],',',
-        priorlogbeta[3],')
-        inp$priors$logbkfrac <- c(',priorlogbkfrac[1],',',priorlogbkfrac[2],',',
-        priorlogbkfrac[3],')
-        inp$priors$logr <- c(',priorlogr[1],',',priorlogr[2],',',priorlogr[3],')
+        inp$priors$logn <- c(priorlogn[1],priorlogn[2],priorlogn[3])
+        inp$priors$logsdf <- c(priorlogsdf[1],priorlogsdf[2],priorlogsdf[3])
+        inp$priors$logsdc <- c(priorlogsdc[1],priorlogsdc[2],priorlogsdc[3])
+        inp$priors$logalpha <- c(priorlogalpha[1],priorlogalpha[2],priorlogalpha[3])
+        inp$priors$logbeta <- c(priorlogbeta[1],priorlogbeta[2],priorlogbeta[3])
+        inp$priors$logbkfrac <- c(priorlogbkfrac[1],priorlogbkfrac[2],priorlogbkfrac[3])
+        inp$priors$logr <- c(priorlogr[1],priorlogr[2],priorlogr[3])
         ## Catch for intermediate year
-        if(is.na(',intC,')){
+        if(is.na(intC)){
             intC2 <- NULL
         }else{
             if(is.null(tacs)){
-                intC2 <- tail(inp$obsC,',manstartdY,') ## does not account for seasonal catches!
+                intC2 <- tail(inp$obsC,manstartdY) ## does not account for seasonal catches!
             }else{
-                intC2 <- tacs[nrow(tacs),paste0("TAC",assessInt)] * ',
-        manstartdY,'
+                intC2 <- tacs[nrow(tacs),paste0("TAC",assessInt)] * manstartdY
             }
         }
         if(is.numeric(fixn) && !is.na(fixn)){
@@ -990,21 +1069,21 @@ inp <- obs[c("obsC","timeC","obsI","timeI","obsE","timeE")]
 ## if(save.fits){
 ## inp$reportmode <- 0
 ## }
-## if(',scenario,' == 1){
+## if(scenario == 1){
 ## if(inp$nobsC > 50) inp$stdevfacC[51] <- 0.1
 ## if(inp$nobsC > 51) inp$stdevfacC[52] <- 0.1
 ## }
-## if(',scenario,' == 2){
+## if(scenario == 2){
 ## inp$priors$logsdf <- c(2,0.5,1)
 ## inp$priors$logsdc <- c(log(0.15),0.5,1)
 ## }
-        fit <- try(fit.spict(inp), silent=TRUE)
+        fit <- try(spict::fit.spict(inp), silent=TRUE)
 ## if(save.fits){
-## save(fit, file = paste0("fit_",inp$nobsC,"_",',scenario,',".RData"))
+## save(fit, file = paste0("fit_",inp$nobsC,"_",scenario,".RData"))
 ## }
 ##  try(plot(fit),silent=TRUE)
         ## non-convergence
-        if(class(fit) == "try-error" || fit$opt$convergence != 0 || any(is.infinite(fit$sd))){
+        if(inherits(fit, "try-error") || fit$opt$convergence != 0 || any(is.infinite(fit$sd))){
             tacs <- func2(inp, tacs, pars)
             tacs$conv[nrow(tacs)] <- FALSE
             tacs$indBref[nrow(tacs)] <- indBref2
@@ -1017,7 +1096,7 @@ inp <- obs[c("obsC","timeC","obsI","timeI","obsE","timeE")]
         if(clType == "observed"){
             cl <- mean(tail(inp$obsC, clyears))
         }else if(clType == "estimated"){
-            cl <- mean(tail(get.par("logCpred",fit, exp=TRUE)[,2], clyears))
+            cl <- mean(tail(spict::get.par("logCpred",fit, exp=TRUE)[,2], clyears))
         }else if(clType == "TAC"){
             if(is.null(tacs)){
                 cl <- mean(tail(inp$obsC, clyears))
@@ -1026,39 +1105,39 @@ inp <- obs[c("obsC","timeC","obsI","timeI","obsE","timeE")]
                 cl <- tacs[nrow(tacs),paste0("TAC",assessInt)]
             }
         }
-        fmfmsy <- try(get.par("logFmFmsynotS",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
+        fmfmsy <- try(spict::get.par("logFmFmsynotS",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
         if(!is.numeric(fmfmsy)) print(paste0("fmfmsy not numeric. fmfmsy: ", fmfmsy))
         if(all(is.numeric(fmfmsy))){
             fmfmsy <- round(fmfmsy,2)
         }else fmfmsy <- c(NA, NA)
         names(fmfmsy) <- c("fmfmsy.est","fmfmsy.sd")
-        bpbmsy <- try(get.par("logBpBmsy",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
+        bpbmsy <- try(spict::get.par("logBpBmsy",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
         if(all(is.numeric(bpbmsy))){
             bpbmsy <- round(bpbmsy,2)
         }else bpbmsy <- c(NA,NA)
         names(bpbmsy) <- c("bpbmsy.est","bpbmsy.sd")
-        cp <- try(get.par("logCp",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
+        cp <- try(spict::get.par("logCp",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
         if(all(is.numeric(cp))){
             cp <- round(cp,2)
         }else cp <- c(NA,NA)
         names(cp) <- c("cp.est","cp.sd")
         ##
-        fmsy <- try(get.par("logFmsy",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
+        fmsy <- try(spict::get.par("logFmsy",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
         if(all(is.numeric(fmsy))){
             fmsy <- round(fmsy,2)
         }else fmsy <- c(NA,NA)
         names(fmsy) <- c("fmsy.est","fmsy.sd")
-        bmsy <- try(get.par("logBmsy",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
+        bmsy <- try(spict::get.par("logBmsy",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
         if(all(is.numeric(bmsy))){
             bmsy <- round(bmsy,2)
         }else bmsy <- c(NA,NA)
         names(bmsy) <- c("bmsy.est","bmsy.sd")
-        sdb <- try(get.par("logsdb",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
+        sdb <- try(spict::get.par("logsdb",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
         if(all(is.numeric(sdb))){
             sdb <- round(sdb,2)
         }else sdb <- c(NA,NA)
         names(sdb) <- c("sdb.est","sdb.sd")
-        sdi <- try(get.par("logsdi",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
+        sdi <- try(spict::get.par("logsdi",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
         if(all(is.numeric(sdi))){
             sdi <- round(sdi,2)
             sdi <- as.numeric(t(sdi))
@@ -1066,32 +1145,32 @@ inp <- obs[c("obsC","timeC","obsI","timeI","obsE","timeE")]
             sdi <- rep(c(NA,NA),nis)
         }
         names(sdi) <- paste0(rep(c("sdi.est","sdi.sd"),nis),rep(1:nis,each=2))
-        sdf <- try(get.par("logsdf",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
+        sdf <- try(spict::get.par("logsdf",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
         if(all(is.numeric(sdf))){
             sdf <- round(sdf,2)
         }else sdf <- c(NA,NA)
         names(sdf) <- c("sdf.est","sdf.sd")
-        sdc <- try(get.par("logsdc",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
+        sdc <- try(spict::get.par("logsdc",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
         if(all(is.numeric(sdc))){
             sdc <- round(sdc,2)
         }else sdc <- c(NA,NA)
         names(sdc) <- c("sdc.est","sdc.sd")
-        bmbmsy <- try(get.par("logBmBmsy",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
+        bmbmsy <- try(spict::get.par("logBmBmsy",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
         if(all(is.numeric(bmbmsy))){
             bmbmsy <- round(bmbmsy,2)
         }else bmbmsy <- c(NA,NA)
         names(bmbmsy) <- c("bmbmsy.est","bmbmsy.sd")
-        nest <- try(get.par("logn",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
+        nest <- try(spict::get.par("logn",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
         if(all(is.numeric(nest))){
             nest <- round(nest,2)
         }else nest <- c(NA,NA)
         names(nest) <- c("n.est","n.sd")
-        Kest <- try(get.par("logK",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
+        Kest <- try(spict::get.par("logK",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
         if(all(is.numeric(Kest))){
             Kest <- round(Kest,2)
         }else Kest <- c(NA,NA)
         names(Kest) <- c("K.est","K.sd")
-        mest <- try(get.par("logm",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
+        mest <- try(spict::get.par("logm",fit, exp=TRUE)[,c(2,4)],silent=TRUE)
         if(all(is.numeric(mest))){
             mest <- round(mest,2)
         }else mest <- c(NA,NA)
@@ -1113,6 +1192,7 @@ inp <- obs[c("obsC","timeC","obsI","timeI","obsE","timeE")]
             return(tacs)
         }
 
+        if(useBref){
         ## resetting brefs at benchmark
         if(bmID){
             logB <- fit$obj$report(fit$obj$env$last.par.best)$logB[inp$indest]
@@ -1149,7 +1229,11 @@ inp <- obs[c("obsC","timeC","obsI","timeI","obsE","timeE")]
             tacs$rwF[nrow(tacs)] <- rwF
             return(tacs)
         }else{
-            fit <- try(set.bref(fit, indBref = indBref),silent=TRUE)
+            ## set.bref() is on the pubFF branch of spict only (checked
+            ## when the rule is defined)
+            fit <- try(get("set.bref", envir = asNamespace("spict"))(
+                fit, indBref = indBref), silent = TRUE)
+        }
         }
 
         ## get TAC
@@ -1167,34 +1251,35 @@ inp <- obs[c("obsC","timeC","obsI","timeI","obsE","timeE")]
 
         ## Indicators
         ## -----------------------
-        if("',btar,'" == "bmsy"){
-            logBpBtar <- get.par("logBpBmsy", fit, exp = FALSE)
-        }else if("',btar,'" == "btrigger"){
-            logBpBtar <- get.par("logBpBtrigger", fit, exp = FALSE)
+        if(btar == "bmsy"){
+            logBpBtar <- spict::get.par("logBpBmsy", fit, exp = FALSE)
+        }else if(btar == "btrigger"){
+            logBpBtar <- spict::get.par("logBpBtrigger", fit, exp = FALSE)
         }else stop("btar not known. Use either bmsy or btrigger")
-        logFmFtar <- get.par("logFmFmsynotS", fit, exp = FALSE)
+        logFmFtar <- spict::get.par("logFmFmsynotS", fit, exp = FALSE)
         bindi <- exp(qnorm(probtar, logBpBtar[2], logBpBtar[4]))
         findi <- exp(qnorm(1-probtar, logFmFtar[2], logFmFtar[4]))
-        indBref2 <- paste(fit$inp$indBref, collapse="-")
-        logBpBref <- get.par("logBpBref", fit, exp = FALSE)
-        medbpbref <- as.numeric(exp(logBpBref[,2]))
-        bpbref <- exp(qnorm(1-prob, logBpBref[2], logBpBref[4]))
+        if(useBref){
+            indBref2 <- paste(fit$inp$indBref, collapse="-")
+            logBpBref <- spict::get.par("logBpBref", fit, exp = FALSE)
+            medbpbref <- as.numeric(exp(logBpBref[,2]))
+            bpbref <- exp(qnorm(1-prob, logBpBref[2], logBpBref[4]))
+        }
         barID <- FALSE
         if(brule == 0){
             ## standard rule
-            tac <- try(spict:::get.TAC(fit,
+            tac <- try(getTAC(fit,
                                        ## bfac = bfac,                    ## not in pubFF yet
-                                       ## bref.type = "',brefType,'",     ## not in pubFF yet
-                                       fractiles = list(catch = ',frc,',
-                                                        ffmsy = ',frff,',
-                                                        bbmsy = ',frbb,',
-                                                        bmsy  = ',frb,',
-                                                        fmsy  = ',frf,'),
-                                       breakpointB = c(',breakpointB1,',',
-breakpointB2,'),
-                                       evalBreakpointB = ',evalBreakpointB,',
-                                       cpvec = ',cpvec,',
-                                       safeguardB = list(limitB = ',limitB,',prob = prob),
+                                       ## bref.type = brefType,     ## not in pubFF yet
+                                       fractiles = list(catch = frc,
+                                                        ffmsy = frff,
+                                                        bbmsy = frbb,
+                                                        bmsy  = frb,
+                                                        fmsy  = frf),
+                                       breakpointB = bpB,
+                                       evalBreakpointB = evalBreakpointB,
+                                       cpvec = cpvec,
+                                       safeguardB = list(limitB = limitB,prob = prob),
                                        intermediatePeriodCatch = intC2,
                                        verbose = FALSE),
                        silent = TRUE)
@@ -1212,19 +1297,18 @@ breakpointB2,'),
                 tacs$rwF[nrow(tacs)] <- rwF
                 return(tacs)
             }
-            tac <- try(spict:::get.TAC(fit,
+            tac <- try(getTAC(fit,
                                        bfac = bfac,
-                                       bref.type = "',brefType,'",
-                                       fractiles = list(catch = ',frc,',
-                                                        ffmsy = ',frff,',
-                                                        bbmsy = ',frbb,',
-                                                        bmsy  = ',frb,',
-                                                        fmsy  = ',frf,'),
-                                       breakpointB = c(',breakpointB1,',',
-breakpointB2,'),
-                                       evalBreakpointB = ',evalBreakpointB,',
-                                       cpvec = ',cpvec,',
-                                       safeguardB = list(limitB = ',limitB,',prob = prob),
+                                       bref.type = brefType,
+                                       fractiles = list(catch = frc,
+                                                        ffmsy = frff,
+                                                        bbmsy = frbb,
+                                                        bmsy  = frb,
+                                                        fmsy  = frf),
+                                       breakpointB = bpB,
+                                       evalBreakpointB = evalBreakpointB,
+                                       cpvec = cpvec,
+                                       safeguardB = list(limitB = limitB,prob = prob),
                                        intermediatePeriodCatch = intC2,
                                        verbose = FALSE),
                        silent = TRUE)
@@ -1235,7 +1319,7 @@ breakpointB2,'),
                     ## do not apply if applied during last x years (redyears)
                     barID <- FALSE
                 }else{
-                    if(',redAlways,'){
+                    if(redAlways){
                         barID <- TRUE
                     }else{
                         if((bindi - 1) < -1e-3 || (1 - findi) < -1e-3){
@@ -1266,19 +1350,18 @@ breakpointB2,'),
                 ## Overfished
                 ## -----------------------
                 ## -> find F that meets pi
-                tac <- try(spict:::get.TAC(fit,
+                tac <- try(getTAC(fit,
                                            bfac = bfac,
-                                           bref.type = "',brefType,'",
-                                           fractiles = list(catch = ',frc,',
-                                                            ffmsy = ',frff,',
-                                                            bbmsy = ',frbb,',
-                                                            bmsy  = ',frb,',
-                                                            fmsy  = ',frf,'),
-                                           breakpointB = c(',breakpointB1,',',
-breakpointB2,'),
-                                           evalBreakpointB = ',evalBreakpointB,',
-                                           cpvec = ',cpvec,',
-                                           safeguardB = list(limitB = ',limitB,',prob = prob),
+                                           bref.type = brefType,
+                                           fractiles = list(catch = frc,
+                                                            ffmsy = frff,
+                                                            bbmsy = frbb,
+                                                            bmsy  = frb,
+                                                            fmsy  = frf),
+                                           breakpointB = bpB,
+                                           evalBreakpointB = evalBreakpointB,
+                                           cpvec = cpvec,
+                                           safeguardB = list(limitB = limitB,prob = prob),
                                            intermediatePeriodCatch = intC2,
                                            verbose = FALSE),
                            silent = TRUE)
@@ -1286,7 +1369,7 @@ breakpointB2,'),
                 ## Indication of overfishing
                 ## -----------------------
                 ## -> reduce F/TAC by red%
-                tac <- try(spict:::get.TAC(fit,
+                tac <- try(getTAC(fit,
                                            ffac = 1 * (1-red),
                                            intermediatePeriodCatch = intC2,
                                            verbose = FALSE),
@@ -1295,7 +1378,7 @@ breakpointB2,'),
                 ## No indication of overfishing
                 ## -----------------------
                 ## -> raise F/TAC by rai%
-                tac <- try(spict:::get.TAC(fit,
+                tac <- try(getTAC(fit,
                                            ffac = 1 * (1+rai),
                                            intermediatePeriodCatch = intC2,
                                            verbose = FALSE),
@@ -1305,12 +1388,12 @@ breakpointB2,'),
             ##     ## Indication of overfishing
             ##     ## -----------------------
             ##     ## -> reduce TAC by red%
-            ##     tac <- ',red,' * cl
+            ##     tac <- red * cl
             ## }else{
             ##     ## No indication of overfishing
             ##     ## -----------------------
             ##     ## -> raise TAC by rai%
-            ##     tac <- ',rai,' * cl
+            ##     tac <- rai * cl
             ## }
         }
 
@@ -1326,11 +1409,11 @@ breakpointB2,'),
             return(tacs)
         }
 
-        if(',stab,'){
+        if(stab){
             cllo <- cl * lower
             clup <- cl * upper
-            if(any(tac < cllo)) hitSC <- 1 else hitSC <- 0
-            if(any(tac > clup)) hitSC <- 2 else hitSC <- 0
+            hitSC <- 0; if(any(tac < cllo)) hitSC <- 1
+            if(any(tac > clup)) hitSC <- 2
             tac[tac < cllo] <- cllo
             tac[tac > clup] <- clup
         }else hitSC <- 0
@@ -1340,15 +1423,15 @@ breakpointB2,'),
             tac <- tac * (1-red)
         }
 
-        if(!',cpvec,' && assessInt > 1){
+        if(!cpvec && assessInt > 1){
              tac <- rep(tac / assessInt, assessInt)
         }
-        if(',halfAssessInt,'){
+        if(halfAssessInt){
             tac <- rep(tac, assessInt)
         }
 
         names(tac) <- paste0("TAC", seq(length(tac)))
-        tactmp <- data.frame(t(tac), id="',id,'", hitSC=hitSC,
+        tactmp <- data.frame(t(tac), id=id, hitSC=hitSC,
                              red=red, barID=barID, sd=NA, conv = TRUE)
         tactmp <- data.frame(c(tactmp, quantstmp,
                                indBref = indBref2, bmID=bmID,
@@ -1362,47 +1445,57 @@ breakpointB2,'),
         }
 
         return(tacs)
-    }'))
+    }
 
-    ## create HCR as functions
-    ## templati <- eval(parse(text=paste(parse(text = eval(template)),collapse=" ")))
-    ## assign(value=templati, x=id, envir=env)
-
-    templati <- eval(parse(text = eval(template)))
-    class(templati) <- c(class(templati), "hcr")
-    attributes(templati)$id <- id
-    assign(value=templati, x=id, envir=env)
-
-    ## allow for assigning names
-    invisible(id)
+    new.hcr(fun, id = id, type = "tac", env = env)
 }
 
 
 
 
-#' def.hcr.sam
-#' @title Define harvest control rule for SAM
+#' Define a SAM-based harvest control rule
+#'
+#' @description `def.hcr.sam()` defines a rule that fits the state-space
+#'   assessment model SAM (package `stockassessment`) with its default
+#'   configuration to the catch and index observations at age, and advises
+#'   the catch of the short-term forecast at status quo fishing mortality.
+#'   If the fit or the forecast fails, the fallback rule `nonconvHCR` gives
+#'   the advice and the replicate is marked as not converged.
 #'
 #' @param id Name/ID of HCR. Default: "sam"
-#' @param nonconvHCR HCR if SAM does not converge. Default: "conscat" (constant catch).
-#' @param silent silent
-#' @param verbose verbose
-#' @param env Environment. Default: globalenv()
+#' @param nonconvHCR HCR used when the assessment fails, e.g.
+#'   `def.hcr.conscat(set. = set)`. `NULL` (default) uses the constant-catch
+#'   rule of [def.hcr.conscat()] with its defaults. The name of an HCR function
+#'   in the global environment is accepted from earlier versions.
+#' @param silent Logical; passed to `stockassessment::sam.fit()`. Default
+#'   `TRUE`.
+#' @param verbose Logical; print a message when the assessment fails.
+#'   Default `FALSE`.
+#' @param env Deprecated. If an environment, the rule is also assigned there
+#'   under its identifier, as in earlier versions. Default `NULL`.
 #'
+#' @return The HCR, see [hcr()]. Put it into `set$hcr`, e.g.
+#'   `set$hcr <- list(def.hcr.ref(set. = set), def.hcr.sam())`.
+#'
+#' @note Needs the package `stockassessment` (not on CRAN, see
+#'   <https://github.com/fishfollower/SAM>).
 #'
 #' @export
 #'
 def.hcr.sam <- function(id = "sam",
-                        nonconvHCR = "conscat",
+                        nonconvHCR = NULL,
                         silent = TRUE,
                         verbose = FALSE,
-                        env = globalenv()
+                        env = NULL
                         ){
 
-    template  <- expression(paste0('function(obs, tacs = NULL, pars=NULL){
-    silent <- ',silent,'
-    verbose <- ',verbose,'
-    func <- get("',nonconvHCR,'")
+
+    ## resolved now, so that the fallback travels with the rule
+    nonconvHCR <- resolve.fallback(nonconvHCR, check.set())
+    fun <- function(obs, tacs = NULL, pars=NULL){
+    silent <- silent
+    verbose <- verbose
+    func <- nonconvHCR
 
     ## setup SAM data
     dat <- stockassessment::setup.sam.data(surveys = obs$obsIA,
@@ -1429,7 +1522,7 @@ def.hcr.sam <- function(id = "sam",
                                         silent=silent),
                silent=TRUE)
 
-    if(class(fit) == "try-error"){
+    if(inherits(fit, "try-error")){
         if(verbose) cat("Error in model fitting.\n")
         tacs <- func(obs, tacs=tacs, pars=pars)
         tacs$conv[nrow(tacs)] <- FALSE
@@ -1443,7 +1536,7 @@ def.hcr.sam <- function(id = "sam",
         ## fore = forecast(fit, nextssb = c(NA,ssbref), fval = c(1,NA))  ## doesnt work
         fore <- try(stockassessment::forecast(fit, fval = c(1,1)), silent = TRUE)
 
-        if(class(fore) == "try-error"){
+        if(inherits(fore, "try-error")){
             if(verbose) cat("Error in model fitting.\n")
             tacs <- func(obs, tacs=tacs, pars=pars)
             tacs$conv[nrow(tacs)] <- FALSE
@@ -1462,41 +1555,53 @@ def.hcr.sam <- function(id = "sam",
             ## fitplot(fit)
 
             ## write output object
-            tacs <- iamse:::gettacs(tacs.=tacs, id.="',id,'", TAC.=tac, obs.=obs)
+            tacs <- gettacs(tacs.=tacs, id.=id, TAC.=tac, obs.=obs)
             tacs$conv[nrow(tacs)] <- TRUE
             return(tacs)
         }
     }
-}'))
+}
 
-    ## create HCR as functions
-    ## templati <- eval(parse(text=paste(parse(text = eval(template)),collapse=" ")))
-    ## assign(value=templati, x=id, envir=env)
-
-    templati <- eval(parse(text = eval(template)))
-    class(templati) <- c(class(templati), "hcr")
-    attributes(templati)$id <- id
-    assign(value=templati, x=id, envir=env)
-
-    ## allow for assigning names
-    invisible(id)
+    new.hcr(fun, id = id, type = "tac", env = env)
 }
 
 
 
-#' def.hcr.pseudo
+#' Define a harvest control rule with a pseudo assessment
 #'
-#' @title Define harvest control rule with pseudo assessment
+#' @description `def.hcr.pseudo()` defines an MSY rule that skips the
+#'   assessment: it takes the true stock status of the operating model
+#'   (\eqn{B/B_{MSY}}, \eqn{F/F_{MSY}}, \eqn{F_{MSY}}) and adds log-normal
+#'   errors and biases given in the settings (`set$bbmsySD`, `set$bbmsyBias`,
+#'   `set$ffmsySD`, `set$ffmsyBias`, `set$fmsyBias`, `set$tacSD`; default 0).
+#'   The target F is \eqn{F_{MSY}}, reduced by a hockey stick in
+#'   \eqn{B/B_{MSY}} below `breakpointB`, and the TAC is the catch at that
+#'   F of the current stock. With the fractiles below 0.5 the rule is
+#'   precautionary with respect to the errors.
 #'
 #' @param id Name/ID of HCR. Default: "pseudo-msy"
-#' @param fractiles Fractiles. List
-#' @param breakpointB breakpointb
-#' @param clType Catch type for uncertainty cap. Default: "TAC".
-#' @param clyears Number of years for uncertainty cap. Default: 1.
-#' @param stab Uncertainty cap. Default: FALSE.
-#' @param lower Upper bound of uncertainty cap. Default: 0.8.
-#' @param upper Upper bound of uncertainty cap. Default: 1.2.
-#' @param env Environment. Default: globalenv()
+#' @param fractiles List of the fractiles of the error distributions used
+#'   for the `catch`, `ffmsy`, `bbmsy`, `bmsy` and `fmsy`; missing ones are
+#'   0.5 (the median). Default all 0.5.
+#' @param breakpointB Breakpoint(s) of the hockey stick in units of
+#'   \eqn{B_{MSY}}: one value is \eqn{B_{trigger}} (with \eqn{B_{lim} = 0}),
+#'   two values are \eqn{B_{lim}} and \eqn{B_{trigger}}; equal values give
+#'   a knife edge (F = 0 below). Default `0` (no reduction).
+#' @param clType Reference catch of the uncertainty cap: `"TAC"` (default)
+#'   the last TAC, `"observed"` the mean observed catch of the last
+#'   `clyears` years.
+#' @param clyears Number of years of the observed catch for the uncertainty
+#'   cap. Default: 1.
+#' @param stab Logical; apply the uncertainty cap. Default: FALSE.
+#' @param lower Lower bound of the uncertainty cap, relative to the reference
+#'   catch. Default: 0.8.
+#' @param upper Upper bound of the uncertainty cap, relative to the
+#'   reference catch. Default: 1.2.
+#' @param env Deprecated. If an environment, the rule is also assigned there
+#'   under its identifier, as in earlier versions. Default `NULL`.
+#'
+#' @return The HCR, see [hcr()]. Put it into `set$hcr`, e.g.
+#'   `set$hcr <- list(def.hcr.ref(set. = set), def.hcr.pseudo())`.
 #'
 #' @export
 #'
@@ -1512,7 +1617,7 @@ def.hcr.pseudo <- function(id = "pseudo-msy",
                           stab = FALSE,
                           lower = 0.8,
                           upper = 1.2,
-                          env = globalenv()
+                          env = NULL
                           ){
 
     frc <- fractiles$catch
@@ -1536,8 +1641,8 @@ def.hcr.pseudo <- function(id = "pseudo-msy",
     ## Knife-edge hockey-stick
     flagKE <- ifelse(blim == btrigger, TRUE, FALSE)
 
-    template  <- expression(paste0(
-        'function(obs, tacs = NULL, pars=NULL){
+
+    fun <- function(obs, tacs = NULL, pars=NULL){
 
 
         inp <- obs[c("obsC","timeC")]
@@ -1551,10 +1656,10 @@ def.hcr.pseudo <- function(id = "pseudo-msy",
         fmsy <- pars[["fmsy"]]
         fmsyBias <- pars[["fmsyBias"]]
 
-        lower <- ',lower,'
-        upper <- ',upper,'
-        clyears <- ',clyears,'
-        clType <- "',clType,'"
+        lower <- lower
+        upper <- upper
+        clyears <- clyears
+        clType <- clType
 
         ## pseudo-assessment-hcr
         ffmsyi <- exp(qnorm(1 - frf, log(ffmsy + ffmsy * ffmsyBias), ffmsySD))
@@ -1590,35 +1695,26 @@ def.hcr.pseudo <- function(id = "pseudo-msy",
                 cl <- mean(tail(inp$obsC, clyears))
                 cl <- cl ## * assessInt
             }else{
-                cl <- tacs[nrow(tacs),paste0("TAC",assessInt)]
+                ## one TAC per advice (assessInt was never defined here)
+                cl <- tacs[nrow(tacs), "TAC1"]
             }
         }
 
-        if(',stab,'){
+        if(stab){
             cllo <- cl * lower
             clup <- cl * upper
-            if(any(tac < cllo)) hitSC <- 1 else hitSC <- 0
-            if(any(tac > clup)) hitSC <- 2 else hitSC <- 0
+            hitSC <- 0; if(any(tac < cllo)) hitSC <- 1
+            if(any(tac > clup)) hitSC <- 2
             tac[tac < cllo] <- cllo
             tac[tac > clup] <- clup
         }else hitSC <- 0
 
-        tacs <- iamse:::gettacs(tacs.=tacs, id.="',id,'", TAC.=tac, obs.=obs)
+        tacs <- gettacs(tacs.=tacs, id.=id, TAC.=tac, obs.=obs)
         tacs$hitSC[nrow(tacs)] <- hitSC
         return(tacs)
-    }'))
+    }
 
-    ## create HCR as functions
-    ## templati <- eval(parse(text=paste(parse(text = eval(template)),collapse=" ")))
-    ## assign(value=templati, x=id, envir=env)
-
-    templati <- eval(parse(text = eval(template)))
-    class(templati) <- c(class(templati), "hcr")
-    attributes(templati)$id <- id
-    assign(value=templati, x=id, envir=env)
-
-    ## allow for assigning names
-    invisible(id)
+    new.hcr(fun, id = id, type = "tac", env = env)
 }
 
 
@@ -1639,9 +1735,8 @@ def.hcr.pseudo <- function(id = "pseudo-msy",
 #' * splits a multi-annual management period into one TAC per year, rather
 #'   than issuing a single TAC for the whole period.
 #'
-#' The function is called for its side effects: it creates the HCR function in
-#' `env` under the name `id`. Register it for a run with
-#' `set$hcr <- c(set$hcr, def.hcr.spict.ices(...))`.
+#' The function returns the HCR (see [hcr()]); add it to the rules of a run
+#' with `set$hcr <- c(set$hcr, list(def.hcr.spict.ices(set. = set)))`.
 #'
 #' @section Convergence:
 #' The SPiCT fit is rejected, and `nonconvHCR` used instead, when the optimiser
@@ -1709,18 +1804,18 @@ def.hcr.pseudo <- function(id = "pseudo-msy",
 #'   detects what the installed spict supports, see the Report mode section;
 #'   `0` reports every state and works everywhere but is slower; `1` is faster
 #'   and needs the `iamse` branch of spict.
-#' @param nonconvHCR HCR used when the assessment is rejected, either the name
-#'   of an HCR or the function itself. Default `"conscat"`, the constant-catch
-#'   rule defined by [def.hcr.conscat()], which therefore has to exist when
-#'   this function is called.
+#' @param nonconvHCR HCR used when the assessment fails, e.g.
+#'   `def.hcr.conscat(set. = set)`. `NULL` (default) uses the constant-catch
+#'   rule of [def.hcr.conscat()] with its defaults. The name of an HCR function
+#'   in the global environment is accepted from earlier versions.
 #' @param set. An `iamse` settings list as returned by [check.set()].
-#' @param env Environment the HCR function is created in. Defaults to
-#'   [globalenv()], where [run.mse()] looks for it.
+#' @param env Deprecated. If an environment, the rule is also assigned there
+#'   under its identifier, as in earlier versions. Default `NULL`.
 #' @param dbg Integer; `> 1` opens a browser after the fit and keeps the full
 #'   SPiCT report so that `plot(fit)` works. Default `0`.
 #'
-#' @return Invisibly the identifier `id`, so that HCRs can be registered with
-#'   `set$hcr <- c(def.hcr.spict.ices(...), def.hcr.spict.ices(...))`.
+#' @return The HCR, see [hcr()]. Put it into `set$hcr`, e.g.
+#'   `set$hcr <- list(def.hcr.ref(set. = set), def.hcr.spict.ices(set. = set))`.
 #'
 #' @seealso [def.hcr.spict()], [def.hcr.conscat()], [run.mse()]
 #'
@@ -1745,9 +1840,9 @@ def.hcr.spict.ices <- function(id = "spict-ICES",
                                manstartdY = 0,
                                maxCV = 10,
                                reportmode = NA,
-                               nonconvHCR = "conscat",
+                               nonconvHCR = NULL,
                                set. = check.set(),
-                               env = globalenv(),
+                               env = NULL,
                                dbg = 0){
 
     if(!requireNamespace("spict", quietly = TRUE))
@@ -1763,15 +1858,8 @@ def.hcr.spict.ices <- function(id = "spict-ICES",
     ## resolve the fallback HCR now, so that the function object travels with
     ## the closure and is available on parallel workers
     ## the name, for messages; nonconvHCR itself becomes the function below
-    nonconvName <- if(is.character(nonconvHCR)) nonconvHCR[1] else "nonconvHCR"
-    if(is.character(nonconvHCR)){
-        if(!exists(nonconvHCR))
-            stop("The fallback HCR '", nonconvHCR, "' does not exist. ",
-                 "Define it first, e.g. with def.hcr.conscat(set. = set).")
-        nonconvHCR <- get(nonconvHCR)
-    }
-    if(!is.function(nonconvHCR))
-        stop("'nonconvHCR' has to be the name of an HCR or an HCR function.")
+    nonconvHCR <- resolve.fallback(nonconvHCR, set.)
+    nonconvName <- hcr.ids(nonconvHCR)
 
     ## Which spict reportmode to fit with. Reporting every state (0) is slow,
     ## and the released spict refuses to run a management scenario on anything
@@ -2030,9 +2118,5 @@ def.hcr.spict.ices <- function(id = "spict-ICES",
         }
     })
 
-    class(templati) <- c(class(templati), "hcr")
-    attributes(templati)$id <- id
-    assign(value = templati, x = id, envir = env)
-
-    invisible(id)
+    new.hcr(templati, id = id, type = "tac", env = env)
 }

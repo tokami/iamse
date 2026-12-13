@@ -1,0 +1,117 @@
+ip.setup <- function(ns, spawning = NULL, SR = "bevholt", extra = list(),
+                     f = 0.03, ny = 30, burnin = 0){
+    data("stocklist", package = "iamse", envir = environment())
+    d <- stocklist$mlh
+    d$CVlen <- 0.1; d$ny <- ny; d$ns <- ns; d$SR <- SR
+    if(!is.null(spawning)) d$spawning <- spawning
+    for(n in names(extra)) d[[n]] <- extra[[n]]
+    dat <- check.dat(d, verbose = FALSE)
+    dat$FM <- matrix(f / ns, ny, ns)
+    set <- check.set()
+    set$burnin <- burnin
+    set$errs <- list(time = get.errs(dat, set, 1:ny),
+                     rep = get.errs(dat, set, 1, rep = TRUE))
+    list(dat = dat, set = set)
+}
+
+test_that("initpop starts at the equilibrium for the initial F", {
+    for(cc in list(list(1, NULL), list(4, NULL), list(4, c(0, 1, 0, 0)))){
+        s <- ip.setup(cc[[1]], cc[[2]])
+        ip <- initpop(s$dat, s$set, verbose = FALSE)
+        ## constant F, no noise: constant biomass from the first year on
+        expect_equal(ip$TSBfinal, rep(ip$TSBfinal[1], s$dat$ny), tolerance = 1e-8)
+        expect_equal(rowSums(ip$CW), rep(sum(ip$CW[1, ]), s$dat$ny), tolerance = 1e-8)
+    }
+})
+
+test_that("initpop does not depend on the length of the burn-in", {
+    s0 <- ip.setup(2, burnin = 0)
+    s1 <- ip.setup(2, burnin = 300)
+    ip0 <- initpop(s0$dat, s0$set, verbose = FALSE)
+    ip1 <- initpop(s1$dat, s1$set, verbose = FALSE)
+    expect_equal(ip0$TSBfinal, ip1$TSBfinal, tolerance = 1e-8)
+    expect_equal(ip0$CW, ip1$CW, tolerance = 1e-8)
+})
+
+test_that("initpop and simpop agree on the equilibrium", {
+    for(ns in c(1, 4)){
+        s <- ip.setup(ns)
+        s$set$recordLast <- 1
+        s$set$refYears <- 50
+        s$set$refYearsMSY <- 20
+        ip <- initpop(s$dat, s$set, verbose = FALSE)
+        set2 <- s$set
+        set2$errs <- NULL
+        set2$errs <- list(time = get.errs(s$dat, set2, 1:50),
+                          rep = get.errs(s$dat, set2, 1, rep = TRUE))
+        sp <- simpop(log(0.03), s$dat, set2, out = 0)
+        expect_equal(tail(ip$ESBfinal, 1), tail(sp$ESB, 1), tolerance = 1e-8)
+    }
+})
+
+test_that("eq.rec covers the closed-form stock-recruitment functions", {
+    s <- ip.setup(1, SR = "average")
+    ip <- initpop(s$dat, s$set, verbose = FALSE)
+    expect_equal(ip$TSBfinal, rep(ip$TSBfinal[1], s$dat$ny), tolerance = 1e-8)
+    ## Ricker through initpop()
+    s <- ip.setup(1, SR = "ricker", extra = list(bp = 500, recBeta = 1e-8))
+    ip <- initpop(s$dat, s$set, verbose = FALSE)
+    expect_gt(ip$TSBfinal[1], 1e6)
+    expect_equal(ip$TSBfinal, rep(ip$TSBfinal[1], s$dat$ny), tolerance = 1e-8)
+    ## and eq.rec() directly: R = eR * bp * SSB * exp(-beta SSB)
+    N1 <- c(0, 1, 0.5)
+    Z <- c(0.3, 0.3, 0.3)
+    w <- c(1, 2, 3); m <- c(0, 1, 1)
+    R <- eq.rec(N1, Z, w, m, 0, 1, 3, 1, 1, "ricker", 0.8, NA, 1, bp = 5,
+                beta = 0.01, alpha = NA, eR = 1)
+    phi <- sum(N1 * w * m)
+    expect_equal(R, 5 * R * phi * exp(-0.01 * R * phi))
+    ## Beverton-Holt
+    R <- eq.rec(N1, Z, w, m, 0, 1, 3, 1, 1, "bevholt", 0.8, 10, 100, 0, 0, 0, 1)
+    expect_equal(R, recfunc(0.8, 10, R * phi, R0 = 100))
+    ## no closed form: eq.rec() declines, initpop() keeps the unfished start
+    expect_null(eq.rec(N1, Z, w, m, 0, 1, 3, 1, 1, "hockey-stick",
+                       0.8, 1, 1, 1, 1, 1, 1))
+})
+
+test_that("a stock above Fcrash starts at the recruitment floor", {
+    s <- ip.setup(1, f = 5)    ## Fcrash is about 2.7
+    ip <- initpop(s$dat, s$set, verbose = FALSE)
+    expect_true(all(is.finite(ip$TSBfinal)))
+    expect_lt(max(rowSums(ip$rec)), 1e-9)
+})
+
+test_that("rec.clamp", {
+    expect_false(rec.clamp("bevholt", c(0.7, 0.9)))
+    expect_true(rec.clamp("bevholt", c(0.7, 1.1)))
+    expect_true(rec.clamp("bent-hyperbola", 0.7))
+})
+
+test_that("initpop uses dat$recBeta for recruitment, not the survey beta", {
+    ## used to take beta from dat$beta (survey hyperstability) and index it by
+    ## year, which gave NA recruitment from year 2 on
+    s <- ip.setup(1, SR = "ricker", extra = list(bp = 500, recBeta = 1e-8))
+    s$dat$FM[] <- 0.03 * exp(seq(-0.5, 0.5, length.out = s$dat$ny))
+    ip1 <- initpop(s$dat, s$set, verbose = FALSE)
+    expect_true(all(is.finite(rowSums(ip1$rec))))
+    s$dat$beta <- 0.5   # survey parameter only
+    ip2 <- initpop(s$dat, s$set, verbose = FALSE)
+    expect_equal(ip1$rec, ip2$rec)
+    expect_equal(ip1$TSBfinal, ip2$TSBfinal)
+})
+
+test_that("sim.hist matches initpop for the Ricker relationship", {
+    s <- ip.setup(2, SR = "ricker", extra = list(bp = 500, recBeta = 1e-8),
+                  burnin = 20)
+    s$set$recordLast <- 1
+    for(nm in c("R", "M", "H", "W", "Beta")) s$set$noise$time[[nm]] <- c(0.1, 0, 1)
+    set.seed(2)
+    s$set$errs <- list(time = get.errs(s$dat, s$set, 1:s$dat$ny),
+                       rep = get.errs(s$dat, s$set, 1, rep = TRUE))
+    Fann <- 0.03 * exp(seq(-0.5, 0.5, length.out = s$dat$ny))
+    s$dat$FM <- matrix(Fann / 2, s$dat$ny, 2)
+    ip <- initpop(s$dat, s$set, verbose = FALSE)
+    sh <- sim.hist(prep.hist(s$dat, s$set, s$set$errs), Fann)
+    expect_equal(sh$esb, ip$ESBfinal, tolerance = 1e-12)
+    expect_equal(sh$rec, rowSums(ip$rec), tolerance = 1e-12)
+})

@@ -16,7 +16,7 @@ small.setup <- function(nrep = 2, nysim = 3, seed = 1){
     set$refYears <- 30
     set$seed <- seed
     dat <- suppressWarnings(
-        est.ref.levels.stochastic(dat, set, ncores = 1, plot = FALSE))
+        est.ref.levels(dat, set, plot = FALSE))
     set$hcr <- def.hcr.ref(consF = "fmsy", set. = set)
     list(dat = dat, set = set)
 }

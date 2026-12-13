@@ -2,7 +2,7 @@
 % Please edit documentation in R/utility.R
 \name{gen.noise}
 \alias{gen.noise}
-\title{gen.noise}
+\title{Generate (auto-correlated) log-normal noise}
 \usage{
 gen.noise(
   n,
@@ -17,24 +17,51 @@ gen.noise(
 )
 }
 \arguments{
-\item{n}{info}
+\item{n}{Number of values (time steps, or rows with `mv = TRUE`).}
 
-\item{sd}{info}
+\item{sd}{Standard deviation on the log scale.}
 
-\item{rho}{info}
+\item{rho}{Auto-correlation; between time steps, or with `mv = TRUE`
+between neighbouring ages (\eqn{\rho^{|i - j|}}). Default `0`.}
 
-\item{bias.cor}{info}
+\item{bias.cor}{Bias correction: `0` (default) none, the median of the
+noise is 1; `1` the log-scale mean is \eqn{-sd^2/2}, so that the mean
+is 1; `2` the noise is drawn with [muconv()] and [sdconv()], with mean 1
+and standard deviation `sd` on the natural scale. With `mv = TRUE` only
+`0` and `1`.}
 
-\item{mv}{info}
+\item{mv}{Logical; multivariate noise over ages or lengths. Default
+`FALSE`.}
 
-\item{dat}{info}
+\item{dat}{Data list, see [check.dat()]; needed with `mv = TRUE` for the
+number of ages (`amax + 1`), age-season groups (`asmax`) or length
+classes. Default `NULL`.}
 
-\item{by.asmax}{info}
+\item{by.asmax}{Logical; with `mv = TRUE`, one value per age-season
+group instead of per age. Default `FALSE`.}
 
-\item{by.length}{info}
+\item{by.length}{Logical; with `mv = TRUE`, one value per length class.
+Default `FALSE`.}
 
-\item{hist}{info}
+\item{hist}{Noise of the previous time step (natural scale) that the
+auto-correlated series continues from; `NULL` (default) starts the
+series at 1 (no noise in the first time step when `rho > 0`).}
+}
+\value{
+A vector of `n` values on the natural scale, or with `mv = TRUE`
+  a matrix with `n` rows and one column per age, age-season group or
+  length class.
 }
 \description{
-gen.noise
+`gen.noise()` draws multiplicative log-normal noise, either
+  a time series with first-order auto-correlation or, with `mv = TRUE`, a
+  vector per age (or length class) with a correlation that decreases with
+  the distance between ages. It generates every noise of the simulations,
+  see `set$noise` in [check.set()].
+}
+\examples{
+set.seed(1)
+e <- gen.noise(1000, sd = 0.3, rho = 0.5, bias.cor = 1)
+mean(e)
+
 }

@@ -1,0 +1,195 @@
+---
+title: "Time-varying processes"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Time-varying processes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "##",
+  fig.width = 7,
+  fig.height = 4.5
+)
+set.seed(123)
+```
+
+# Introduction
+
+Stocks change. Natural mortality rises when predators recover, fisheries
+move to larger mesh sizes, and fish grow more slowly in warm years. When
+the processes of a stock change, so do its productivity and reference
+points: an \(F_{MSY}\) estimated for the past may not fit the present.
+
+In **iamse**, the following inputs of the operating model can be given
+per historical year:
+
+| Input | Per year as |
+|---|---|
+| natural mortality, `dat$M` | a vector of length `ny`, or an `ny x ns` matrix |
+| its age pattern, `dat$Msel` | a list of `ny` matrices |
+| selectivity, `dat$sel` (or `dat$Ls50`, `dat$Ls95`) | a list of `ny` vectors (vectors of length `ny`) |
+| weight at age (`dat$lwa`, `dat$lwb`) | vectors of length `ny` |
+| steepness `dat$h`, unfished recruitment `dat$R0` | vectors of length `ny` |
+
+This vignette shows
+
+1. how to set up a stock with time-varying processes,
+2. how the reference points and the production curve follow them,
+3. what this means for a harvest control rule in the projection.
+
+```{r}
+library(iamse)
+```
+
+# A stock whose processes change
+
+We use the medium-lived stock of the package and give it 45 years of
+history. Three things happen:
+
+- from year 21, fishers use a larger mesh size: the length at 50%
+  selectivity rises from 30 cm to 38 cm;
+- from year 31, natural mortality is 20% higher (a recovering predator);
+- from year 31, fish of a given length are 10% lighter.
+
+Fishing mortality increases over the years.
+
+```{r}
+data(stocklist)
+d <- stocklist$mlh
+ny <- 45
+d$ny <- ny
+d$Ls50 <- ifelse(seq_len(ny) <= 20, 30, 38)
+d$Ls95 <- d$Ls50 + 8
+d$lwa <- ifelse(seq_len(ny) <= 30, d$lwa, 0.9 * d$lwa)
+d$FM <- seq(0.05, 0.6, length.out = ny)  ## annual F, increasing
+dat <- check.dat(d, verbose = FALSE)
+```
+
+`dat$M` is the average natural mortality of the adults; `check.dat()`
+returns it as an `ny x ns` matrix, which we change directly:
+
+```{r}
+dat$M[31:ny, ] <- 1.2 * dat$M[31:ny, ]
+```
+
+`plotiamse.lh()` shows the processes at age for each distinct period:
+
+```{r, fig.height = 6}
+plotiamse.lh(dat)
+```
+
+The periods are found by comparing all inputs year by year:
+
+```{r}
+tv <- iamse:::tv.combos(dat)
+tv$first     ## first year of each period
+table(tv$year)
+```
+
+# Reference points
+
+`est.ref.levels()` estimates the reference points for each period and
+returns them per year: `dat$ref` has one row per historical year.
+
+```{r}
+set <- check.set()
+set$refN <- 1
+dat <- est.ref.levels(dat, set)
+round(dat$ref[tv$first, ], 3)
+```
+
+The larger mesh size raises \(F_{MSY}\) and MSY, because fish are caught
+later in life. The higher natural mortality reduces the biomass and MSY
+drastically: `dat$M` scales the natural mortality of all ages, and the
+young fish of this stock, whose natural mortality is high, survive much
+less to maturity. Lighter fish reduce the biomass further.
+
+```{r}
+plotiamse.refs(dat)
+```
+
+`run.mse()` uses the reference points of the last historical year in the
+projection; this keeps the current conditions of the stock.
+
+Alternatives are the reference points for the conditions averaged over the
+years (`timevarying = FALSE`) and those of the last year applied to all
+years (`get.final = TRUE`):
+
+```{r}
+avg <- est.ref.levels(dat, set, timevarying = FALSE)
+fin <- est.ref.levels(dat, set, get.final = TRUE)
+rbind(timevarying = dat$ref[ny, ], average = avg$ref[ny, ],
+      final = fin$ref[ny, ])[, c("Fmsy", "MSY", "Bmsy")]
+```
+
+The average conditions overestimate the current \(B_{MSY}\) and MSY
+more than twice, and underestimate the current \(F_{MSY}\): a rule
+based on them would aim for a stock size and a catch that the stock can
+no longer reach.
+
+## Uncertainty
+
+With noise in the settings, the reference points are estimated for many
+stochastic replicates (`set$refN`), the default
+(`stochastic = TRUE`). Without noise, a single deterministic
+replicate is used, so the default works for both cases. The distribution
+over the replicates is kept in `dat$refdist`.
+
+```{r}
+set$noise$time$R <- c(0.5, 0, 1)
+set$refN <- 50
+dat <- est.ref.levels(dat, set)
+round(dat$refdist$Fmsy, 3)
+```
+
+# Productivity
+
+`est.productivity()` traces the production curve: the surplus production
+against the biomass in equilibrium, for a range of fishing mortalities.
+With time-varying processes, there is one curve for each period:
+
+```{r}
+prod <- est.productivity(dat, set, fmax = 2, nf = 50, plot = FALSE)
+plotiamse.prod(prod)
+```
+
+The point marks MSY, the cross the biomass limit \(B_{lim}\) (the biomass
+at which the production is half of MSY). The band covers 80% of the
+replicates.
+
+# Projection
+
+The projection keeps the conditions of the last historical year. We
+compare fishing at the current \(F_{MSY}\) with fishing at the \(F_{MSY}\)
+estimated for the average conditions:
+
+```{r}
+dat$ref$Blim <- 0.5 * dat$ref$Bmsy   ## follows Bmsy over the years
+set$nysim <- 20
+set$nrep <- 20
+set$hcr <- list(
+  def.hcr.ref(consF = "fmsy", id = "Fmsy_current"),
+  def.hcr.ref(consF = avg$ref$Fmsy[ny], id = "Fmsy_average")
+)
+res <- run.mse(dat, set, verbose = FALSE)
+```
+
+```{r, fig.height = 7}
+plotiamse(dat, set, res)
+```
+
+The reference lines step at the start of each period. The biomass takes
+a few years to adjust to the new conditions: in year 31 the stock is far
+above the new \(B_{MSY}\) and then declines towards it. In the
+projection, the rule based on the average conditions fishes at about
+three quarters of the current \(F_{MSY}\): it gives up some catch in
+return for a lower risk, without knowing it.
+
+```{r}
+mets <- est.metrics(res, dat, set, mets = c("catch", "risk", "aavc"))
+round(sapply(mets, function(x) x[, "mu"]), 3)
+```
