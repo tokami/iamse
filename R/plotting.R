@@ -897,7 +897,8 @@ plotiamse.boxplot <- function(dat, set, resMSE, quant = "CW", rel = FALSE,
 #' Reference points
 #'
 #' @description `plotiamse.refs()` shows the reference points estimated by
-#'   [est.ref.levels()] over the historical years: one panel per reference
+#'   [est.ref.levels()] over the historical years, and the projection years
+#'   with given conditions ([add.future()]; after the dashed line): one panel per reference
 #'   level, a line for the reference point of each year (they change with
 #'   time-varying processes) and, for stochastic reference points, a band for
 #'   the 80% interval over the replicates.
@@ -930,6 +931,9 @@ plotiamse.refs <- function(dat, refs = c("Fmsy", "MSY", "Bmsy", "B0"),
         ylim <- c(0, 1.08 * max(c(y, up), na.rm = TRUE))
         empty.panel(c(1, ny), ylim, xlab = "Year", ylab = r)
         if(!is.null(lo)) band(seq_len(ny), lo, up, grDevices::adjustcolor(col, 0.2))
+        ## conditions given for the projection (add.future())
+        if(!is.null(dat$ny) && ny > dat$ny)
+            graphics::abline(v = dat$ny + 0.5, lty = 2, col = iamse.col("ref"))
         graphics::lines(seq_len(ny), y, type = "s", col = col, lwd = 2)
     }
     invisible(NULL)

@@ -9,14 +9,16 @@ ref.conditions(dat, timevarying = TRUE, get.final = FALSE)
 \arguments{
 \item{dat}{data list}
 
-\item{timevarying}{one per distinct combination of `dat$M`, `dat$Msel`,
-`dat$sel` over the years ([tv.combos()])}
+\item{timevarying}{one per distinct combination of the time-varying
+inputs over the years ([tv.combos()]), including any projection years
+they cover ([cond.years()], [add.future()])}
 
 \item{get.final}{only the conditions of the last historical year}
 }
 \value{
 list with `dat` (list of data lists) and `year` (index into `dat`
-  for each historical year)
+  for each year: with `timevarying = TRUE` each year of [cond.years()],
+  otherwise each historical year)
 }
 \description{
 Operating model inputs, one per set of conditions for which

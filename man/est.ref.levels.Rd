@@ -54,8 +54,9 @@ historical year. Default is `FALSE`.}
 used as `fmax`.}
 }
 \value{
-`dat` with `dat$ref`, a data frame with one row per historical
-  year and one column per reference level, `dat$refdist`, a list with one
+`dat` with `dat$ref`, a data frame with one row per year (the
+  historical years and any projection years with given conditions, see
+  [add.future()]) and one column per reference level, `dat$refdist`, a list with one
   matrix per reference level (replicates x combinations of time-varying
   processes), and `dat$refyear`, the combination of each year.
 }
@@ -83,11 +84,17 @@ pattern (`dat$Msel`), selectivity (`dat$sel`) change over the years,
 or weight at age, steepness or \eqn{R_0}, given per year, the reference
 points are estimated for each distinct combination of them over the
 years ([tv.combos()]) and `dat$ref` holds those of each year
-(`timevarying = TRUE`, default). [run.mse()] uses the reference points of
-the last historical year in the projection, which keeps its conditions.
+(`timevarying = TRUE`, default). By default, the projection keeps the
+conditions of the last historical year, and [run.mse()] uses its
+reference points. Conditions given for projection years (see
+[add.future()]) get their own reference points: `dat$ref` then has a row
+for each of those years too, which [run.mse()], the rules that use the
+true reference points ([def.hcr.ref()], [def.hcr.escape()]) and
+[est.metrics()] follow.
 With `timevarying = FALSE`, one set of reference points for the average
-conditions is used for all years; with `get.final = TRUE`, the one for
-the conditions of the last historical year.
+conditions of the historical years is used for all years; with
+`get.final = TRUE`, the one for the conditions of the last historical
+year.
 }
 \examples{
 \donttest{

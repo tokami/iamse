@@ -22,11 +22,17 @@
 #' or weight at age, steepness or \eqn{R_0}, given per year, the reference
 #' points are estimated for each distinct combination of them over the
 #' years ([tv.combos()]) and `dat$ref` holds those of each year
-#' (`timevarying = TRUE`, default). [run.mse()] uses the reference points of
-#' the last historical year in the projection, which keeps its conditions.
+#' (`timevarying = TRUE`, default). By default, the projection keeps the
+#' conditions of the last historical year, and [run.mse()] uses its
+#' reference points. Conditions given for projection years (see
+#' [add.future()]) get their own reference points: `dat$ref` then has a row
+#' for each of those years too, which [run.mse()], the rules that use the
+#' true reference points ([def.hcr.ref()], [def.hcr.escape()]) and
+#' [est.metrics()] follow.
 #' With `timevarying = FALSE`, one set of reference points for the average
-#' conditions is used for all years; with `get.final = TRUE`, the one for
-#' the conditions of the last historical year.
+#' conditions of the historical years is used for all years; with
+#' `get.final = TRUE`, the one for the conditions of the last historical
+#' year.
 #'
 #' @param dat Data object as returned by [check.dat()].
 #' @param set Settings list as returned by [check.set()]; default
@@ -52,8 +58,9 @@
 #' @param fvec Deprecated: a vector of fishing mortalities, whose maximum is
 #'   used as `fmax`.
 #'
-#' @return `dat` with `dat$ref`, a data frame with one row per historical
-#'   year and one column per reference level, `dat$refdist`, a list with one
+#' @return `dat` with `dat$ref`, a data frame with one row per year (the
+#'   historical years and any projection years with given conditions, see
+#'   [add.future()]) and one column per reference level, `dat$refdist`, a list with one
 #'   matrix per reference level (replicates x combinations of time-varying
 #'   processes), and `dat$refyear`, the combination of each year.
 #'
@@ -200,11 +207,13 @@ est.ref.levels.stochastic <- function(dat, set = NULL, fmax = 10,
 #'   reference points or production curves are estimated, see
 #'   [est.ref.levels()].
 #' @param dat data list
-#' @param timevarying one per distinct combination of `dat$M`, `dat$Msel`,
-#'   `dat$sel` over the years ([tv.combos()])
+#' @param timevarying one per distinct combination of the time-varying
+#'   inputs over the years ([tv.combos()]), including any projection years
+#'   they cover ([cond.years()], [add.future()])
 #' @param get.final only the conditions of the last historical year
 #' @return list with `dat` (list of data lists) and `year` (index into `dat`
-#'   for each historical year)
+#'   for each year: with `timevarying = TRUE` each year of [cond.years()],
+#'   otherwise each historical year)
 #' @keywords internal
 ref.conditions <- function(dat, timevarying = TRUE, get.final = FALSE){
     tv <- tv.combos(dat)
@@ -217,7 +226,8 @@ ref.conditions <- function(dat, timevarying = TRUE, get.final = FALSE){
         d$Msel <- pick(dat$Msel)
         d$sel <- pick(dat$sel)
         for(nm in c("weight", "weightF"))
-            if(is.matrix(dat[[nm]]) && ncol(dat[[nm]]) == ny) d[[nm]] <- dat[[nm]][, y]
+            if(is.matrix(dat[[nm]]) && ncol(dat[[nm]]) > 1)
+                d[[nm]] <- dat[[nm]][, min(y, ncol(dat[[nm]]))]
         for(nm in c("h", "R0", "recAlpha", "recBeta"))
             if(length(dat[[nm]]) > 1) d[[nm]] <- dat[[nm]][min(y, length(dat[[nm]]))]
         d
@@ -270,8 +280,9 @@ deprecated.msg <- function(old, new){
 
 #' Reference points for all years
 #'
-#' @description `dat$ref` has one row per historical year. Extends it to
-#'   `nyall` years with the reference points of the last historical year.
+#' @description `dat$ref` has one row per historical year, and per
+#'   projection year with given conditions ([add.future()]). Extends it to
+#'   `nyall` years with the reference points of its last row.
 #' @param refs data frame `dat$ref`
 #' @param nyall number of years (historical and projection)
 #' @return data frame with at least `nyall` rows
@@ -307,18 +318,24 @@ zero.noise <- function(set){
 #'
 #' @keywords internal
 ref.dat <- function(dat, get.final = FALSE){
+    ## the historical years only: per-year inputs can reach into the
+    ## projection (add.future())
+    ny <- dat$ny
+    hy <- function(n) seq_len(min(ny, n))
     if(get.final){
-        if(inherits(dat$weight,"matrix")) dat$weight <- dat$weight[,ncol(dat$weight)]
-        if(inherits(dat$weightF,"matrix")) dat$weightF <- dat$weightF[,ncol(dat$weightF)]
-        dat$M <- matrix(dat$M[nrow(dat$M),], 1, dat$ns)
-        dat$h <- tail(dat$h,1)
-        dat$R0 <- tail(dat$R0,1)
+        if(inherits(dat$weight,"matrix")) dat$weight <- dat$weight[, min(ny, ncol(dat$weight))]
+        if(inherits(dat$weightF,"matrix")) dat$weightF <- dat$weightF[, min(ny, ncol(dat$weightF))]
+        dat$M <- matrix(dat$M[min(ny, nrow(dat$M)),], 1, dat$ns)
+        dat$h <- dat$h[min(ny, length(dat$h))]
+        dat$R0 <- dat$R0[min(ny, length(dat$R0))]
     }else{
-        if(inherits(dat$weight,"matrix")) dat$weight <- rowMeans(dat$weight)
-        if(inherits(dat$weightF,"matrix")) dat$weightF <- rowMeans(dat$weightF)
-        dat$M <- matrix(colMeans(dat$M), 1, dat$ns)
-        dat$h <- mean(dat$h)
-        dat$R0 <- mean(dat$R0)
+        if(inherits(dat$weight,"matrix"))
+            dat$weight <- rowMeans(dat$weight[, hy(ncol(dat$weight)), drop = FALSE])
+        if(inherits(dat$weightF,"matrix"))
+            dat$weightF <- rowMeans(dat$weightF[, hy(ncol(dat$weightF)), drop = FALSE])
+        dat$M <- matrix(colMeans(dat$M[hy(nrow(dat$M)), , drop = FALSE]), 1, dat$ns)
+        dat$h <- mean(dat$h[hy(length(dat$h))])
+        dat$R0 <- mean(dat$R0[hy(length(dat$R0))])
     }
     dat
 }

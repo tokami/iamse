@@ -315,7 +315,7 @@ check.dat <- function(dat = NULL, verbose = TRUE){
 
     if(!inherits(dat$sel, "list") && dim(dat$sel) == c(amax,ns)){
         dat$sel <- list(dat$sel/max(dat$sel))
-    }else if(inherits(dat$sel, "list") && length(dat$sel) != ny && length(dat$sel) != 1) stop("Selectivity at age ('dat$sel') has incorrect dimensions. dat$sel has to be a matrix with dimensions: maximum age + 1 (age 0) x the number of seasons (rows x columns)!")
+    }else if(inherits(dat$sel, "list") && length(dat$sel) < ny && length(dat$sel) != 1) stop("Selectivity at age ('dat$sel') has incorrect dimensions. dat$sel has to be a matrix with dimensions: maximum age + 1 (age 0) x the number of seasons (rows x columns), or a list of such matrices with one element per year (at least dat$ny)!")
 
 
     ## fecundity
@@ -340,7 +340,7 @@ check.dat <- function(dat = NULL, verbose = TRUE){
             dat$Msel <- Mgislason
         }else if(!inherits(dat$Msel, "list") && all(dim(dat$Msel) == c(amax,ns))){
             dat$Msel <- list(dat$Msel)
-        }else if(inherits(dat$Msel, "list") && length(dat$Msel) != ny && length(dat$Msel) != 1) stop("Natural mortality at age (dat$Msel) has incorrect dimensions. dat$Msel has to be a matrix with dimensions: maximum age + 1 (age 0) x the number of seasons (rows x columns)!")
+        }else if(inherits(dat$Msel, "list") && length(dat$Msel) < ny && length(dat$Msel) != 1) stop("Natural mortality at age (dat$Msel) has incorrect dimensions. dat$Msel has to be a matrix with dimensions: maximum age + 1 (age 0) x the number of seasons (rows x columns), or a list of such matrices with one element per year (at least dat$ny)!")
         if(!dat$fixProcs){
             ## one scaling for all years, so that changes over time remain
             Msc <- adult.mean(dat$Msel[[1]], dat$mat)
@@ -371,7 +371,8 @@ check.dat <- function(dat = NULL, verbose = TRUE){
             ## as in the age-based branch: repeat the last year
             if(verbose) writeLines("dat$M has fewer rows than years (dat$ny). Extending the M matrix with M of the last provided year.")
             dat$M <- pad.M(dat$M, ny, ns)
-        }else if(any(dim(dat$M) != c(ny,ns))){
+        }else if(length(dat$M) > 1 &&
+                 (!is.matrix(dat$M) || ncol(dat$M) != ns || nrow(dat$M) < ny)){
             stop(paste0("Intra-annual natural mortality ('dat$M') has dimensions ",
                         paste0(dim(dat$M),collapse=" x "),
                         ". It should either be a single numeric or correspond to a matrix with dimensions: dat$ny x dat$ns."))

@@ -35,11 +35,15 @@ per historical year:
 | weight at age (`dat$lwa`, `dat$lwb`) | vectors of length `ny` |
 | steepness `dat$h`, unfished recruitment `dat$R0` | vectors of length `ny` |
 
+The same inputs can be given for the projection years with
+`add.future()`.
+
 This vignette shows
 
 1. how to set up a stock with time-varying processes,
 2. how the reference points and the production curve follow them,
-3. what this means for a harvest control rule in the projection.
+3. what this means for a harvest control rule in the projection,
+4. how to set scenarios for the future conditions of the stock.
 
 ```{r}
 library(iamse)
@@ -93,7 +97,8 @@ table(tv$year)
 # Reference points
 
 `est.ref.levels()` estimates the reference points for each period and
-returns them per year: `dat$ref` has one row per historical year.
+returns them per year: `dat$ref` has one row per historical year (and per
+projection year with given conditions, see [Future conditions](#future-conditions)).
 
 ```{r}
 set <- check.set()
@@ -112,8 +117,8 @@ less to maturity. Lighter fish reduce the biomass further.
 plotiamse.refs(dat)
 ```
 
-`run.mse()` uses the reference points of the last historical year in the
-projection; this keeps the current conditions of the stock.
+By default, the projection keeps the conditions of the last historical
+year, and `run.mse()` uses its reference points.
 
 Alternatives are the reference points for the conditions averaged over the
 years (`timevarying = FALSE`) and those of the last year applied to all
@@ -193,3 +198,60 @@ return for a lower risk, without knowing it.
 mets <- est.metrics(res, dat, set, mets = c("catch", "risk", "aavc"))
 round(sapply(mets, function(x) x[, "mu"]), 3)
 ```
+
+# Future conditions {#future-conditions}
+
+Without further input, the projection assumes that the conditions of the
+last historical year persist. `add.future()` sets other conditions for
+the projection years: natural mortality (`M`, or a factor `Mfac` on the
+last year's), its age pattern (`Msel`), selectivity (`sel`), weight at
+age (`weight`, `weightF`, or a factor `Wfac`), steepness (`h`) and
+unfished recruitment (`R0`). Each is a single value (or pattern) for all
+given years, or one per year; years after the last given one keep its
+conditions. Call it before `est.ref.levels()`, which then estimates the
+reference points for the future conditions as well.
+
+As a scenario, natural mortality keeps rising, by a further 30% over the
+first 10 projection years:
+
+```{r}
+datF <- add.future(dat, nyears = 10, Mfac = seq(1.03, 1.3, length.out = 10))
+set$refN <- 20
+datF <- est.ref.levels(datF, set)
+datF$ref$Blim <- 0.5 * datF$ref$Bmsy
+round(datF$ref[ny + c(0, 5, 10), c("Fmsy", "MSY", "Bmsy")], 3)
+```
+
+```{r}
+plotiamse.refs(datF)
+```
+
+The dashed line marks the start of the projection. `run.mse()` uses the
+reference points of each projection year, and so do the rules that use
+the true reference points (`def.hcr.ref()`, `def.hcr.escape()`) and
+`est.metrics()`. We compare fishing at \(F_{MSY}\) of each year with
+fishing at today's \(F_{MSY}\), which ignores the change:
+
+```{r}
+set$hcr <- list(
+  def.hcr.ref(consF = "fmsy", id = "Fmsy_following"),
+  def.hcr.ref(consF = dat$ref$Fmsy[ny], id = "Fmsy_today")
+)
+resF <- run.mse(datF, set, verbose = FALSE)
+```
+
+```{r, fig.height = 7}
+plotiamse(datF, set, resF)
+```
+
+```{r}
+metsF <- est.metrics(resF, datF, set, mets = c("catch", "risk", "aavc"))
+round(sapply(metsF, function(x) x[, "mu"]), 3)
+```
+
+The reference lines now change in the projection as well. With the higher
+natural mortality, \(F_{MSY}\) rises and \(B_{MSY}\) and MSY fall. The
+rule that follows \(F_{MSY}\) takes somewhat more catch from the
+shrinking stock, at a slightly higher risk; the rule with today's
+\(F_{MSY}\) ends up fishing below \(F_{MSY}\).
+

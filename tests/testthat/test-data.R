@@ -106,10 +106,11 @@ test_that("weight at age follows lwb given per year with a single lwa", {
     expect_true(all(dat$weight[-1, 3] > dat$weight[-1, 1]))
 })
 
-test_that("check.par() extends with the last value", {
+test_that("check.par() extends with the last value and cuts longer vectors", {
     expect_equal(iamse:::check.par(c(1, 2), 4), c(1, 2, 2, 2))
     expect_equal(iamse:::check.par(5, 3), c(5, 5, 5))
-    expect_equal(iamse:::check.par(1:4, 3), 1:4)
+    ## values for projection years (add.future()) are not historical
+    expect_equal(iamse:::check.par(1:4, 3), 1:3)
 })
 
 test_that("the length-based check.dat() pads a short M matrix", {

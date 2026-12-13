@@ -19,7 +19,8 @@ Invisibly `NULL`. The graphical parameters are restored.
 }
 \description{
 `plotiamse.refs()` shows the reference points estimated by
-  [est.ref.levels()] over the historical years: one panel per reference
+  [est.ref.levels()] over the historical years, and the projection years
+  with given conditions ([add.future()]; after the dashed line): one panel per reference
   level, a line for the reference point of each year (they change with
   time-varying processes) and, for stochastic reference points, a band for
   the 80% interval over the replicates.

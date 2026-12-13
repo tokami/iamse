@@ -15,7 +15,8 @@ extend.refs(refs, nyall)
 data frame with at least `nyall` rows
 }
 \description{
-`dat$ref` has one row per historical year. Extends it to
-  `nyall` years with the reference points of the last historical year.
+`dat$ref` has one row per historical year, and per
+  projection year with given conditions ([add.future()]). Extends it to
+  `nyall` years with the reference points of its last row.
 }
 \keyword{internal}

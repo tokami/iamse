@@ -59,6 +59,20 @@
 
 ## New features
 
+* add.future() sets the conditions of the operating model for the
+  projection years: natural mortality (M or a factor Mfac), its age pattern,
+  selectivity, weight at age (or a factor Wfac), steepness and R0. Before,
+  the projection always kept the conditions of the last historical year.
+  est.ref.levels() estimates the reference points of the future conditions
+  as well, and dat$ref gets a row for each of those years; run.mse(), the
+  rules that use the true reference points (def.hcr.ref(),
+  def.hcr.escape()) and est.metrics() follow them. plotiamse.refs() marks
+  the start of the projection. See vignette("timevarying").
+
+* check.dat() accepts per-year inputs (M, Msel, sel lists) that reach
+  beyond dat$ny. Averaged and final reference points (timevarying = FALSE,
+  get.final = TRUE) use the historical years only.
+
 * def.hcr.escape(): escapement rules, which leave a target total biomass
   (Blim, Bmsy, times frac, or an absolute value) at the end of the advice
   period and catch the rest, optionally with a cap on F (Fcap). They are

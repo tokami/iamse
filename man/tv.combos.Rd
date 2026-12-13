@@ -10,11 +10,11 @@ tv.combos(dat)
 \item{dat}{data list, see [check.dat()]}
 }
 \value{
-list with `year` (the combination of each historical year),
-  `first` (the first year of each combination), and, for M, Msel and sel
-  only, the distinct values `M` (matrix), `Msel`, `sel` (lists) and
-  `combos` (matrix with columns `M`, `Msel`, `sel` indexing them, one row
-  per combination)
+list with `year` (the combination of each year), `first` (the
+  first year of each combination), and, for M, Msel and sel only, the
+  distinct values `M` (matrix), `Msel`, `sel` (lists) and `combos`
+  (matrix with columns `M`, `Msel`, `sel` indexing them, one row per
+  combination)
 }
 \description{
 Finds the years with the same conditions of the operating
@@ -22,8 +22,10 @@ Finds the years with the same conditions of the operating
   (`dat$Msel`), selectivity (`dat$sel`), weight at age (`dat$weight`,
   `dat$weightF`, by column) and the stock-recruitment parameters
   (`dat$h`, `dat$R0`, `dat$recAlpha`, `dat$recBeta`), each of which can
-  be given per year. Used by [est.ref.levels()] and [est.productivity()],
-  which estimate reference points and production curves per
-  combination.
+  be given per year. The years are those of [cond.years()]: the
+  historical years and any projection years the inputs cover (see
+  [add.future()]); an input shorter than that repeats its last year. Used
+  by [est.ref.levels()] and [est.productivity()], which estimate
+  reference points and production curves per combination.
 }
 \keyword{internal}

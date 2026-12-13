@@ -1627,8 +1627,10 @@ initdistR <- function(M, FM=NULL, ns, asmax, indage0, spawning, R0=1){
 
 
 check.par <- function(x, n){
-    ## one value per year: shorter vectors are extended with their last value
-    if(length(x) == 0 || length(x) >= n) return(x)
+    ## one value per year: shorter vectors are extended with their last value,
+    ## longer ones (values for projection years, see add.future()) cut to n
+    if(length(x) == 0 || length(x) == n) return(x)
+    if(length(x) > n) return(x[seq_len(n)])
     c(x, rep(x[length(x)], n - length(x)))
 }
 
@@ -1917,6 +1919,30 @@ adult.mean <- function(x, mat){
 
 
 
+#' Number of years with operating model conditions
+#'
+#' @description The historical years and, if the per-year inputs reach
+#'   further (see [add.future()]), the projection years they cover: the
+#'   largest of `dat$ny`, the rows of `dat$M`, the lengths of `dat$Msel` and
+#'   `dat$sel` (lists), the columns of `dat$weight`/`dat$weightF` (matrices)
+#'   and the lengths of `dat$h`, `dat$R0`, `dat$recAlpha`, `dat$recBeta`.
+#'   Shorter inputs repeat their last year, as in [advancepop()].
+#' @param dat data list, see [check.dat()]
+#' @return integer
+#' @keywords internal
+cond.years <- function(dat){
+    n <- dat$ny
+    if(is.matrix(dat$M)) n <- max(n, nrow(dat$M))
+    for(nm in c("Msel", "sel"))
+        if(is.list(dat[[nm]]) && length(dat[[nm]]) > 1) n <- max(n, length(dat[[nm]]))
+    for(nm in c("weight", "weightF"))
+        if(is.matrix(dat[[nm]]) && ncol(dat[[nm]]) > 1) n <- max(n, ncol(dat[[nm]]))
+    for(nm in c("h", "R0", "recAlpha", "recBeta"))
+        if(!is.matrix(dat[[nm]]) && length(dat[[nm]]) > 1) n <- max(n, length(dat[[nm]]))
+    as.integer(n)
+}
+
+
 #' Distinct combinations of time-varying processes
 #'
 #' @description Finds the years with the same conditions of the operating
@@ -1924,39 +1950,46 @@ adult.mean <- function(x, mat){
 #'   (`dat$Msel`), selectivity (`dat$sel`), weight at age (`dat$weight`,
 #'   `dat$weightF`, by column) and the stock-recruitment parameters
 #'   (`dat$h`, `dat$R0`, `dat$recAlpha`, `dat$recBeta`), each of which can
-#'   be given per year. Used by [est.ref.levels()] and [est.productivity()],
-#'   which estimate reference points and production curves per
-#'   combination.
+#'   be given per year. The years are those of [cond.years()]: the
+#'   historical years and any projection years the inputs cover (see
+#'   [add.future()]); an input shorter than that repeats its last year. Used
+#'   by [est.ref.levels()] and [est.productivity()], which estimate
+#'   reference points and production curves per combination.
 #' @param dat data list, see [check.dat()]
-#' @return list with `year` (the combination of each historical year),
-#'   `first` (the first year of each combination), and, for M, Msel and sel
-#'   only, the distinct values `M` (matrix), `Msel`, `sel` (lists) and
-#'   `combos` (matrix with columns `M`, `Msel`, `sel` indexing them, one row
-#'   per combination)
+#' @return list with `year` (the combination of each year), `first` (the
+#'   first year of each combination), and, for M, Msel and sel only, the
+#'   distinct values `M` (matrix), `Msel`, `sel` (lists) and `combos`
+#'   (matrix with columns `M`, `Msel`, `sel` indexing them, one row per
+#'   combination)
 #' @keywords internal
 tv.combos <- function(dat){
     M <- as.matrix(dat$M)
     msel <- if(is.list(dat$Msel)) dat$Msel else list(dat$Msel)
     sel <- if(is.list(dat$sel)) dat$sel else list(dat$sel)
-    ny <- dat$ny
+    nyc <- cond.years(dat)
+    yrs <- seq_len(nyc)
     key1 <- function(x) paste(format(x, digits = 15), collapse = "_")
     mkey <- apply(M, 1, key1)
     um <- !duplicated(mkey)
-    mi <- rep_len(match(mkey, mkey[um]), ny)
+    mi <- match(mkey, mkey[um])[pmin(yrs, nrow(M))]
     umsel <- unique(msel)
-    msi <- rep_len(match(msel, umsel), ny)
+    msi <- match(msel, umsel)[pmin(yrs, length(msel))]
     usel <- unique(sel)
-    si <- rep_len(match(sel, usel), ny)
+    si <- match(sel, usel)[pmin(yrs, length(sel))]
     ## further year-specific inputs
-    peryear <- function(x){
-        if(is.null(x)) return(rep("", ny))
-        if(is.matrix(x) && ncol(x) == ny) return(apply(x, 2, key1))
-        if(!is.matrix(x) && length(x) == ny && ny > 1) return(format(x, digits = 15))
-        rep("", ny)
+    ## (weight at age: a vector is one value per age-season, not per year)
+    peryear <- function(x, vec = TRUE){
+        if(is.null(x)) return(rep("", nyc))
+        if(is.matrix(x)){
+            if(ncol(x) <= 1) return(rep("", nyc))
+            return(apply(x, 2, key1)[pmin(yrs, ncol(x))])
+        }
+        if(vec && length(x) > 1) return(format(x, digits = 15)[pmin(yrs, length(x))])
+        rep("", nyc)
     }
-    other <- do.call(paste, lapply(dat[c("weight", "weightF", "h", "R0",
-                                         "recAlpha", "recBeta")], peryear))
-    if(length(other) == 0) other <- rep("", ny)
+    other <- do.call(paste, c(lapply(dat[c("weight", "weightF")], peryear, vec = FALSE),
+                              lapply(dat[c("h", "R0", "recAlpha", "recBeta")], peryear)))
+    if(length(other) == 0) other <- rep("", nyc)
     all <- cbind(M = mi, Msel = msi, sel = si)
     key <- paste(apply(all, 1, paste, collapse = "_"), other)
     first <- which(!duplicated(key))

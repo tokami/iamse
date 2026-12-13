@@ -3,6 +3,7 @@
 S3method(print,hcr)
 S3method(print,iamse.cond)
 S3method(summary,iamse)
+export(add.future)
 export(advancepop)
 export(baranov)
 export(check.dat)

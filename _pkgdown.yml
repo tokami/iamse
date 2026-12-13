@@ -56,10 +56,11 @@ reference:
   contents:
   - iamse
 - title: Data and settings
-  desc: Validate and expand the life-history inputs (`dat`) and the simulation settings (`set`).
+  desc: Validate and expand the life-history inputs (`dat`) and the simulation settings (`set`); conditions of the projection years.
   contents:
   - check.dat
   - check.set
+  - add.future
   - stocklist
 - title: Reference points and productivity
   desc: Deterministic and stochastic reference points, production curves and depletion.
