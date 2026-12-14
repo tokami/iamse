@@ -203,8 +203,8 @@ by default); it needs the reference points first.
 round(rowSums(dat$FM)[c(1, 10, 20, 30)], 3)
 ```
 
-To condition the history on a fitted SPiCT assessment instead, see
-[Conditioning on a SPiCT assessment](conditioning.html).
+To condition the history on a fitted assessment instead, see
+[Conditioning on an assessment](conditioning.html), for SPiCT or SAM.
 
 # Observations
 

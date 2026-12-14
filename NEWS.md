@@ -93,6 +93,15 @@
 
 ## New features
 
+* `condition_on_sam()` conditions the operating model on a fitted SAM
+  assessment (package stockassessment): the historic fishing mortality is
+  fitted to SAM's spawning stock biomass, the selectivity of each year is
+  taken from SAM's F at age (`sel`), the recruitment deviations are fitted to
+  SAM's recruitment (`rec`), and `R0` is scaled to SAM's level
+  (`rescale.R0`). It shares the fitting core with `condition_on_spict()`
+  (whose results are unchanged); `get_sam_targets()` extracts the targets,
+  and `plot_iamse_conditioning()` and `print()` show the fit.
+
 * fishbase_stock() parameterises a stock from FishBase with the package
   rfishbase (suggested, not required): growth, length-weight relationship,
   maturity, maximum age, natural mortality (Then et al. 2015) and, with several
@@ -223,6 +232,10 @@
   automatic limits ignore non-finite confidence intervals instead of failing.
 
 ## Bug fixes
+
+* Rules printed with the `print.hcr()` method of stockassessment (SAM) once
+  that package was loaded, and failed. Rules now have the class
+  `c("iamse.hcr", "hcr")`, with their own print method.
 
 * `check_dat(NULL)`, documented as a generic stock, had no length, weight,
   maturity or natural mortality, and `check_dat()` with only some of `Linf`,
@@ -610,5 +623,14 @@
 Released 2020-10-30.
 
 ## New features
+
+* `condition_on_sam()` conditions the operating model on a fitted SAM
+  assessment (package stockassessment): the historic fishing mortality is
+  fitted to SAM's spawning stock biomass, the selectivity of each year is
+  taken from SAM's F at age (`sel`), the recruitment deviations are fitted to
+  SAM's recruitment (`rec`), and `R0` is scaled to SAM's level
+  (`rescale.R0`). It shares the fitting core with `condition_on_spict()`
+  (whose results are unchanged); `get_sam_targets()` extracts the targets,
+  and `plot_iamse_conditioning()` and `print()` show the fit.
 
 * First package version

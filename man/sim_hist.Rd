@@ -4,7 +4,7 @@
 \alias{sim_hist}
 \title{Simulate the historic period of the operating model}
 \usage{
-sim_hist(pre, FM)
+sim_hist(pre, FM, eR = NULL)
 }
 \arguments{
 \item{pre}{precomputed quantities from \code{\link[=prep_hist]{prep_hist()}}}
@@ -12,11 +12,17 @@ sim_hist(pre, FM)
 \item{FM}{numeric (or \code{advector}) vector of length \code{pre$ny} with \strong{annual}
 fishing mortality. Seasonal fishing mortality is \code{FM[y] / pre$ns}, the
 same convention \code{\link[=run_mse]{run_mse()}} uses for its \code{fest} argument.}
+
+\item{eR}{optional numeric (or \code{advector}) vector of length \code{pre$ny}: the
+recruitment deviations (\code{errs$time$eR * errs$rep$eR}) to use instead of
+those of \code{pre}. As in \code{\link[=init_pop]{init_pop()}}, the burn-in uses their mean.}
 }
 \value{
 A list with \code{esb} (exploitable stock biomass at the end of each
 year), \code{cw} (annual catch in weight), \code{ssb} (spawning stock biomass at
-the end of each year) and \code{rec} (annual recruitment).
+the end of each year), \code{ssbs} (spawning stock biomass at the start of
+each year, before recruitment, discounted by \code{pzbm} as the spawning
+biomass of season 1) and \code{rec} (annual recruitment).
 }
 \description{
 Automatic-differentiation-safe forward run of the

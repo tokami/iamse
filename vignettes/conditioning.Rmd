@@ -1,8 +1,8 @@
 ---
-title: "Conditioning on a SPiCT assessment"
+title: "Conditioning on an assessment"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Conditioning on a SPiCT assessment}
+  %\VignetteIndexEntry{Conditioning on an assessment}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -24,6 +24,7 @@ knitr::knit_hooks$set(plot = function(x, options) {
 run <- requireNamespace("spict", quietly = TRUE) &&
   requireNamespace("RTMB", quietly = TRUE)
 knitr::opts_chunk$set(eval = run)
+has.sam <- run && requireNamespace("stockassessment", quietly = TRUE)
 set.seed(123)
 ```
 
@@ -42,6 +43,9 @@ that makes the age-structured operating model follow it. Life-history
 parameters and selectivity are taken as given; fishing mortality is the
 only quantity estimated. The operating model is taped with RTMB, so the
 estimation uses exact gradients.
+
+The same works with an age-structured SAM assessment,
+`condition_on_sam()`; see [the last section](#conditioning-on-a-sam-assessment).
 
 This vignette
 
@@ -295,3 +299,89 @@ plot_iamse(dat, set, resMSE)
 Every replicate starts from the end of its own conditioned history, so the
 spread at the start of the projection reflects the uncertainty about the
 stock's current state, given the assessment.
+
+
+# Conditioning on a SAM assessment
+
+```{r, eval = !has.sam, echo = FALSE, results = "asis"}
+cat("**This section needs the package stockassessment",
+    "(`pak::pak(\"fishfollower/SAM/stockassessment\")`), which is not",
+    "installed; the code is shown but not run.**")
+```
+
+SAM (package *stockassessment*) is an age-structured assessment. It
+estimates the fishing mortality at age, the spawning stock biomass and the
+recruitment of every year, so `condition_on_sam()` can use more of it than
+`condition_on_spict()` can of a SPiCT fit:
+
+- **Selectivity**: with `sel = "year"` (the default), the selectivity of
+  each year is SAM's F at age relative to its maximum; `sel = "mean"` uses
+  their average, `sel = "none"` keeps `dat$sel`.
+- **Fishing mortality**: one F per year, the F of the fully selected age,
+  starting from SAM's.
+- **Spawning stock biomass** at the start of the year is the target. Its
+  shape is fitted; `rescale.R0 = TRUE` (the default) then scales `dat$R0`
+  so that the level matches as well.
+- **Recruitment**: with `rec = TRUE` (the default), the recruitment
+  deviations of each year are estimated as well, so that the operating
+  model's recruitment follows SAM's.
+
+Growth, weight, maturity and natural mortality stay those of `dat`, and
+the catch is again a diagnostic, not a target.
+
+Here SAM is fitted to the catch and survey numbers at age of the simulated
+stock from above:
+
+```{r, eval = has.sam}
+setS <- check_set()
+setS$seed <- 1
+setS$recordLast <- 1
+setS$noise$time$R <- c(0.5, 0.3, 1)
+setS$noise$time$CmvA <- c(0.1, 0, 1)   ## catch at age
+setS$noise$time$ImvA <- c(0.2, 0, 1)   ## survey at age
+popS <- init_pop(dat, setS, verbose = FALSE)
+
+o <- popS$obs
+samdat <- stockassessment::setup.sam.data(
+  surveys = o$obsIA, residual.fleet = o$obsCA,
+  prop.mature = o$propMature, stock.mean.weight = o$WAAs,
+  catch.mean.weight = o$WAAc, dis.mean.weight = o$WAAc,
+  land.mean.weight = o$WAAc, prop.f = o$propFemale, prop.m = o$propFemale,
+  natural.mortality = o$obsMAA, land.frac = o$landFrac)
+conf <- stockassessment::defcon(samdat)
+## sam.fit() prints the optimiser's trace; capture.output() hides it
+invisible(capture.output(
+  samfit <- stockassessment::sam.fit(samdat, conf,
+                                     stockassessment::defpar(samdat, conf),
+                                     silent = TRUE)))
+```
+
+```{r, eval = has.sam}
+resS <- condition_on_sam(dat, setS, samfit, nrep = 1, verbose = FALSE)
+resS
+```
+
+```{r, eval = has.sam, fig.height = 5.5}
+plot_iamse_conditioning(resS)
+```
+
+The fishing mortality of the operating model can be compared with the
+truth of this simulation:
+
+```{r, eval = has.sam}
+round(exp(mean(log(resS$FM[1, ] / Ftrue))), 2)   ## geometric mean F / Ftrue
+```
+
+`resS$dat` has SAM's selectivity and the rescaled `R0`, so the reference
+points have to be estimated again before the MSE; the rest is as above:
+
+```{r, eval = FALSE}
+datS <- est_ref_levels(resS$dat, setS)
+setS$noise$time$F <- c(0, 0, 1)
+setS$errs <- resS$errs
+resMSE <- run_mse(datS, setS, fest = resS$FM)
+```
+
+With `sel = "year"`, `est_ref_levels()` computes reference points for each
+year with a different selectivity, which takes longer; `sel = "mean"` gives
+a single set.

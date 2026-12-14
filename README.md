@@ -9,6 +9,9 @@
 [![pkgdown](https://github.com/tokami/iamse/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/tokami/iamse/actions/workflows/pkgdown.yaml)
 [![License: GPL
 v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![R-CMD-check](https://github.com/tokami/iamse/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/tokami/iamse/actions/workflows/R-CMD-check.yaml)
+[![Codecov test
+coverage](https://codecov.io/gh/tokami/iamse/graph/badge.svg)](https://app.codecov.io/gh/tokami/iamse)
 <!-- badges: end -->
 
 *iamse* is an R package for **intra-annual management strategy
@@ -23,8 +26,8 @@ can be tested for short-lived, seasonal and changing stocks.
 
 *A medium-lived stock under three rules: fishing at F<sub>MSY</sub>, at
 half of it, and an index-based rule (2 over 3) that adjusts the catch to
-a survey. Lines are medians, bands the central 50% and 95% of
-50 replicates.*
+a survey. Lines are medians, bands the central 50% and 95% of 50
+replicates.*
 
 ## Features
 
@@ -44,8 +47,9 @@ a survey. Lines are medians, bands the central 50% and 95% of
 - **Uncertainty.** Process, observation and between-replicate noise,
   with autocorrelation; all rules see the same noise, so differences
   between rules are not sampling noise.
-- **Conditioning.** The historical fishing mortality can be conditioned
-  on a SPiCT assessment.
+- **Conditioning.** The historical fishing mortality (and, with SAM,
+  selectivity and recruitment) can be conditioned on a fitted SPiCT or
+  SAM assessment.
 - **Performance metrics and plots** for catch, risk, catch variability
   and stock status, and parallel runs with *future*.
 
@@ -124,9 +128,10 @@ articles:
   processes](https://tokami.github.io/iamse/articles/timevarying.html):
   changing life history, reference points per year, and future
   conditions.
-- [Conditioning on a SPiCT
+- [Conditioning on an
   assessment](https://tokami.github.io/iamse/articles/conditioning.html):
-  the historical fishing mortality from a fitted assessment.
+  the historical fishing mortality from a fitted SPiCT or SAM
+  assessment.
 - [Harvest control
   rules](https://tokami.github.io/iamse/articles/hcrs.html): the
   built-in rules and how to write your own.

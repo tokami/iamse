@@ -3,12 +3,15 @@
 \name{hcr}
 \alias{hcr}
 \alias{is_hcr}
+\alias{print.iamse.hcr}
 \alias{print.hcr}
 \title{Create a harvest control rule}
 \usage{
 hcr(fun, id, type = c("tac", "f", "escapement"))
 
 is_hcr(x)
+
+\method{print}{iamse.hcr}(x, ...)
 
 \method{print}{hcr}(x, ...)
 }
@@ -26,7 +29,7 @@ summaries and plots. Has to be unique among the rules of one run.}
 \item{...}{Not used.}
 }
 \value{
-The function with class \code{"hcr"} and the attributes \code{id} and
+The function with class \code{c("iamse.hcr", "hcr")} and the attributes \code{id} and
 \code{type}.
 }
 \description{

@@ -34,7 +34,7 @@
 #'   summaries and plots. Has to be unique among the rules of one run.
 #' @param type `"tac"` (default), `"f"` or `"escapement"`, see Details.
 #'
-#' @return The function with class `"hcr"` and the attributes `id` and
+#' @return The function with class `c("iamse.hcr", "hcr")` and the attributes `id` and
 #'   `type`.
 #'
 #' @seealso [get_tacs()], [run_mse()], `vignette("hcrs", package = "iamse")`
@@ -68,7 +68,8 @@ hcr <- function(fun, id, type = c("tac", "f", "escapement")){
         stop("'id' has to be a single, non-empty character string.")
     attr(fun, "id") <- id
     attr(fun, "type") <- type
-    class(fun) <- unique(c("hcr", class(fun)))
+    ## "iamse.hcr" first: stockassessment (SAM) registers its own print.hcr
+    class(fun) <- unique(c("iamse.hcr", "hcr", class(fun)))
     fun
 }
 
@@ -82,7 +83,7 @@ is_hcr <- function(x) inherits(x, "hcr")
 #' @rdname hcr
 #' @param ... Not used.
 #' @export
-print.hcr <- function(x, ...){
+print.iamse.hcr <- function(x, ...){
     type <- attr(x, "type")
     cat("<HCR> ", attr(x, "id"), " (",
         switch(if(is.null(type)) "tac" else type,
@@ -91,6 +92,11 @@ print.hcr <- function(x, ...){
                "advice as catch"), ")\n", sep = "")
     invisible(x)
 }
+
+## rules created before the class "iamse.hcr" existed
+#' @rdname hcr
+#' @export
+print.hcr <- function(x, ...) print.iamse.hcr(x, ...)
 
 
 #' Identifiers of harvest control rules

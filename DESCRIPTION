@@ -1,8 +1,8 @@
 Package: iamse
 Type: Package
 Title: Intra-Annual Management Strategy Evaluation (IAMSE)
-Version: 0.2.1
-Date: 2026-12-13
+Version: 0.2.2
+Date: 2026-12-14
 Authors@R:
     c(person("Tobias", "Mildenberger",
            email = "t.k.mildenberger@gmail.com",
@@ -29,9 +29,11 @@ Suggests:
     rfishbase,
     rmarkdown,
     RTMB,
+    stockassessment,
     testthat (>= 3.0.0)
 Remotes:
-    DTUAqua/spict/spict
+    DTUAqua/spict/spict,
+    fishfollower/SAM/stockassessment
 LazyData: true
 VignetteBuilder: knitr
 URL: https://tokami.github.io/iamse/
