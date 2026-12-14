@@ -123,7 +123,7 @@ est_ref_levels <- function(dat, set = NULL, stochastic = TRUE,
         setx$errs <- list(time = errs$time[[x]], rep = errs$rep[[x]])
         setx
     }
-    run <- function(fun) parallel::mclapply(as.list(1:nrep), fun, mc.cores = ncores)
+    run <- function(fun) parallel::mclapply(as.list(1:nrep), fun, mc.cores = mc_cores(ncores))
     ## nrep x ncomb matrix from a list (replicates) of lists (combinations)
     collect <- function(res, k)
         matrix(vapply(res, function(r) vapply(r, function(x) x[[k]], 0), numeric(ncomb)),

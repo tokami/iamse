@@ -33,7 +33,8 @@ est_productivity(
 \item{prob}{Lower and upper quantile of the replicates. Default is
 \code{c(0.1, 0.9)}.}
 
-\item{ncores}{Number of cores for the replicates. Default is \code{1}.}
+\item{ncores}{Number of cores for the replicates (\code{\link[parallel:mclapply]{parallel::mclapply()}},
+serial on Windows). Default is \code{1}.}
 
 \item{plot}{Logical; plot the curves with \code{\link[=plot_iamse_prod]{plot_iamse_prod()}}. Default is
 \code{TRUE}.}

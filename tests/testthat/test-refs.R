@@ -271,3 +271,13 @@ test_that("errors of the historical period in set$errs do not break the refs", {
     r1 <- est_ref_levels(dat, set)$ref
     expect_equal(r1, r0)
 })
+
+test_that("mclapply runs serially on Windows", {
+    ## mc.cores > 1 is an error on Windows (vignettes failed on CI)
+    if(.Platform$OS.type == "windows"){
+        expect_identical(mc_cores(4), 1L)
+    }else{
+        expect_identical(mc_cores(4), 4L)
+    }
+    expect_identical(mc_cores(0), 1L)
+})

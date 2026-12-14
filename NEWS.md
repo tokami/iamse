@@ -233,6 +233,10 @@
 
 ## Bug fixes
 
+* `est_ref_levels()` and `est_productivity()` with `ncores > 1` failed on
+  Windows, where `parallel::mclapply()` cannot fork; they now run serially
+  there, as documented.
+
 * `sim_pop()` read memory before the start of the surplus production when
   `set$refYearsMSY` was not below `set$refYears` (possible when `refYears`
   is changed after `check_set()`): the yield, and so the reference points of

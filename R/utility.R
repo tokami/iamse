@@ -856,7 +856,8 @@ est_depletion <- function(dat, set=NULL, fmin = 0.0001,
 #'   `100`.
 #' @param prob Lower and upper quantile of the replicates. Default is
 #'   `c(0.1, 0.9)`.
-#' @param ncores Number of cores for the replicates. Default is `1`.
+#' @param ncores Number of cores for the replicates ([parallel::mclapply()],
+#'   serial on Windows). Default is `1`.
 #' @param plot Logical; plot the curves with [plot_iamse_prod()]. Default is
 #'   `TRUE`.
 #' @param ny,tsSplit Not used, kept for compatibility.
@@ -923,7 +924,7 @@ est_productivity <- function(dat, set = NULL, stochastic = TRUE,
                   mean(tail(pop$ESB, nyl)), mean(tail(pop$CW, nyl)),
                   mean(tail(pop$SP, nyl)))
             }, numeric(5)))
-        }, mc.cores = ncores)
+        }, mc.cores = mc_cores(ncores))
         arr <- simplify2array(res)    ## F x variables x replicates
         meds[[i]] <- summ(arr, stats::median)
         means[[i]] <- summ(arr, mean)
@@ -2165,4 +2166,16 @@ spawn_mat <- function(dat){
 #' @keywords internal
 ref_years_msy <- function(set){
     as.integer(max(1, min(set$refYearsMSY, set$refYears - 1)))
+}
+
+
+#' Number of cores for parallel::mclapply()
+#'
+#' @description [parallel::mclapply()] forks, which Windows does not
+#'   support (`mc.cores > 1` is an error there): run serially on Windows.
+#' @param ncores requested number of cores
+#' @return integer
+#' @keywords internal
+mc_cores <- function(ncores){
+    if(.Platform$OS.type == "windows") 1L else as.integer(max(1, ncores))
 }
