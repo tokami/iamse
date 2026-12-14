@@ -13,7 +13,7 @@ new_hcr(fun, id, type = "tac", env = NULL, drop = c("set.", "template"))
 
 \item{type}{"tac", "f" or "escapement"}
 
-\item{env}{`NULL` or an environment to assign the rule to}
+\item{env}{\code{NULL} or an environment to assign the rule to}
 
 \item{drop}{names of objects to remove from the rule's environments}
 }
@@ -22,8 +22,8 @@ the HCR
 }
 \description{
 Forces the arguments the rule was defined with (so that it
-  does not depend on objects that change later), drops the settings list
-  from the rule's environment (it can be large, e.g. with `set$errs`), and,
-  for scripts written for earlier versions, assigns the rule to `env`.
+does not depend on objects that change later), drops the settings list
+from the rule's environment (it can be large, e.g. with \code{set$errs}), and,
+for scripts written for earlier versions, assigns the rule to \code{env}.
 }
 \keyword{internal}

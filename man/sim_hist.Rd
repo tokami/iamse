@@ -7,22 +7,22 @@
 sim_hist(pre, FM)
 }
 \arguments{
-\item{pre}{precomputed quantities from [prep_hist()]}
+\item{pre}{precomputed quantities from \code{\link[=prep_hist]{prep_hist()}}}
 
-\item{FM}{numeric (or `advector`) vector of length `pre$ny` with **annual**
-fishing mortality. Seasonal fishing mortality is `FM[y] / pre$ns`, the
-same convention [run_mse()] uses for its `fest` argument.}
+\item{FM}{numeric (or \code{advector}) vector of length \code{pre$ny} with \strong{annual}
+fishing mortality. Seasonal fishing mortality is \code{FM[y] / pre$ns}, the
+same convention \code{\link[=run_mse]{run_mse()}} uses for its \code{fest} argument.}
 }
 \value{
-A list with `esb` (exploitable stock biomass at the end of each
-  year), `cw` (annual catch in weight), `ssb` (spawning stock biomass at
-  the end of each year) and `rec` (annual recruitment).
+A list with \code{esb} (exploitable stock biomass at the end of each
+year), \code{cw} (annual catch in weight), \code{ssb} (spawning stock biomass at
+the end of each year) and \code{rec} (annual recruitment).
 }
 \description{
 Automatic-differentiation-safe forward run of the
-  age/season-structured operating model over the historic period, given an
-  annual fishing mortality vector. Reproduces [init_pop()] (`R/opmod.R`)
-  exactly for `set$recordLast == 1`, but returns only the aggregated
-  quantities needed for conditioning and can be taped by `RTMB`.
+age/season-structured operating model over the historic period, given an
+annual fishing mortality vector. Reproduces \code{\link[=init_pop]{init_pop()}} (\code{R/opmod.R})
+exactly for \code{set$recordLast == 1}, but returns only the aggregated
+quantities needed for conditioning and can be taped by \code{RTMB}.
 }
 \keyword{internal}

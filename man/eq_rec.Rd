@@ -35,9 +35,9 @@ eq_rec(
 
 \item{spawning}{spawning proportion per season.}
 
-\item{asmax, indage0, ns}{age-season dimensions, see [check_dat()].}
+\item{asmax, indage0, ns}{age-season dimensions, see \code{\link[=check_dat]{check_dat()}}.}
 
-\item{SR}{stock-recruitment function, see [rec_func()].}
+\item{SR}{stock-recruitment function, see \code{\link[=rec_func]{rec_func()}}.}
 
 \item{h}{steepness.}
 
@@ -45,34 +45,34 @@ eq_rec(
 
 \item{R0}{unfished recruitment.}
 
-\item{bp, beta, alpha}{parameters of [rec_func()].}
+\item{bp, beta, alpha}{parameters of \code{\link[=rec_func]{rec_func()}}.}
 
 \item{eR}{recruitment error multiplier.}
 }
 \value{
-The equilibrium annual recruitment, or `NULL` for
-    stock-recruitment functions without a closed form (`"hockey-stick"`,
-    `"bent-hyperbola"`), for which the caller keeps the unfished start.
+The equilibrium annual recruitment, or \code{NULL} for
+stock-recruitment functions without a closed form (\code{"hockey-stick"},
+\code{"bent-hyperbola"}), for which the caller keeps the unfished start.
 }
 \description{
 Annual recruitment at which the operating model of
-    [init_pop()] is in equilibrium under constant mortality, used to start
-    its burn-in (and [sim_hist()]) at the equilibrium for the initial
-    fishing mortality instead of at the unfished recruitment.
+\code{\link[=init_pop]{init_pop()}} is in equilibrium under constant mortality, used to start
+its burn-in (and \code{\link[=sim_hist]{sim_hist()}}) at the equilibrium for the initial
+fishing mortality instead of at the unfished recruitment.
 }
 \details{
-With constant recruitment `R` the population is
-    `R * NAAS1` (`NAAS1` = [init_dist_r()] with `R0 = 1`, an exact
-    equilibrium of the season loop), so the spawning biomass in spawning
-    season `s` is `R * phi(s)`. The equilibrium solves
-    `R = eR * rec_func(SSB = R * phi(s))`, which has a closed form for
-    `"bevholt"`, `"bevholt2"`, `"ricker"` and `"average"`:
-    `(eR phi - a) / (b phi)`, `log(eR bp phi) / (beta phi)` and `eR R0`.
-    A stock that cannot replace itself gets 1e-10 (the floor [init_pop()]
-    uses for negative recruitment), which keeps logarithms and gradients
-    finite when an optimiser tries F above Fcrash. With several spawning
-    seasons, the spawning-weighted mean over seasons is returned. The
-    computation is arithmetic plus `max()` only, so it is safe for
-    automatic differentiation with `RTMB` (see `R/conditioning.R`).
+With constant recruitment \code{R} the population is
+\code{R * NAAS1} (\code{NAAS1} = \code{\link[=init_dist_r]{init_dist_r()}} with \code{R0 = 1}, an exact
+equilibrium of the season loop), so the spawning biomass in spawning
+season \code{s} is \code{R * phi(s)}. The equilibrium solves
+\code{R = eR * rec_func(SSB = R * phi(s))}, which has a closed form for
+\code{"bevholt"}, \code{"bevholt2"}, \code{"ricker"} and \code{"average"}:
+\verb{(eR phi - a) / (b phi)}, \verb{log(eR bp phi) / (beta phi)} and \verb{eR R0}.
+A stock that cannot replace itself gets 1e-10 (the floor \code{\link[=init_pop]{init_pop()}}
+uses for negative recruitment), which keeps logarithms and gradients
+finite when an optimiser tries F above Fcrash. With several spawning
+seasons, the spawning-weighted mean over seasons is returned. The
+computation is arithmetic plus \code{max()} only, so it is safe for
+automatic differentiation with \code{RTMB} (see \code{R/conditioning.R}).
 }
 \keyword{internal}

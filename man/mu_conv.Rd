@@ -16,9 +16,9 @@ The mean on the log scale.
 }
 \description{
 The mean on the log scale,
-  \eqn{\log(\mu) - \log(1 + sd^2/\mu^2)/2}, of a log-normal distribution
-  with mean `mu` and standard deviation `sd` on the natural scale.
+\eqn{\log(\mu) - \log(1 + sd^2/\mu^2)/2}, of a log-normal distribution
+with mean \code{mu} and standard deviation \code{sd} on the natural scale.
 }
 \seealso{
-[sd_conv()]
+\code{\link[=sd_conv]{sd_conv()}}
 }

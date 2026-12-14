@@ -79,24 +79,24 @@ plot_iamse_f(
 )
 }
 \arguments{
-\item{dat, set, resMSE}{Data, settings and result of [run_mse()].}
+\item{dat, set, resMSE}{Data, settings and result of \code{\link[=run_mse]{run_mse()}}.}
 
-\item{trendline}{`TRUE` or numbers of replicates to draw as thin lines.
-Default `FALSE`.}
+\item{trendline}{\code{TRUE} or numbers of replicates to draw as thin lines.
+Default \code{FALSE}.}
 
-\item{uncert}{Logical; draw the intervals. Default `TRUE`.}
+\item{uncert}{Logical; draw the intervals. Default \code{TRUE}.}
 
-\item{med}{Logical; draw the median. Default `TRUE`.}
+\item{med}{Logical; draw the median. Default \code{TRUE}.}
 
 \item{hcrs}{Names or positions of the rules to plot. Default: all.}
 
 \item{ylim}{Limits of the y axis.}
 
-\item{plot.legend}{Logical; legend. Default `NULL`, see [plot_iamse_ts()].}
+\item{plot.legend}{Logical; legend. Default \code{NULL}, see \code{\link[=plot_iamse_ts]{plot_iamse_ts()}}.}
 
 \item{labs, cols}{Labels and colours of the rules.}
 
-\item{yaxt, xaxt}{`"n"` suppresses the axis.}
+\item{yaxt, xaxt}{\code{"n"} suppresses the axis.}
 
 \item{lty.trend}{Not used, kept for compatibility.}
 
@@ -105,18 +105,18 @@ background.}
 
 \item{ylab, xlab}{Axis labels.}
 
-\item{...}{Further arguments to [plot_iamse_ts()].}
+\item{...}{Further arguments to \code{\link[=plot_iamse_ts]{plot_iamse_ts()}}.}
 }
 \value{
-Invisibly, the medians, see [plot_iamse_ts()].
+Invisibly, the medians, see \code{\link[=plot_iamse_ts]{plot_iamse_ts()}}.
 }
 \description{
-Time series of catch (`plot_iamse_cw()`), total biomass
-  (`plot_iamse_b()`) and fishing mortality (`plot_iamse_f()`) for each
-  harvest control rule: median and 95% and 50% intervals over replicates.
-  They are [plot_iamse_ts()] with `quant = "CW"`, `"TSB"` and `"FM"`; see
-  there for the further arguments (`...`), e.g. `rel = TRUE` for catch /
-  MSY, B / Bmsy and F / Fmsy.
+Time series of catch (\code{plot_iamse_cw()}), total biomass
+(\code{plot_iamse_b()}) and fishing mortality (\code{plot_iamse_f()}) for each
+harvest control rule: median and 95\% and 50\% intervals over replicates.
+They are \code{\link[=plot_iamse_ts]{plot_iamse_ts()}} with \code{quant = "CW"}, \code{"TSB"} and \code{"FM"}; see
+there for the further arguments (\code{...}), e.g. \code{rel = TRUE} for catch /
+MSY, B / Bmsy and F / Fmsy.
 }
 \examples{
 \donttest{
@@ -133,5 +133,5 @@ plot_iamse_f(dat, set, res, rel = TRUE)
 }
 }
 \seealso{
-[plot_iamse()], [plot_iamse_ts()]
+\code{\link[=plot_iamse]{plot_iamse()}}, \code{\link[=plot_iamse_ts]{plot_iamse_ts()}}
 }

@@ -12,7 +12,7 @@ iamse_col(what = c("ink", "muted", "grid", "hist", "ref"))
 \arguments{
 \item{n}{Number of colours. Default: all eight.}
 
-\item{alpha}{Opacity between 0 and 1. Default `1`.}
+\item{alpha}{Opacity between 0 and 1. Default \code{1}.}
 
 \item{what}{Name of the plot element, see Description.}
 }
@@ -20,19 +20,19 @@ iamse_col(what = c("ink", "muted", "grid", "hist", "ref"))
 A character vector of colours.
 }
 \description{
-`iamse_cols()` returns the categorical palette of the
-  package, derived from the colours of its logo: blue, orange, green, rose,
-  plum, gold, sky and wine, in that order. The order is fixed: the first
-  three colours remain distinguishable for readers with red-green colour
-  vision deficiency, also when any two of them are next to each other, so
-  compare up to three rules where it matters, or use the `hcrs` argument
-  of the plotting functions. Beyond eight rules, the colours repeat and the
-  plotting functions switch to dashed lines.
+\code{iamse_cols()} returns the categorical palette of the
+package, derived from the colours of its logo: blue, orange, green, rose,
+plum, gold, sky and wine, in that order. The order is fixed: the first
+three colours remain distinguishable for readers with red-green colour
+vision deficiency, also when any two of them are next to each other, so
+compare up to three rules where it matters, or use the \code{hcrs} argument
+of the plotting functions. Beyond eight rules, the colours repeat and the
+plotting functions switch to dashed lines.
 
-  `iamse_col()` returns the colours of other plot elements: `"ink"`
-  (text, axes, the historical period; the navy of the logo), `"muted"`
-  (secondary text), `"grid"`, `"hist"` (shading of the historical
-  period), `"ref"` (reference points).
+\code{iamse_col()} returns the colours of other plot elements: \code{"ink"}
+(text, axes, the historical period; the navy of the logo), \code{"muted"}
+(secondary text), \code{"grid"}, \code{"hist"} (shading of the historical
+period), \code{"ref"} (reference points).
 }
 \examples{
 iamse_cols(3)

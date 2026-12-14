@@ -16,14 +16,14 @@ init_dist_weights(ns, asmax, indage0, spawning)
 \item{spawning}{spawning proportion per season}
 }
 \value{
-A list with `w` (length `asmax`, zero at the recruitment group and
-  at the plus group, which [init_dist_ad()] handles separately), `sp` (the
-  spawning proportions) and `d` (plus-group discount in seasons, per season).
+A list with \code{w} (length \code{asmax}, zero at the recruitment group and
+at the plus group, which \code{\link[=init_dist_ad]{init_dist_ad()}} handles separately), \code{sp} (the
+spawning proportions) and \code{d} (plus-group discount in seasons, per season).
 }
 \description{
-Parameter-independent part of [init_dist_ad()]: for every
-  age-season group, the sum of the spawning proportions of the seasons in
-  which that group is present at the start of season 1, plus the per-season
-  plus-group discounts `d(s)` described in [init_dist_r()].
+Parameter-independent part of \code{\link[=init_dist_ad]{init_dist_ad()}}: for every
+age-season group, the sum of the spawning proportions of the seasons in
+which that group is present at the start of season 1, plus the per-season
+plus-group discounts \code{d(s)} described in \code{\link[=init_dist_r]{init_dist_r()}}.
 }
 \keyword{internal}

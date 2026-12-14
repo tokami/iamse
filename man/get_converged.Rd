@@ -13,35 +13,35 @@ get_converged(
 )
 }
 \arguments{
-\item{mse}{MSE results, see [run_mse()].}
+\item{mse}{MSE results, see \code{\link[=run_mse]{run_mse()}}.}
 
 \item{convyears}{Projection years (advice rows) in which the assessment
-has to have converged; `"all"` (default) all of them, `NA` none (all
+has to have converged; \code{"all"} (default) all of them, \code{NA} none (all
 replicates are kept).}
 
 \item{convhcrs}{Rules whose convergence counts, by position or name;
-`"all"` (default). A replicate is kept for every rule if it converged
-for all `convhcrs`; the rule `"refFmsy"` keeps all replicates. With
-`convhcrs = NA`, each rule keeps its own converged replicates (the
+\code{"all"} (default). A replicate is kept for every rule if it converged
+for all \code{convhcrs}; the rule \code{"refFmsy"} keeps all replicates. With
+\code{convhcrs = NA}, each rule keeps its own converged replicates (the
 reference and empirical rules all of them).}
 
-\item{out}{`0` (default) returns the results, `1` the number of
+\item{out}{\code{0} (default) returns the results, \code{1} the number of
 replicates kept per rule.}
 
 \item{verbose}{Logical; print the number of converged replicates.
-Default `FALSE`.}
+Default \code{FALSE}.}
 }
 \value{
-With `out = 0`, `mse` with the replicates kept, named by their
-  original number, as an object of class `"iamse"`; with `out = 1`, the
-  number of replicates per rule.
+With \code{out = 0}, \code{mse} with the replicates kept, named by their
+original number, as an object of class \code{"iamse"}; with \code{out = 1}, the
+number of replicates per rule.
 }
 \description{
-`get_converged()` keeps the replicates in which the
-  assessments of the harvest control rules converged (column `conv` of the
-  advice table, see [get_tacs()]), so that the rules are compared on the
-  same replicates.
+\code{get_converged()} keeps the replicates in which the
+assessments of the harvest control rules converged (column \code{conv} of the
+advice table, see \code{\link[=get_tacs]{get_tacs()}}), so that the rules are compared on the
+same replicates.
 }
 \seealso{
-[est_metrics()]
+\code{\link[=est_metrics]{est_metrics()}}
 }

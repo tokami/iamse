@@ -7,38 +7,38 @@
 advance_pop(dat, hist, set, hcr, year, verbose = TRUE)
 }
 \arguments{
-\item{dat}{Data list, see [check_dat()].}
+\item{dat}{Data list, see \code{\link[=check_dat]{check_dat()}}.}
 
-\item{hist}{The state of the stock: the output of [init_pop()] or of the
-previous call of `advance_pop()`, with the reference points of every
-year in `hist$refs` (see `extend_refs()`).}
+\item{hist}{The state of the stock: the output of \code{\link[=init_pop]{init_pop()}} or of the
+previous call of \code{advance_pop()}, with the reference points of every
+year in \code{hist$refs} (see \code{extend_refs()}).}
 
-\item{set}{Settings list, see [check_set()].}
+\item{set}{Settings list, see \code{\link[=check_set]{check_set()}}.}
 
-\item{hcr}{The harvest control rule, see [hcr()].}
+\item{hcr}{The harvest control rule, see \code{\link[=hcr]{hcr()}}.}
 
-\item{year}{Projection year, `1` to `set$nysim`; the assessment years are
+\item{year}{Projection year, \code{1} to \code{set$nysim}; the assessment years are
 counted from the start of the projection.}
 
-\item{verbose}{Logical; print messages. Default `TRUE`.}
+\item{verbose}{Logical; print messages. Default \code{TRUE}.}
 }
 \value{
-`hist` extended by one year: the same elements as the output of
-  [init_pop()] (without `TSB1plus`, `SPR`, `SSB0`), the advice of all
-  years so far (`tacs`, see [get_tacs()]), the realised catch of the last
-  advice (`TACprev`) and the reference points (`refs`).
+\code{hist} extended by one year: the same elements as the output of
+\code{\link[=init_pop]{init_pop()}} (without \code{TSB1plus}, \code{SPR}, \code{SSB0}), the advice of all
+years so far (\code{tacs}, see \code{\link[=get_tacs]{get_tacs()}}), the realised catch of the last
+advice (\code{TACprev}) and the reference points (\code{refs}).
 }
 \description{
-`advance_pop()` projects the stock by one year, season by
-  season. In the assessment years (every `set$assessmentInterval` years)
-  the harvest control rule is applied in season `set$assessmentTiming` to
-  the observations available then; its advice (a catch, an F or an
-  escapement biomass, see [hcr()]) is converted to the fishing mortality
-  of the advice period with implementation noise. The noise of the year
-  is drawn and appended to `hist$errs`, and the year's states and
-  observations are appended to those of `hist`. [run_mse()] calls it
-  `set$nysim` times per replicate and rule.
+\code{advance_pop()} projects the stock by one year, season by
+season. In the assessment years (every \code{set$assessmentInterval} years)
+the harvest control rule is applied in season \code{set$assessmentTiming} to
+the observations available then; its advice (a catch, an F or an
+escapement biomass, see \code{\link[=hcr]{hcr()}}) is converted to the fishing mortality
+of the advice period with implementation noise. The noise of the year
+is drawn and appended to \code{hist$errs}, and the year's states and
+observations are appended to those of \code{hist}. \code{\link[=run_mse]{run_mse()}} calls it
+\code{set$nysim} times per replicate and rule.
 }
 \seealso{
-[init_pop()], [run_mse()]
+\code{\link[=init_pop]{init_pop()}}, \code{\link[=run_mse]{run_mse()}}
 }

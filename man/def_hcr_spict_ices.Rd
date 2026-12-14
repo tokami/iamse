@@ -31,122 +31,123 @@ def_hcr_spict_ices(
 }
 \arguments{
 \item{id}{Character string identifying the HCR. Used as the name of the
-created function, in `set$hcr`, and in summaries and plots.}
+created function, in \code{set$hcr}, and in summaries and plots.}
 
 \item{fractiles}{Named list of fractiles applied to the predicted catch
-(`catch`), to \eqn{F/F_{MSY}} (`ffmsy`) and to \eqn{B/B_{MSY}} (`bbmsy`)
+(\code{catch}), to \eqn{F/F_{MSY}} (\code{ffmsy}) and to \eqn{B/B_{MSY}} (\code{bbmsy})
 when deriving the advice. Values below 0.5 make the advice more
-precautionary. Default `list(catch = 0.35, ffmsy = 0.5, bbmsy = 0.5)`,
+precautionary. Default \code{list(catch = 0.35, ffmsy = 0.5, bbmsy = 0.5)},
 the ICES default catch fractile.}
 
-\item{breakpointB}{Numeric vector of length two, `c(lower, trigger)`, giving
+\item{breakpointB}{Numeric vector of length two, \code{c(lower, trigger)}, giving
 the breakpoints of the hockey-stick in units of \eqn{B_{MSY}}: below
-`lower` the advice is zero, between `lower` and `trigger` the target
-fishing mortality is reduced linearly. Default `c(0, 0.5)`, i.e. the
-`MSY B_trigger` rule at half of \eqn{B_{MSY}}. Use `c(0, 1)` to put the
+\code{lower} the advice is zero, between \code{lower} and \code{trigger} the target
+fishing mortality is reduced linearly. Default \code{c(0, 0.5)}, i.e. the
+\verb{MSY B_trigger} rule at half of \eqn{B_{MSY}}. Use \code{c(0, 1)} to put the
 trigger at \eqn{B_{MSY}}.}
 
 \item{blim}{Biomass limit in units of \eqn{B_{MSY}} used for the zero-catch
-rule. Default `0.3`.}
+rule. Default \code{0.3}.}
 
-\item{evalBlim}{Logical; if `TRUE` (default), set the advice to zero when
+\item{evalBlim}{Logical; if \code{TRUE} (default), set the advice to zero when
 \eqn{P(B > blim \cdot B_{MSY})} at the start of the management period is
-`<= 0.5`. Set to `FALSE` to switch the rule off and isolate its effect.}
+\verb{<= 0.5}. Set to \code{FALSE} to switch the rule off and isolate its effect.}
 
-\item{dteuler}{Euler time step of the SPiCT fit. Default `1/4`.}
+\item{dteuler}{Euler time step of the SPiCT fit. Default \code{1/4}.}
 
 \item{priorlogn, priorlogr, priorlogbkfrac, priorlogsdc, priorlogsdb, priorlogsdf, priorlogalpha, priorlogbeta}{Priors of the SPiCT assessment, each a numeric vector
-`c(log mean, log sd, use)` where `use = 0` switches the prior off. The
-defaults switch off `alpha` and `beta` (so that the observation error is
-estimated), put a moderately informative prior on `n`, `sdc` and `sdb`,
-and leave `r` and `bkfrac` unconstrained. A prior on `r` is usually
+\verb{c(log mean, log sd, use)} where \code{use = 0} switches the prior off. The
+defaults switch off \code{alpha} and \code{beta} (so that the observation error is
+estimated), put a moderately informative prior on \code{n}, \code{sdc} and \code{sdb},
+and leave \code{r} and \code{bkfrac} unconstrained. A prior on \code{r} is usually
 needed for short time series, e.g.
-`priorlogr = c(log(0.2), 0.5, 1)`.}
+\code{priorlogr = c(log(0.2), 0.5, 1)}.}
 
 \item{assessmentInterval}{Positive integer giving the number of years
 covered by one piece of advice. Values greater than one produce one TAC
-per year of the management period. Defaults to `set.$assessmentInterval`.}
+per year of the management period. Defaults to \code{set.$assessmentInterval}.}
 
 \item{manstartdY}{Number of years between the last observation and the
 start of the management period, i.e. the length of the intermediate
-period. Default `0`.}
+period. Default \code{0}.}
 
-\item{maxCV}{Reject the assessment when the CV of `K` or `m` exceeds this
-value. Default `10`.}
+\item{maxCV}{Reject the assessment when the CV of \code{K} or \code{m} exceeds this
+value. Default \code{10}.}
 
-\item{reportmode}{SPiCT report mode for the assessment: `NA` (default)
+\item{reportmode}{SPiCT report mode for the assessment: \code{NA} (default)
 detects what the installed spict supports, see the Report mode section;
-`0` reports every state and works everywhere but is slower; `1` is faster
-and needs the `iamse` branch of spict.}
+\code{0} reports every state and works everywhere but is slower; \code{1} is faster
+and needs the \code{iamse} branch of spict.}
 
 \item{nonconvHCR}{HCR used when the assessment fails, e.g.
-`def_hcr_conscat(set. = set)`. `NULL` (default) uses the constant-catch
-rule of [def_hcr_conscat()] with its defaults. The name of an HCR function
+\code{def_hcr_conscat(set. = set)}. \code{NULL} (default) uses the constant-catch
+rule of \code{\link[=def_hcr_conscat]{def_hcr_conscat()}} with its defaults. The name of an HCR function
 in the global environment is accepted from earlier versions.}
 
-\item{set.}{An `iamse` settings list as returned by [check_set()].}
+\item{set.}{An \code{iamse} settings list as returned by \code{\link[=check_set]{check_set()}}.}
 
 \item{env}{Deprecated. If an environment, the rule is also assigned there
-under its identifier, as in earlier versions. Default `NULL`.}
+under its identifier, as in earlier versions. Default \code{NULL}.}
 
-\item{dbg}{Integer; `> 1` opens a browser after the fit and keeps the full
-SPiCT report so that `plot(fit)` works. Default `0`.}
+\item{dbg}{Integer; \verb{> 1} opens a browser after the fit and keeps the full
+SPiCT report so that \code{plot(fit)} works. Default \code{0}.}
 }
 \value{
-The HCR, see [hcr()]. Put it into `set$hcr`, e.g.
-  `set$hcr <- list(def_hcr_ref(set. = set), def_hcr_spict_ices(set. = set))`.
+The HCR, see \code{\link[=hcr]{hcr()}}. Put it into \code{set$hcr}, e.g.
+\code{set$hcr <- list(def_hcr_ref(set. = set), def_hcr_spict_ices(set. = set))}.
 }
 \description{
-`def_hcr_spict_ices()` defines a harvest control rule that fits a SPiCT
+\code{def_hcr_spict_ices()} defines a harvest control rule that fits a SPiCT
 assessment to the observations of the current MSE year and derives the TAC
 with the ICES advice rule for category 1 stocks assessed with a stochastic
 surplus-production model, following the ICES technical guidelines
 (May 2025).
 }
 \details{
-Relative to [def_hcr_spict()], which calls `spict:::get.TAC()`, this rule
+Relative to \code{\link[=def_hcr_spict]{def_hcr_spict()}}, which calls \code{spict:::get.TAC()}, this rule
+\itemize{
+\item derives the advice with \code{\link[spict:add.man.scenario]{spict::add.man.scenario()}}, so that the
+intermediate year is handled explicitly through an assumed catch,
+\item sets the advice to zero when the biomass at the \strong{start} of the
+management period is more likely than not to be below \code{blim * Bmsy}, and
+\item splits a multi-annual management period into one TAC per year, rather
+than issuing a single TAC for the whole period.
+}
 
-* derives the advice with [spict::add.man.scenario()], so that the
-  intermediate year is handled explicitly through an assumed catch,
-* sets the advice to zero when the biomass at the **start** of the
-  management period is more likely than not to be below `blim * Bmsy`, and
-* splits a multi-annual management period into one TAC per year, rather
-  than issuing a single TAC for the whole period.
-
-The function returns the HCR (see [hcr()]); add it to the rules of a run
-with `set$hcr <- c(set$hcr, list(def_hcr_spict_ices(set. = set)))`.
+The function returns the HCR (see \code{\link[=hcr]{hcr()}}); add it to the rules of a run
+with \code{set$hcr <- c(set$hcr, list(def_hcr_spict_ices(set. = set)))}.
 }
 \section{Convergence}{
 
-The SPiCT fit is rejected, and `nonconvHCR` used instead, when the optimiser
-does not converge, when any of the quantities needed for the advice is `NA`,
-when the standard deviations are not finite, or when the CV of `K` or `m`
-exceeds `maxCV`. The rejection is recorded in the `conv` column of the
-returned `tacs` data frame, so a run can be filtered afterwards with
-[get_converged()].
+The SPiCT fit is rejected, and \code{nonconvHCR} used instead, when the optimiser
+does not converge, when any of the quantities needed for the advice is \code{NA},
+when the standard deviations are not finite, or when the CV of \code{K} or \code{m}
+exceeds \code{maxCV}. The rejection is recorded in the \code{conv} column of the
+returned \code{tacs} data frame, so a run can be filtered afterwards with
+\code{\link[=get_converged]{get_converged()}}.
 }
 
 \section{Report mode}{
 
-The rule needs the `logCpred` time series, the annual catch of the
-management scenario and `logBpBmsy`, and it derives the advice with
-`spict::add.man.scenario()`.
+The rule needs the \code{logCpred} time series, the annual catch of the
+management scenario and \code{logBpBmsy}, and it derives the advice with
+\code{spict::add.man.scenario()}.
 
-In the released spict, `add.man.scenario()` validates the fit with
-`check.man()` at that function's default `reportmode0 = TRUE` and so refuses
-to run on anything but a `reportmode = 0` fit, which also does not report
-`logCpred` as a series. The `iamse` branch
-(`remotes::install_github("tokami/spict/spict", ref = "iamse")`) passes
-`reportmode0 = FALSE` and `ADREPORT`s `logCpred` and `logBBmsy` under
+In the released spict, \code{add.man.scenario()} validates the fit with
+\code{check.man()} at that function's default \code{reportmode0 = TRUE} and so refuses
+to run on anything but a \code{reportmode = 0} fit, which also does not report
+\code{logCpred} as a series. The \code{iamse} branch
+(\code{remotes::install_github("tokami/spict/spict", ref = "iamse")}) passes
+\code{reportmode0 = FALSE} and \code{ADREPORT}s \code{logCpred} and \code{logBBmsy} under
 reportmode 1, which is appreciably faster.
 
-`reportmode = NA` (the default) detects which of the two is installed with
-[spict_reportmode1_ok()] and uses the fast path when it is available. Set it
+\code{reportmode = NA} (the default) detects which of the two is installed with
+\code{\link[=spict_reportmode1_ok]{spict_reportmode1_ok()}} and uses the fast path when it is available. Set it
 to 0 or 1 to override. Do not silently run with a mode the installed spict
-cannot serve: every advice year would fall back to `nonconvHCR` and the
+cannot serve: every advice year would fall back to \code{nonconvHCR} and the
 results would look plausible but be constant catch throughout.
 }
 
 \seealso{
-[def_hcr_spict()], [def_hcr_conscat()], [run_mse()]
+\code{\link[=def_hcr_spict]{def_hcr_spict()}}, \code{\link[=def_hcr_conscat]{def_hcr_conscat()}}, \code{\link[=run_mse]{run_mse()}}
 }

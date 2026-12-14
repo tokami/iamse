@@ -7,12 +7,12 @@
 \method{print}{iamse.cond}(x, ...)
 }
 \arguments{
-\item{x}{an object of class `iamse.cond`}
+\item{x}{an object of class \code{iamse.cond}}
 
 \item{...}{ignored}
 }
 \value{
-Invisibly `x`.
+Invisibly \code{x}.
 }
 \description{
 Print a conditioned operating model

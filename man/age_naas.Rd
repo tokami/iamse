@@ -14,13 +14,13 @@ age_naas(NAAS, asmax, indage0)
 \item{indage0}{index of the recruitment age-season group}
 }
 \value{
-Vector of length `asmax`.
+Vector of length \code{asmax}.
 }
 \description{
 Continuous ageing step of the operating model: every
-  age-season group moves up one group, the last two are pooled into the
-  plus group and the recruitment group is emptied. Identical to the
-  in-place loop in [init_pop()] but written as a single concatenation so
-  that it can be taped by `RTMB` and stays cheap in tape size.
+age-season group moves up one group, the last two are pooled into the
+plus group and the recruitment group is emptied. Identical to the
+in-place loop in \code{\link[=init_pop]{init_pop()}} but written as a single concatenation so
+that it can be taped by \code{RTMB} and stays cheap in tape size.
 }
 \keyword{internal}

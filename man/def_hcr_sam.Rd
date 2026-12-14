@@ -16,32 +16,32 @@ def_hcr_sam(
 \item{id}{Name/ID of HCR. Default: "sam"}
 
 \item{nonconvHCR}{HCR used when the assessment fails, e.g.
-`def_hcr_conscat(set. = set)`. `NULL` (default) uses the constant-catch
-rule of [def_hcr_conscat()] with its defaults. The name of an HCR function
+\code{def_hcr_conscat(set. = set)}. \code{NULL} (default) uses the constant-catch
+rule of \code{\link[=def_hcr_conscat]{def_hcr_conscat()}} with its defaults. The name of an HCR function
 in the global environment is accepted from earlier versions.}
 
-\item{silent}{Logical; passed to `stockassessment::sam.fit()`. Default
-`TRUE`.}
+\item{silent}{Logical; passed to \code{stockassessment::sam.fit()}. Default
+\code{TRUE}.}
 
 \item{verbose}{Logical; print a message when the assessment fails.
-Default `FALSE`.}
+Default \code{FALSE}.}
 
 \item{env}{Deprecated. If an environment, the rule is also assigned there
-under its identifier, as in earlier versions. Default `NULL`.}
+under its identifier, as in earlier versions. Default \code{NULL}.}
 }
 \value{
-The HCR, see [hcr()]. Put it into `set$hcr`, e.g.
-  `set$hcr <- list(def_hcr_ref(set. = set), def_hcr_sam())`.
+The HCR, see \code{\link[=hcr]{hcr()}}. Put it into \code{set$hcr}, e.g.
+\code{set$hcr <- list(def_hcr_ref(set. = set), def_hcr_sam())}.
 }
 \description{
-`def_hcr_sam()` defines a rule that fits the state-space
-  assessment model SAM (package `stockassessment`) with its default
-  configuration to the catch and index observations at age, and advises
-  the catch of the short-term forecast at status quo fishing mortality.
-  If the fit or the forecast fails, the fallback rule `nonconvHCR` gives
-  the advice and the replicate is marked as not converged.
+\code{def_hcr_sam()} defines a rule that fits the state-space
+assessment model SAM (package \code{stockassessment}) with its default
+configuration to the catch and index observations at age, and advises
+the catch of the short-term forecast at status quo fishing mortality.
+If the fit or the forecast fails, the fallback rule \code{nonconvHCR} gives
+the advice and the replicate is marked as not converged.
 }
 \note{
-Needs the package `stockassessment` (not on CRAN, see
-  <https://github.com/fishfollower/SAM>).
+Needs the package \code{stockassessment} (not on CRAN, see
+\url{https://github.com/fishfollower/SAM}).
 }

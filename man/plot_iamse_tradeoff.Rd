@@ -31,87 +31,87 @@ plot_iamse_tradeoff(
 )
 }
 \arguments{
-\item{mets}{Data frame or list returned by [est_metrics()], containing
+\item{mets}{Data frame or list returned by \code{\link[=est_metrics]{est_metrics()}}, containing
 performance metrics for each HCR (and possibly for each stock or scenario).
-The object must include columns with the names specified in `metrics`.}
+The object must include columns with the names specified in \code{metrics}.}
 
 \item{metrics}{Character vector of length two specifying the names of the
 metrics to plot on the x- and y-axes, respectively. Default is
-`c("avRelCatch", "PBBlim")`. See [est_metrics()] for available metric
+\code{c("avRelCatch", "PBBlim")}. See \code{\link[=est_metrics]{est_metrics()}} for available metric
 names.}
 
 \item{hcrs}{Optional character vector or numeric indices specifying which
-HCRs to include in the trade-off plot. If `NA` (default), all HCRs in
-`mets` are plotted.}
+HCRs to include in the trade-off plot. If \code{NA} (default), all HCRs in
+\code{mets} are plotted.}
 
 \item{plot.legend}{Logical; draw a legend identifying the plotted HCRs.
-Default `NULL`: if the points are not labelled (`point.labels`).}
+Default \code{NULL}: if the points are not labelled (\code{point.labels}).}
 
 \item{point.labels}{Logical; label each point with the name of its HCR.
-Default `NULL`: if there are at most four HCRs.}
+Default \code{NULL}: if there are at most four HCRs.}
 
 \item{xlim}{Optional numeric vector of length two giving the x-axis limits.
-If `NULL` (default), limits are chosen automatically based on the selected
-metric. A single element may be `NA` to keep the automatic limit on that
+If \code{NULL} (default), limits are chosen automatically based on the selected
+metric. A single element may be \code{NA} to keep the automatic limit on that
 side only.}
 
-\item{ylim}{As `xlim`, for the y axis.}
+\item{ylim}{As \code{xlim}, for the y axis.}
 
 \item{labs}{Optional character vector (or list of expressions) giving the
-legend labels. If `NULL` (default), `names(mets)` are used.}
+legend labels. If \code{NULL} (default), \code{names(mets)} are used.}
 
-\item{cols}{Optional vector of colours, one per HCR of `mets` (also when
-only some are selected with `hcrs`), recycled if shorter. If `NULL`
-(default), [iamse_cols()].}
+\item{cols}{Optional vector of colours, one per HCR of \code{mets} (also when
+only some are selected with \code{hcrs}), recycled if shorter. If \code{NULL}
+(default), \code{\link[=iamse_cols]{iamse_cols()}}.}
 
 \item{pchs}{Optional vector of plotting symbols, one per HCR, recycled if
-shorter. Default `21` (filled circle with a white ring) for all.}
+shorter. Default \code{21} (filled circle with a white ring) for all.}
 
-\item{alpha}{Opacity of the uncertainty boxes. Default `0.2`.}
+\item{alpha}{Opacity of the uncertainty boxes. Default \code{0.2}.}
 
 \item{uncert.type}{How the uncertainty around each point is drawn:
-`"box"` (default) fills the rectangle spanned by the two metrics'
-intervals, `"cross"` draws the two intervals as crossing segments. May be
-a vector of length `nms` to mix the two, which is useful when one rule
+\code{"box"} (default) fills the rectangle spanned by the two metrics'
+intervals, \code{"cross"} draws the two intervals as crossing segments. May be
+a vector of length \code{nms} to mix the two, which is useful when one rule
 has a much wider interval than the rest.}
 
 \item{cross.hcrs}{Optional character vector of HCR names to draw as crosses
-regardless of `uncert.type`.}
+regardless of \code{uncert.type}.}
 
 \item{connect}{Optional character vector, or list of such vectors, naming
 HCRs to be joined by a line in the order given. Use it to show how a
 trade-off moves along a series of rules, e.g. decreasing catch fractiles.}
 
 \item{cols.connect}{Colour(s) of the connecting lines, recycled over
-`connect`. Default `"grey80"`.}
+\code{connect}. Default \code{"grey80"}.}
 
 \item{shade}{Optional numeric vector of length two or three. The first two
 elements shade a range on the x axis (e.g. a rebuilding-time window);
 a third element adds a vertical reference line. Non-finite entries are
 ignored, so an undefined rebuilding time simply shades nothing.}
 
-\item{xlab, ylab}{Axis labels. If `NULL` (default), the metric names are
+\item{xlab, ylab}{Axis labels. If \code{NULL} (default), the metric names are
 used.}
 
-\item{yaxt, xaxt}{Axis type passed to [graphics::plot()], e.g. `"n"` to
-suppress the axis when several panels share it. Default `"s"`.}
+\item{yaxt, xaxt}{Axis type passed to \code{\link[graphics:plot]{graphics::plot()}}, e.g. \code{"n"} to
+suppress the axis when several panels share it. Default \code{"s"}.}
 
 \item{leg.pos, leg.ncol, leg.cex}{Position, number of columns and character
 expansion of the legend.}
 }
 \value{
 This function is called for its side effect of producing a plot.
-  Invisibly returns `NULL`.
+Invisibly returns \code{NULL}.
 }
 \description{
-`plot_iamse_tradeoff()` produces a two-dimensional trade-off plot for
+\code{plot_iamse_tradeoff()} produces a two-dimensional trade-off plot for
 performance metrics summarising IAMSE management strategy evaluation
 (MSE) results. Each point usually represents a harvest control rule (HCR),
 positioned according to two selected metrics (e.g. average catch vs. risk
 of falling below a biomass limit).
 }
 \details{
-The function takes the output from [est_metrics()] and plots one metric on
+The function takes the output from \code{\link[=est_metrics]{est_metrics()}} and plots one metric on
 the x-axis and another on the y-axis, optionally with a legend identifying
 the different HCRs.
 }

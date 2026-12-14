@@ -22,31 +22,31 @@ init_dist_r(M, FM = NULL, ns, asmax, indage0, spawning, R0 = 1)
 \item{R0}{unfished recruitment}
 }
 \value{
-Numeric vector of length `asmax`.
+Numeric vector of length \code{asmax}.
 }
 \description{
 Equilibrium numbers per age-season group of a population
-  receiving a constant recruitment of `R0 * spawning[s]` in every season
-  `s` and experiencing the mortality `M + FM`.
+receiving a constant recruitment of \code{R0 * spawning[s]} in every season
+\code{s} and experiencing the mortality \code{M + FM}.
 }
 \details{
 The distribution is returned for the reference point in the year
-  used throughout the operating model: the **start of season 1**,
-  equivalently the state after the ageing at the end of the last season,
-  with the recruitment group emptied (recruits are added by the caller).
-  That is why a cohort recruited in season `s` is found in the age-season
-  groups `seq(indage0 + ns - s + 1, asmax, ns)`.
+used throughout the operating model: the \strong{start of season 1},
+equivalently the state after the ageing at the end of the last season,
+with the recruitment group emptied (recruits are added by the caller).
+That is why a cohort recruited in season \code{s} is found in the age-season
+groups \code{seq(indage0 + ns - s + 1, asmax, ns)}.
 
-  The plus group `asmax` needs two corrections that the younger groups do
-  not. Individuals stay in it and lose `exp(-ZAA[asmax])` per season, so
-  each season's contribution is discounted by the number of seasons it has
-  already spent there, `d(s) = (s* - s) mod ns`, where `s*` is the season
-  whose age-season groups land on `asmax`. Summing over all past years then
-  gives a geometric series with the plus group's annual survival,
-  `exp(-ns * ZAA[asmax])` — the operating model applies `ZAA[asmax]`, and
-  only that, to the plus group in every season (see [init_pop()]).
+The plus group \code{asmax} needs two corrections that the younger groups do
+not. Individuals stay in it and lose \code{exp(-ZAA[asmax])} per season, so
+each season's contribution is discounted by the number of seasons it has
+already spent there, \verb{d(s) = (s* - s) mod ns}, where \verb{s*} is the season
+whose age-season groups land on \code{asmax}. Summing over all past years then
+gives a geometric series with the plus group's annual survival,
+\code{exp(-ns * ZAA[asmax])} — the operating model applies \code{ZAA[asmax]}, and
+only that, to the plus group in every season (see \code{\link[=init_pop]{init_pop()}}).
 
-  Must stay identical to the C++ `init_dist()` in `src/simpop.cpp` and to
-  `init_dist_ad()`; `dev/conditioning_checks.R` asserts all three against a
-  long iteration of the operating model's own season loop.
+Must stay identical to the C++ \code{init_dist()} in \code{src/simpop.cpp} and to
+\code{init_dist_ad()}; \code{dev/conditioning_checks.R} asserts all three against a
+long iteration of the operating model's own season loop.
 }

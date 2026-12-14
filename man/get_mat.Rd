@@ -19,8 +19,8 @@ get_mat(Lm50, Lm95, mids, plba)
 A vector of maturity per age-season group.
 }
 \description{
-`get_mat()` computes a logistic maturity at length from the
-  lengths at 50\% and 95\% maturity and converts it to maturity per
-  age-season group with the probability of length at age.
+\code{get_mat()} computes a logistic maturity at length from the
+lengths at 50\% and 95\% maturity and converts it to maturity per
+age-season group with the probability of length at age.
 }
 \keyword{internal}

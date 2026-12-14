@@ -7,31 +7,31 @@
 get_errs(dat, set, x, hist = NULL, rep = FALSE)
 }
 \arguments{
-\item{dat}{Data list, see [check_dat()].}
+\item{dat}{Data list, see \code{\link[=check_dat]{check_dat()}}.}
 
-\item{set}{Settings list, see [check_set()].}
+\item{set}{Settings list, see \code{\link[=check_set]{check_set()}}.}
 
-\item{x}{Indices of the years (`set$errs$time`) or replicate
-(`set$errs$rep`) to return.}
+\item{x}{Indices of the years (\code{set$errs$time}) or replicate
+(\code{set$errs$rep}) to return.}
 
-\item{hist}{The state of the stock with the noise so far (`hist$errs`),
-see [init_pop()]. Default `NULL`.}
+\item{hist}{The state of the stock with the noise so far (\code{hist$errs}),
+see \code{\link[=init_pop]{init_pop()}}. Default \code{NULL}.}
 
-\item{rep}{Logical; noise between replicates (`set$noise$rep`,
-`set$errs$rep`) instead of over time. Default `FALSE`.}
+\item{rep}{Logical; noise between replicates (\code{set$noise$rep},
+\code{set$errs$rep}) instead of over time. Default \code{FALSE}.}
 }
 \value{
-A list with one element per process (`eF`, `eR`, `eM`, `eH`,
-  `eR0`, `eAlpha`, `eBeta`, `eMat`, `eSel`, `eW`, `eImp`, `eC`, `eE`), a
-  list with one element per survey (`eI`), and the multivariate noise of
-  the observations at age and length (`eCmvA`, `eCmvL`, `eImvA`,
-  `eImvL`).
+A list with one element per process (\code{eF}, \code{eR}, \code{eM}, \code{eH},
+\code{eR0}, \code{eAlpha}, \code{eBeta}, \code{eMat}, \code{eSel}, \code{eW}, \code{eImp}, \code{eC}, \code{eE}), a
+list with one element per survey (\code{eI}), and the multivariate noise of
+the observations at age and length (\code{eCmvA}, \code{eCmvL}, \code{eImvA},
+\code{eImvL}).
 }
 \description{
-`get_errs()` returns the noise of all processes and
-  observations for the time steps `x`: the values of `set$errs` if given
-  (to reproduce or condition a simulation), otherwise new noise drawn with
-  [gen_noise()] from `set$noise`. With `hist`, auto-correlated noise
-  continues from the last value of `hist$errs`, and the new values are
-  appended to it.
+\code{get_errs()} returns the noise of all processes and
+observations for the time steps \code{x}: the values of \code{set$errs} if given
+(to reproduce or condition a simulation), otherwise new noise drawn with
+\code{\link[=gen_noise]{gen_noise()}} from \code{set$noise}. With \code{hist}, auto-correlated noise
+continues from the last value of \code{hist$errs}, and the new values are
+appended to it.
 }

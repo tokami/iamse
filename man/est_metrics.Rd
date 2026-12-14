@@ -15,65 +15,65 @@ est_metrics(
 )
 }
 \arguments{
-\item{mse}{MSE results, see [run_mse()]; for many metrics only the
-converged replicates (see [get_converged()]).}
+\item{mse}{MSE results, see \code{\link[=run_mse]{run_mse()}}; for many metrics only the
+converged replicates (see \code{\link[=get_converged]{get_converged()}}).}
 
-\item{dat}{Data list with reference points (`dat$ref`, with `Blim` for
-the risk metrics), see [est_ref_levels()].}
+\item{dat}{Data list with reference points (\code{dat$ref}, with \code{Blim} for
+the risk metrics), see \code{\link[=est_ref_levels]{est_ref_levels()}}.}
 
-\item{set}{Settings list, see [check_set()]; gives the number of
-projection years. Default `NULL`: derived from the advice tables.}
+\item{set}{Settings list, see \code{\link[=check_set]{check_set()}}; gives the number of
+projection years. Default \code{NULL}: derived from the advice tables.}
 
-\item{mets}{Character vector of the metrics to estimate, or `"all"`
+\item{mets}{Character vector of the metrics to estimate, or \code{"all"}
 (default). The main ones, over all projection years:
 \describe{
-  \item{`"catch"`}{Annual catch, pooled over the years and
-    replicates.}
-  \item{`"risk"`}{Probability that the total biomass is below
-    \eqn{B_{lim}}, averaged over the years.}
-  \item{`"aavc"`}{Average annual variation of the catch, the sum of the
-    absolute changes over the sum of the catches.}
+\item{\code{"catch"}}{Annual catch, pooled over the years and
+replicates.}
+\item{\code{"risk"}}{Probability that the total biomass is below
+\eqn{B_{lim}}, averaged over the years.}
+\item{\code{"aavc"}}{Average annual variation of the catch, the sum of the
+absolute changes over the sum of the catches.}
 }
-Further families, as `<metric><period>`: `CMSY*` the catch relative to
-that of the rule `"refFmsy"` (needs that rule); `PBBlim*` the risk;
-`AAVC*`, `AAVB*` the variation of catch and biomass; `BBmsy*`, `FFmsy*`
-the quantiles `kobe.probs` of \eqn{B/B_{MSY}} and \eqn{F/F_{MSY}}; and
-`t2risk5`, `t2bmsy`, `t2btrigger`, `timeBmsy` the years until the risk
+Further families, as \verb{<metric><period>}: \verb{CMSY*} the catch relative to
+that of the rule \code{"refFmsy"} (needs that rule); \verb{PBBlim*} the risk;
+\verb{AAVC*}, \verb{AAVB*} the variation of catch and biomass; \verb{BBmsy*}, \verb{FFmsy*}
+the quantiles \code{kobe.probs} of \eqn{B/B_{MSY}} and \eqn{F/F_{MSY}}; and
+\code{t2risk5}, \code{t2bmsy}, \code{t2btrigger}, \code{timeBmsy} the years until the risk
 falls below 5\% or the biomass recovers to \eqn{B_{MSY}} or
-\eqn{B_{MSY}/2}. The suffix gives the years: e.g. `first10`, `last5`,
-`amax` (the first `amax` years), `new` (all projection years), `new_st`
-and `new_lt` (the short and long term, see `gen.time`). Unknown names are
+\eqn{B_{MSY}/2}. The suffix gives the years: e.g. \code{first10}, \code{last5},
+\code{amax} (the first \code{amax} years), \code{new} (all projection years), \code{new_st}
+and \code{new_lt} (the short and long term, see \code{gen.time}). Unknown names are
 dropped with a message.}
 
 \item{gen.time}{Generation time in years. If given, the short term is the
-first `2 * gen.time` years and the long term the last `2 * gen.time`
-years; otherwise the first 5 and the last 11 years. Default `NULL`.}
+first \code{2 * gen.time} years and the long term the last \code{2 * gen.time}
+years; otherwise the first 5 and the last 11 years. Default \code{NULL}.}
 
-\item{nysim}{Number of projection years; overrides the one of `set`.
-Default `NULL`.}
+\item{nysim}{Number of projection years; overrides the one of \code{set}.
+Default \code{NULL}.}
 
 \item{kobe.probs}{Quantiles over the replicates reported for the status
-metrics `BBmsy*`, `FFmsy*`. Default `c(0.25, 0.5, 0.75)`.}
+metrics \verb{BBmsy*}, \verb{FFmsy*}. Default \code{c(0.25, 0.5, 0.75)}.}
 }
 \value{
-An object of class `"met"`: a list with one matrix per rule, with
-  one row per metric and the columns `loCI`, `mu`, `upCI` (lower bound,
-  estimate, upper bound), `se` (standard error) and `n` (number of
-  replicates). For the quantile metrics the three first columns are the
-  quantiles `kobe.probs`. See [plot_iamse_tradeoff()].
+An object of class \code{"met"}: a list with one matrix per rule, with
+one row per metric and the columns \code{loCI}, \code{mu}, \code{upCI} (lower bound,
+estimate, upper bound), \code{se} (standard error) and \code{n} (number of
+replicates). For the quantile metrics the three first columns are the
+quantiles \code{kobe.probs}. See \code{\link[=plot_iamse_tradeoff]{plot_iamse_tradeoff()}}.
 }
 \description{
-`est_metrics()` summarises the performance of every harvest
-  control rule over the replicates of an MSE: the catch, the risk of the
-  biomass falling below \eqn{B_{lim}}, the variability of the catch, the
-  status relative to the MSY reference points and recovery times.
+\code{est_metrics()} summarises the performance of every harvest
+control rule over the replicates of an MSE: the catch, the risk of the
+biomass falling below \eqn{B_{lim}}, the variability of the catch, the
+status relative to the MSY reference points and recovery times.
 }
 \details{
 Catch metrics are summarised by the Hodges-Lehmann estimate and
-  its 95\% confidence interval (Wilcoxon test), probabilities by a
-  proportion and its 95\% (Wilson) confidence interval. The rule `"noF"`
-  gets a catch of 0 and `"refFmsy"` a relative catch of 1.
+its 95\% confidence interval (Wilcoxon test), probabilities by a
+proportion and its 95\% (Wilson) confidence interval. The rule \code{"noF"}
+gets a catch of 0 and \code{"refFmsy"} a relative catch of 1.
 }
 \seealso{
-[run_mse()], [get_converged()], [plot_iamse_tradeoff()]
+\code{\link[=run_mse]{run_mse()}}, \code{\link[=get_converged]{get_converged()}}, \code{\link[=plot_iamse_tradeoff]{plot_iamse_tradeoff()}}
 }

@@ -18,31 +18,31 @@ plot_iamse_kobe(
 )
 }
 \arguments{
-\item{dat, set, resMSE}{Data, settings and result of [run_mse()].}
+\item{dat, set, resMSE}{Data, settings and result of \code{\link[=run_mse]{run_mse()}}.}
 
 \item{hcrs}{Names or positions of the rules to plot. Default: all.}
 
-\item{hist}{Number of the last historical years to draw. Default `10`;
-`0` for none.}
+\item{hist}{Number of the last historical years to draw. Default \code{10};
+\code{0} for none.}
 
-\item{cols}{Colours of all rules. Default [iamse_cols()].}
+\item{cols}{Colours of all rules. Default \code{\link[=iamse_cols]{iamse_cols()}}.}
 
 \item{xlim, ylim}{Axis limits.}
 
-\item{plot.legend}{Logical; legend. Default `TRUE`.}
+\item{plot.legend}{Logical; legend. Default \code{TRUE}.}
 
-\item{leg.pos}{Legend position. Default `"topright"`.}
+\item{leg.pos}{Legend position. Default \code{"topright"}.}
 }
 \value{
-Invisibly `NULL`.
+Invisibly \code{NULL}.
 }
 \description{
-`plot_iamse_kobe()` shows the stock status, \eqn{B/B_{MSY}}
-  against \eqn{F/F_{MSY}}: the median trajectory of each harvest control
-  rule over the projection (a point marks its end) and, in navy, the
-  historical period. The quadrants are tinted: overfished and subject to
-  overfishing (top left), and neither (bottom right).
+\code{plot_iamse_kobe()} shows the stock status, \eqn{B/B_{MSY}}
+against \eqn{F/F_{MSY}}: the median trajectory of each harvest control
+rule over the projection (a point marks its end) and, in navy, the
+historical period. The quadrants are tinted: overfished and subject to
+overfishing (top left), and neither (bottom right).
 }
 \seealso{
-[plot_iamse()], [plot_iamse_ts()]
+\code{\link[=plot_iamse]{plot_iamse()}}, \code{\link[=plot_iamse_ts]{plot_iamse_ts()}}
 }

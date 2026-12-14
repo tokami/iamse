@@ -72,7 +72,7 @@ est_cons_mets <- function(mse, dat, mets = "all",
 #'   `AAVC*`, `AAVB*` the variation of catch and biomass; `BBmsy*`, `FFmsy*`
 #'   the quantiles `kobe.probs` of \eqn{B/B_{MSY}} and \eqn{F/F_{MSY}}; and
 #'   `t2risk5`, `t2bmsy`, `t2btrigger`, `timeBmsy` the years until the risk
-#'   falls below 5\% or the biomass recovers to \eqn{B_{MSY}} or
+#'   falls below 5% or the biomass recovers to \eqn{B_{MSY}} or
 #'   \eqn{B_{MSY}/2}. The suffix gives the years: e.g. `first10`, `last5`,
 #'   `amax` (the first `amax` years), `new` (all projection years), `new_st`
 #'   and `new_lt` (the short and long term, see `gen.time`). Unknown names are
@@ -86,8 +86,8 @@ est_cons_mets <- function(mse, dat, mets = "all",
 #'   metrics `BBmsy*`, `FFmsy*`. Default `c(0.25, 0.5, 0.75)`.
 #'
 #' @details Catch metrics are summarised by the Hodges-Lehmann estimate and
-#'   its 95\% confidence interval (Wilcoxon test), probabilities by a
-#'   proportion and its 95\% (Wilson) confidence interval. The rule `"noF"`
+#'   its 95% confidence interval (Wilcoxon test), probabilities by a
+#'   proportion and its 95% (Wilson) confidence interval. The rule `"noF"`
 #'   gets a catch of 0 and `"refFmsy"` a relative catch of 1.
 #'
 #' @return An object of class `"met"`: a list with one matrix per rule, with

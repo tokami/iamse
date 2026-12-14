@@ -7,48 +7,48 @@
 run_mse(dat, set, fest = NULL, ncores = 1, globals = NULL, verbose = TRUE)
 }
 \arguments{
-\item{dat}{Data list with reference points, see [check_dat()] and
-[est_ref_levels()].}
+\item{dat}{Data list with reference points, see \code{\link[=check_dat]{check_dat()}} and
+\code{\link[=est_ref_levels]{est_ref_levels()}}.}
 
-\item{set}{settings, see [check_set()]. `set$hcr` holds the harvest control
-rules to evaluate: a list of HCRs created with the `def_hcr_*()`
-functions or [hcr()], e.g.
-`set$hcr <- list(def_hcr_ref(set. = set), def_hcr_index(id = "r23"))`.
+\item{set}{settings, see \code{\link[=check_set]{check_set()}}. \code{set$hcr} holds the harvest control
+rules to evaluate: a list of HCRs created with the \verb{def_hcr_*()}
+functions or \code{\link[=hcr]{hcr()}}, e.g.
+\code{set$hcr <- list(def_hcr_ref(set. = set), def_hcr_index(id = "r23"))}.
 Their identifiers name the elements of the result.}
 
 \item{fest}{Optional matrix of the historical annual fishing mortality,
-one row per replicate (at least `set$nrep`) and one column per year,
+one row per replicate (at least \code{set$nrep}) and one column per year,
 e.g. estimated per replicate. Needs the noise of every replicate in
-`set$errs` (lists `time` and `rep`). Default `NULL`: `dat$FM`.}
+\code{set$errs} (lists \code{time} and \code{rep}). Default \code{NULL}: \code{dat$FM}.}
 
 \item{ncores}{Number of cores; replicates are run in parallel if
-`ncores > 1` (then `verbose` is `FALSE`). Default `1`.}
+\code{ncores > 1} (then \code{verbose} is \code{FALSE}). Default \code{1}.}
 
 \item{globals}{character vector with the names of objects in the global
 environment that a custom HCR looks up by name at run time; they are
 sent to the workers (only if ncores > 1). The HCRs themselves and the
-settings of the `def_hcr_*()` rules travel with `set$hcr`; a custom
+settings of the \verb{def_hcr_*()} rules travel with \code{set$hcr}; a custom
 rule defined in the global environment that uses other global objects
 needs them named here.}
 
-\item{verbose}{Logical; print the replicate being run. Default `TRUE`.}
+\item{verbose}{Logical; print the replicate being run. Default \code{TRUE}.}
 }
 \value{
-A list of class `"iamse"` with one element per harvest control
-    rule, named by [hcr_ids()], each a list of the `set$nrep` replicates
-    as returned by [advance_pop()] after the last projection year. The
-    seed used is attached as attribute `"seed"`. See [summary.iamse()],
-    [est_metrics()], [plot_iamse()], and [thin_res_mse()] to make the
-    object smaller.
+A list of class \code{"iamse"} with one element per harvest control
+rule, named by \code{\link[=hcr_ids]{hcr_ids()}}, each a list of the \code{set$nrep} replicates
+as returned by \code{\link[=advance_pop]{advance_pop()}} after the last projection year. The
+seed used is attached as attribute \code{"seed"}. See \code{\link[=summary.iamse]{summary.iamse()}},
+\code{\link[=est_metrics]{est_metrics()}}, \code{\link[=plot_iamse]{plot_iamse()}}, and \code{\link[=thin_res_mse]{thin_res_mse()}} to make the
+object smaller.
 }
 \description{
-`run_mse()` runs the management strategy evaluation: for
-    each of `set$nrep` replicates it simulates the historical period with
-    [init_pop()] and projects it with every harvest control rule in
-    `set$hcr` over `set$nysim` years with [advance_pop()]. All rules see
-    the same noise in a replicate. With `ncores > 1` the replicates run in
-    parallel (via `future`), with the same seeds as in a serial run.
+\code{run_mse()} runs the management strategy evaluation: for
+each of \code{set$nrep} replicates it simulates the historical period with
+\code{\link[=init_pop]{init_pop()}} and projects it with every harvest control rule in
+\code{set$hcr} over \code{set$nysim} years with \code{\link[=advance_pop]{advance_pop()}}. All rules see
+the same noise in a replicate. With \code{ncores > 1} the replicates run in
+parallel (via \code{future}), with the same seeds as in a serial run.
 }
 \seealso{
-[combine_res_mse()] to combine runs in chunks.
+\code{\link[=combine_res_mse]{combine_res_mse()}} to combine runs in chunks.
 }

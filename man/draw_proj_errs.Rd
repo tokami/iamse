@@ -9,22 +9,22 @@ draw_proj_errs(dat, set, pop, nysim)
 \arguments{
 \item{dat, set}{data and settings of the replicate.}
 
-\item{pop}{the history of the replicate, as returned by [init_pop()].}
+\item{pop}{the history of the replicate, as returned by \code{\link[=init_pop]{init_pop()}}.}
 
 \item{nysim}{number of projection years.}
 }
 \value{
-list with `time` (one value or row per projection year) and `rep`.
+list with \code{time} (one value or row per projection year) and \code{rep}.
 }
 \description{
 Draws the time-varying noise of all projection years at
-  once, continuing autocorrelated noise from the history (`pop$errs`),
-  and returns it in the form of `set$errs`, from which [advance_pop()]
-  takes year `y - dat$ny` ([get_errs()]). [run_mse()] passes it to every
-  rule of a replicate, so that all rules see the same noise (common
-  random numbers): otherwise the noise of each year would be drawn from
-  the random number stream after the previous rule, and the differences
-  between rules would include different noise. The between-replicate
-  noise is that of the history.
+once, continuing autocorrelated noise from the history (\code{pop$errs}),
+and returns it in the form of \code{set$errs}, from which \code{\link[=advance_pop]{advance_pop()}}
+takes year \code{y - dat$ny} (\code{\link[=get_errs]{get_errs()}}). \code{\link[=run_mse]{run_mse()}} passes it to every
+rule of a replicate, so that all rules see the same noise (common
+random numbers): otherwise the noise of each year would be drawn from
+the random number stream after the previous rule, and the differences
+between rules would include different noise. The between-replicate
+noise is that of the history.
 }
 \keyword{internal}

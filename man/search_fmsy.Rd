@@ -16,11 +16,11 @@ search_fmsy(fn, fmax = 10, fmax.limit = 100, fmin = 0.001)
 \item{fmin}{lower bound}
 }
 \value{
-the result of [optimise()] on the log scale
+the result of \code{\link[=optimise]{optimise()}} on the log scale
 }
 \description{
-Maximises `fn` over log F in `[log(fmin), log(upper)]`,
-  starting with `upper = fmax`. While the maximum lies within 5% of the
-  upper bound, the bound is raised four-fold, up to `fmax.limit`.
+Maximises \code{fn} over log F in \verb{[log(fmin), log(upper)]},
+starting with \code{upper = fmax}. While the maximum lies within 5\% of the
+upper bound, the bound is raised four-fold, up to \code{fmax.limit}.
 }
 \keyword{internal}

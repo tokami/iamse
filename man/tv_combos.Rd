@@ -7,25 +7,25 @@
 tv_combos(dat)
 }
 \arguments{
-\item{dat}{data list, see [check_dat()]}
+\item{dat}{data list, see \code{\link[=check_dat]{check_dat()}}}
 }
 \value{
-list with `year` (the combination of each year), `first` (the
-  first year of each combination), and, for M, Msel and sel only, the
-  distinct values `M` (matrix), `Msel`, `sel` (lists) and `combos`
-  (matrix with columns `M`, `Msel`, `sel` indexing them, one row per
-  combination)
+list with \code{year} (the combination of each year), \code{first} (the
+first year of each combination), and, for M, Msel and sel only, the
+distinct values \code{M} (matrix), \code{Msel}, \code{sel} (lists) and \code{combos}
+(matrix with columns \code{M}, \code{Msel}, \code{sel} indexing them, one row per
+combination)
 }
 \description{
 Finds the years with the same conditions of the operating
-  model: natural mortality (`dat$M`, by row), its age pattern
-  (`dat$Msel`), selectivity (`dat$sel`), weight at age (`dat$weight`,
-  `dat$weightF`, by column) and the stock-recruitment parameters
-  (`dat$h`, `dat$R0`, `dat$recAlpha`, `dat$recBeta`), each of which can
-  be given per year. The years are those of [cond_years()]: the
-  historical years and any projection years the inputs cover (see
-  [add_future()]); an input shorter than that repeats its last year. Used
-  by [est_ref_levels()] and [est_productivity()], which estimate
-  reference points and production curves per combination.
+model: natural mortality (\code{dat$M}, by row), its age pattern
+(\code{dat$Msel}), selectivity (\code{dat$sel}), weight at age (\code{dat$weight},
+\code{dat$weightF}, by column) and the stock-recruitment parameters
+(\code{dat$h}, \code{dat$R0}, \code{dat$recAlpha}, \code{dat$recBeta}), each of which can
+be given per year. The years are those of \code{\link[=cond_years]{cond_years()}}: the
+historical years and any projection years the inputs cover (see
+\code{\link[=add_future]{add_future()}}); an input shorter than that repeats its last year. Used
+by \code{\link[=est_ref_levels]{est_ref_levels()}} and \code{\link[=est_productivity]{est_productivity()}}, which estimate
+reference points and production curves per combination.
 }
 \keyword{internal}

@@ -1,68 +1,154 @@
 ---
-title: "Introduction to iamse"
+title: "Get started with iamse"
 description: >
-  Learn how to get started with the basics of iamse.
+  The objects of iamse, the workflow of an MSE, and a first example.
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Introduction to iamse}
+  %\VignetteIndexEntry{Get started with iamse}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-
-```{r ReaddataLoadLibraries, message=FALSE, include=FALSE, echo=FALSE}
-knitr::opts_chunk$set(echo = TRUE,
-                      cache = FALSE,
-                      warning = FALSE,
-                      eval = TRUE,
-                      error = FALSE,
-                      warning = FALSE,
-                      message = FALSE,
-                      include = TRUE,
-                      collapse = TRUE,
-                      comment = "#>",
-                      fig.show = "hold",
-                      fig.width=8, fig.height=7)
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "##",
+  fig.width = 7,
+  fig.height = 5,
+  dev = "png",
+  dev.args = list(bg = "white")
+)
+## white background behind the plots, also in the dark mode of the website
+knitr::knit_hooks$set(plot = function(x, options) {
+  paste0("<div style='background:white; padding:0.5rem; display:inline-block;'>",
+         knitr::hook_plot_html(x, options), "</div>")
+})
+set.seed(123)
 ```
 
+A management strategy evaluation (MSE) tests management procedures by
+simulation before they are used. A model of the stock, the **operating
+model**, plays the role of the real stock. Every year of the projection,
+the operating model produces observations (catches, survey indices), a
+**harvest control rule** (HCR) turns them into advice (a catch, a fishing
+mortality or a biomass to leave), and the operating model is fished
+accordingly. Repeating this for many replicates with random variation shows
+how often a rule meets its objectives: high and stable catches at a low
+risk of depleting the stock.
 
-The goal of iamse package is to offer a flexible framework for management
-strategy evaluation. To get started, make sure to install the most recent
-package version from GitHub.
-
+*iamse* does this with an operating model that resolves ages and seasons
+within the year.
 
 ## Installation
 
-The current version of *iamse* (v0.0.9) requires R $>= 4.0.0$ and can be
-downloaded from github as follows.
-
-::: .iamse-release
 ```{r, eval = FALSE}
-# install.packages("remotes")
-remotes::install_github("tokami/iamse")
+# install.packages("pak")
+pak::pak("tokami/iamse")
 ```
-:::
 
-The development version can be installed with:
+## Two objects
 
-::: .iamse-devel
-```{r, eval = FALSE}
-remotes::install_github("tokami/iamse", ref = "dev")
+Everything in *iamse* works with two lists:
+
+- **`dat`**, the stock: life history (growth, weight, maturity, natural
+  mortality, recruitment), the fishery (selectivity, fishing history), the
+  surveys, and, once estimated, the reference points in `dat$ref`.
+  `check_dat()` checks it and completes everything that is not given. The
+  article [The stock object](stock.html) describes it in detail.
+- **`set`**, the settings of the simulation: the number of projection years
+  (`nysim`) and replicates (`nrep`), the noise (`set$noise`), the timing of
+  the assessment, and the harvest control rules (`set$hcr`). `check_set()`
+  creates it with defaults.
+
+## The workflow
+
 ```
-:::
+check_dat()  →  check_set()  →  est_ref_levels()  →  def_hcr_*()  →  run_mse()  →  est_metrics(), plot_iamse_*()
+```
 
+### 1. The stock
 
+The package comes with three example stocks with a fast, medium and slow
+life history (`stocklist`). For your own stock, give the life-history
+parameters in a list, or look them up in FishBase with `fishbase_stock()`.
 
-## Basic usage
-
-After successful installation, the package can be loaded into the R environment.
-
-```{r, eval = TRUE, echo = FALSE, fig.alt = ""}
+```{r}
 library(iamse)
+dat <- check_dat(stocklist$mlh, verbose = FALSE)
+c(years = dat$ny, seasons = dat$ns, max.age = dat$amax)
 ```
 
+`plot_iamse_lh()` shows the processes at age that `check_dat()` derived:
 
-## More information
+```{r, fig.height = 6}
+plot_iamse_lh(dat)
+```
 
-The [tutorial vignette](tutorial.html) provides a step-by-step guide to using
-*iamse* for example data.
+### 2. The settings
+
+The noise of each process is a vector `c(sd, rho, bias correction)`: the
+standard deviation on the log scale, the autocorrelation, and whether the
+noise is corrected to have a mean of 1. `set$noise$time` varies from year
+to year, `set$noise$rep` between replicates.
+
+```{r}
+set <- check_set()
+set$nysim <- 20
+set$nrep  <- 30
+set$noise$time$R <- c(0.6, 0.4, 1)   # recruitment
+set$noise$time$I <- c(0.3, 0, 1)     # survey index
+set$noise$time$C <- c(0.1, 0, 1)     # observed catch
+```
+
+### 3. Reference points
+
+`est_ref_levels()` estimates Fmsy, MSY, Bmsy, B0 and related reference
+points and stores them in `dat$ref`, one row per year. With
+`stochastic = TRUE` (the default) they include the noise of `set`, which
+takes longer; here the deterministic ones are enough.
+
+```{r}
+dat <- est_ref_levels(dat, set, stochastic = FALSE)
+dat$ref[dat$ny, c("Fmsy", "MSY", "Bmsy", "B0")]
+dat$ref$Blim <- 0.2 * dat$ref$B0   # a limit, for the risk
+```
+
+### 4. Harvest control rules
+
+`def_hcr_*()` functions define rules; `set$hcr` takes a list of them.
+
+```{r}
+set$hcr <- list(def_hcr_ref(consF = "fmsy", set. = set),   # F = Fmsy
+                def_hcr_index())                           # index-based (2 over 3)
+```
+
+### 5. The MSE
+
+```{r}
+res <- run_mse(dat, set, verbose = FALSE)
+```
+
+`res` has one element per rule, each with one element per replicate.
+
+### 6. Results
+
+```{r, fig.height = 7}
+plot_iamse(dat, set, res)
+```
+
+```{r}
+est_metrics(res, dat, set, mets = c("catch", "risk", "aavc"))
+```
+
+The catch, the risk of falling below `Blim` and the average annual
+variation of the catch (`aavc`) are averaged over the last years of the
+projection and the replicates.
+
+## Next steps
+
+- [MSE with iamse](tutorial.html): the full workflow, with stochastic
+  reference points, more rules and the trade-off plots.
+- [The stock object](stock.html): your own stock in `dat`.
+- [Intra-annual dynamics](seasons.html) and
+  [Time-varying processes](timevarying.html): the operating model.
+- [Harvest control rules](hcrs.html): the built-in rules and your own.

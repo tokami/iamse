@@ -21,34 +21,34 @@ plot_iamse_boxplot(
 )
 }
 \arguments{
-\item{dat, set, resMSE}{Data, settings and result of [run_mse()].}
+\item{dat, set, resMSE}{Data, settings and result of \code{\link[=run_mse]{run_mse()}}.}
 
-\item{quant}{Quantity, see [plot_iamse_ts()]. Default `"CW"`.}
+\item{quant}{Quantity, see \code{\link[=plot_iamse_ts]{plot_iamse_ts()}}. Default \code{"CW"}.}
 
-\item{rel}{Logical; relative to the reference points. Default `FALSE`.}
+\item{rel}{Logical; relative to the reference points. Default \code{FALSE}.}
 
 \item{years}{Years to average over. Default: the projection.}
 
 \item{stat}{Function that summarises the years of a replicate. Default
-[mean()].}
+\code{\link[=mean]{mean()}}.}
 
 \item{hcrs}{Names or positions of the rules to plot. Default: all.}
 
-\item{cols}{Colours of all rules. Default [iamse_cols()].}
+\item{cols}{Colours of all rules. Default \code{\link[=iamse_cols]{iamse_cols()}}.}
 
 \item{ylab, ylim, main}{Axis label, limits and title.}
 
-\item{horizontal}{Logical; horizontal boxes. Default `FALSE`.}
+\item{horizontal}{Logical; horizontal boxes. Default \code{FALSE}.}
 }
 \value{
 Invisibly, the values (replicates x rules).
 }
 \description{
-`plot_iamse_boxplot()` compares the harvest control rules by
-  the distribution over replicates of a quantity averaged over years, by
-  default over the projection: one box per rule (median, quartiles,
-  whiskers to 1.5 times the interquartile range).
+\code{plot_iamse_boxplot()} compares the harvest control rules by
+the distribution over replicates of a quantity averaged over years, by
+default over the projection: one box per rule (median, quartiles,
+whiskers to 1.5 times the interquartile range).
 }
 \seealso{
-[plot_iamse_ts()], [est_metrics()]
+\code{\link[=plot_iamse_ts]{plot_iamse_ts()}}, \code{\link[=est_metrics]{est_metrics()}}
 }

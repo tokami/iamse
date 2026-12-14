@@ -12,8 +12,15 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "##",
   fig.width = 7,
-  fig.height = 5
+  fig.height = 5,
+  dev = "png",
+  dev.args = list(bg = "white")
 )
+## white background behind the plots, also in the dark mode of the website
+knitr::knit_hooks$set(plot = function(x, options) {
+  paste0("<div style='background:white; padding:0.5rem; display:inline-block;'>",
+         knitr::hook_plot_html(x, options), "</div>")
+})
 has.spict <- requireNamespace("spict", quietly = TRUE) &&
   requireNamespace("mgcv", quietly = TRUE)   ## spict::check.inp() needs it
 set.seed(123)

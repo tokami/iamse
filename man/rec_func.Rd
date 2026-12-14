@@ -17,47 +17,47 @@ rec_func(
 )
 }
 \arguments{
-\item{h}{Steepness (`"bevholt"`).}
+\item{h}{Steepness (\code{"bevholt"}).}
 
-\item{SSBPR0}{Unfished spawning output per recruit (`"bevholt"`).}
+\item{SSBPR0}{Unfished spawning output per recruit (\code{"bevholt"}).}
 
 \item{SSB}{Spawning output (spawning biomass times fecundity).}
 
-\item{R0}{Unfished recruitment (`"bevholt"`, `"average"`,
-`"hockey-stick"`). Default `1e6`.}
+\item{R0}{Unfished recruitment (\code{"bevholt"}, \code{"average"},
+\code{"hockey-stick"}). Default \code{1e6}.}
 
 \item{method}{Stock-recruitment function:
 \describe{
-  \item{`"bevholt"`}{(default) Beverton-Holt parameterised by steepness,
-    \eqn{R = S / (\alpha + \beta S)} with
-    \eqn{\alpha = SSBPR_0 (1 - h)/(4h)},
-    \eqn{\beta = (5h - 1)/(4 h R_0)}.}
-  \item{`"bevholt2"`}{Beverton-Holt with given `alpha`, `beta`.}
-  \item{`"ricker"`}{\eqn{R = bp \, S e^{-\beta S}}.}
-  \item{`"average"`}{constant recruitment `R0`.}
-  \item{`"hockey-stick"`}{`R0` above the breakpoint `bp`, linear to 0
-    below.}
-  \item{`"bent-hyperbola"`}{Watts-Bacon bent hyperbola with breakpoint
-    `bp`, slope `beta` and curvature `gamma`.}
+\item{\code{"bevholt"}}{(default) Beverton-Holt parameterised by steepness,
+\eqn{R = S / (\alpha + \beta S)} with
+\eqn{\alpha = SSBPR_0 (1 - h)/(4h)},
+\eqn{\beta = (5h - 1)/(4 h R_0)}.}
+\item{\code{"bevholt2"}}{Beverton-Holt with given \code{alpha}, \code{beta}.}
+\item{\code{"ricker"}}{\eqn{R = bp \, S e^{-\beta S}}.}
+\item{\code{"average"}}{constant recruitment \code{R0}.}
+\item{\code{"hockey-stick"}}{\code{R0} above the breakpoint \code{bp}, linear to 0
+below.}
+\item{\code{"bent-hyperbola"}}{Watts-Bacon bent hyperbola with breakpoint
+\code{bp}, slope \code{beta} and curvature \code{gamma}.}
 }}
 
-\item{bp}{Breakpoint (`"hockey-stick"`, `"bent-hyperbola"`) or
-productivity (`"ricker"`). Default `0`.}
+\item{bp}{Breakpoint (\code{"hockey-stick"}, \code{"bent-hyperbola"}) or
+productivity (\code{"ricker"}). Default \code{0}.}
 
-\item{beta}{Density dependence (`"ricker"`, `"bevholt2"`) or slope
-(`"bent-hyperbola"`). Default `0`.}
+\item{beta}{Density dependence (\code{"ricker"}, \code{"bevholt2"}) or slope
+(\code{"bent-hyperbola"}). Default \code{0}.}
 
 \item{gamma}{Curvature near the breakpoint of the bent hyperbola; as
-`gamma` goes to 0 it becomes a hockey stick. Default `0`.}
+\code{gamma} goes to 0 it becomes a hockey stick. Default \code{0}.}
 
-\item{alpha}{Parameter of `"bevholt2"`. Default `0`.}
+\item{alpha}{Parameter of \code{"bevholt2"}. Default \code{0}.}
 }
 \value{
-The recruitment, the same length as `SSB`.
+The recruitment, the same length as \code{SSB}.
 }
 \description{
-`rec_func()` computes the recruitment produced by a spawning
-  output under one of several stock-recruitment functions.
+\code{rec_func()} computes the recruitment produced by a spawning
+output under one of several stock-recruitment functions.
 }
 \examples{
 ssb <- seq(0, 2e6, length.out = 5)

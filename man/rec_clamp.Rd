@@ -7,7 +7,7 @@
 rec_clamp(SR, h)
 }
 \arguments{
-\item{SR}{stock-recruitment function, see [rec_func()].}
+\item{SR}{stock-recruitment function, see \code{\link[=rec_func]{rec_func()}}.}
 
 \item{h}{steepness over time, including noise.}
 }
@@ -15,11 +15,11 @@ rec_clamp(SR, h)
 Logical.
 }
 \description{
-[init_pop()] and [sim_hist()] floor recruitment at 1e-10 with
-    `max(rec, 1e-10)` (the only form that is safe for automatic
-    differentiation). For the stock-recruitment functions below recruitment
-    cannot become negative as long as steepness stays below one, so the
-    floor, which expands the AD tape, is skipped for them. Both functions
-    must use the same rule to agree exactly.
+\code{\link[=init_pop]{init_pop()}} and \code{\link[=sim_hist]{sim_hist()}} floor recruitment at 1e-10 with
+\code{max(rec, 1e-10)} (the only form that is safe for automatic
+differentiation). For the stock-recruitment functions below recruitment
+cannot become negative as long as steepness stays below one, so the
+floor, which expands the AD tape, is skipped for them. Both functions
+must use the same rule to agree exactly.
 }
 \keyword{internal}

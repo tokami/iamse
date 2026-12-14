@@ -7,26 +7,25 @@
 combine_res_mse(x)
 }
 \arguments{
-\item{x}{A list of objects returned by [run_mse()].}
+\item{x}{A list of objects returned by \code{\link[=run_mse]{run_mse()}}.}
 }
 \value{
-A single object of class `"iamse"`, with the replicates of all
-  chunks pooled per HCR.
+A single object of class \code{"iamse"}, with the replicates of all
+chunks pooled per HCR.
 }
 \description{
-Merges several [run_mse()] result objects that hold different
-  replicates of the same set of harvest control rules into one object, by
-  concatenating the replicates of each HCR. Use it when a run is split over
-  several jobs (e.g. one job per seed on a cluster) and the chunks have to
-  be analysed together.
+Merges several \code{\link[=run_mse]{run_mse()}} result objects that hold different
+replicates of the same set of harvest control rules into one object, by
+concatenating the replicates of each HCR. Use it when a run is split over
+several jobs (e.g. one job per seed on a cluster) and the chunks have to
+be analysed together.
 }
 \details{
-All elements of `x` must contain the same harvest control rules,
-  in the same order. Replicates are renumbered consecutively, so that the
-  result looks like a single run with `sum(sapply(x, function(y)
-  length(y[[1]])))` replicates. Remember to set `set$nrep` to that total
-  before passing `set` on to [est_metrics()] or the plotting functions.
+All elements of \code{x} must contain the same harvest control rules,
+in the same order. Replicates are renumbered consecutively, so that the
+result looks like a single run with \code{sum(sapply(x, function(y) length(y[[1]])))} replicates. Remember to set \code{set$nrep} to that total
+before passing \code{set} on to \code{\link[=est_metrics]{est_metrics()}} or the plotting functions.
 }
 \seealso{
-[run_mse()], [get_converged()]
+\code{\link[=run_mse]{run_mse()}}, \code{\link[=get_converged]{get_converged()}}
 }

@@ -7,8 +7,8 @@
 resolve_fallback(nonconvHCR, set.)
 }
 \arguments{
-\item{nonconvHCR}{`NULL` (constant catch with the defaults of
-[def_hcr_conscat()]), an HCR, or the name of an HCR function in the
+\item{nonconvHCR}{\code{NULL} (constant catch with the defaults of
+\code{\link[=def_hcr_conscat]{def_hcr_conscat()}}), an HCR, or the name of an HCR function in the
 global environment}
 
 \item{set.}{settings list}

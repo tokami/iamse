@@ -7,7 +7,7 @@
 resolve_seed(seed, nrep = 1)
 }
 \arguments{
-\item{seed}{`set$seed`: a single number, `NULL` or `NA`.}
+\item{seed}{\code{set$seed}: a single number, \code{NULL} or \code{NA}.}
 
 \item{nrep}{number of replicates.}
 }
@@ -15,10 +15,10 @@ resolve_seed(seed, nrep = 1)
 A single integer.
 }
 \description{
-Returns `seed` if it is a single number, otherwise draws one
-    from the current random number stream, so that a run without a seed in
-    `set$seed` is still reproducible after `set.seed()` and behaves the same
-    whether it runs in serial or in parallel. The seed is kept small enough
-    for `seed + nrep` to stay a valid integer.
+Returns \code{seed} if it is a single number, otherwise draws one
+from the current random number stream, so that a run without a seed in
+\code{set$seed} is still reproducible after \code{set.seed()} and behaves the same
+whether it runs in serial or in parallel. The seed is kept small enough
+for \code{seed + nrep} to stay a valid integer.
 }
 \keyword{internal}

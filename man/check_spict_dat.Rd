@@ -7,29 +7,29 @@
 check_spict_dat(dat, set = NULL, fit, verbose = TRUE)
 }
 \arguments{
-\item{dat}{stock data list, as returned by [check_dat()]}
+\item{dat}{stock data list, as returned by \code{\link[=check_dat]{check_dat()}}}
 
-\item{set}{settings list, as returned by [check_set()]}
+\item{set}{settings list, as returned by \code{\link[=check_set]{check_set()}}}
 
-\item{fit}{a fitted `spict` object}
+\item{fit}{a fitted \code{spict} object}
 
 \item{verbose}{print messages about the alignment}
 }
 \value{
-Invisibly, a list with `years` (the assessment years used),
-  `ind` (their positions in the assessment's annual series) and `nya` (the
-  number of assessment years available).
+Invisibly, a list with \code{years} (the assessment years used),
+\code{ind} (their positions in the assessment's annual series) and \code{nya} (the
+number of assessment years available).
 }
 \description{
-Verifies that an `iamse` stock list (`dat`) and settings list
-  (`set`) are compatible with a fitted `spict` object, and returns the
-  assessment years the operating model's historic period maps onto.
+Verifies that an \code{iamse} stock list (\code{dat}) and settings list
+(\code{set}) are compatible with a fitted \code{spict} object, and returns the
+assessment years the operating model's historic period maps onto.
 }
 \details{
-The operating model's historic period is aligned with the **last**
-  `dat$ny` years of the assessment. This is the only alignment the
-  conditioning supports, and it is checked rather than assumed: the
-  prototype this replaces cut the assessment series with
-  `x[(length(x) - dat$ny + 1):length(x)]`, which silently *drops* elements
-  through negative indexing when `dat$ny` is larger than the assessment.
+The operating model's historic period is aligned with the \strong{last}
+\code{dat$ny} years of the assessment. This is the only alignment the
+conditioning supports, and it is checked rather than assumed: the
+prototype this replaces cut the assessment series with
+\code{x[(length(x) - dat$ny + 1):length(x)]}, which silently \emph{drops} elements
+through negative indexing when \code{dat$ny} is larger than the assessment.
 }

@@ -29,24 +29,24 @@ get_msel(
 \item{a, b, c}{Coefficients of the equation. Defaults: 0.55, 1.61, 1.44
 (Gislason et al. 2010).}
 
-\item{scale}{Logical; scale to a maximum of 1. Default `TRUE`.}
+\item{scale}{Logical; scale to a maximum of 1. Default \code{TRUE}.}
 
-\item{lunit}{Unit of `Linf` and `mids`, `"cm"` (default) or `"mm"`; the
+\item{lunit}{Unit of \code{Linf} and \code{mids}, \code{"cm"} (default) or \code{"mm"}; the
 equation uses cm.}
 
 \item{useBelow10}{Logical; use the equation also for lengths below 10 cm
-instead of the mortality at 10 cm. Default `FALSE`.}
+instead of the mortality at 10 cm. Default \code{FALSE}.}
 }
 \value{
 A list with one vector per age-season group for each element of
-  `a`, `b`, `c`.
+\code{a}, \code{b}, \code{c}.
 }
 \description{
-`get_msel()` computes the natural mortality at length of
-  Gislason et al. (2010),
-  \eqn{\log M = a - b \log L + c \log L_\infty + \log K}, and converts
-  it to natural mortality per age-season group with the probability of
-  length at age. [check_dat()] uses it unscaled and scales it to an adult
-  mean of 1 itself.
+\code{get_msel()} computes the natural mortality at length of
+Gislason et al. (2010),
+\eqn{\log M = a - b \log L + c \log L_\infty + \log K}, and converts
+it to natural mortality per age-season group with the probability of
+length at age. \code{\link[=check_dat]{check_dat()}} uses it unscaled and scales it to an adult
+mean of 1 itself.
 }
 \keyword{internal}

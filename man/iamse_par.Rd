@@ -7,16 +7,16 @@
 iamse_par(...)
 }
 \arguments{
-\item{...}{Further arguments to [graphics::par()], e.g. `mfrow`.}
+\item{...}{Further arguments to \code{\link[graphics:par]{graphics::par()}}, e.g. \code{mfrow}.}
 }
 \value{
 The previous graphical parameters, invisibly.
 }
 \description{
-Sets [graphics::par()] to the style of the package plots:
-  horizontal axis labels, short ticks, axis lines in the navy of the logo,
-  and narrow margins. Returns the previous settings, so that
-  `op <- iamse_par(); ...; par(op)` restores them.
+Sets \code{\link[graphics:par]{graphics::par()}} to the style of the package plots:
+horizontal axis labels, short ticks, axis lines in the navy of the logo,
+and narrow margins. Returns the previous settings, so that
+\verb{op <- iamse_par(); ...; par(op)} restores them.
 }
 \examples{
 op <- iamse_par(mfrow = c(1, 2))

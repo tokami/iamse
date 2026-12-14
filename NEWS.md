@@ -93,6 +93,14 @@
 
 ## New features
 
+* fishbase_stock() parameterises a stock from FishBase with the package
+  rfishbase (suggested, not required): growth, length-weight relationship,
+  maturity, maximum age, natural mortality (Then et al. 2015) and, with several
+  seasons, the spawning season. Missing values come from empirical
+  relationships; selectivity is assumed equal to maturity unless given. The
+  result has an attribute "sources" with the source of every value and is
+  passed to check_dat().
+
 * add.future() sets the conditions of the operating model for the
   projection years: natural mortality (M or a factor Mfac), its age pattern,
   selectivity, weight at age (or a factor Wfac), steepness and R0. Before,
@@ -215,6 +223,21 @@
   automatic limits ignore non-finite confidence intervals instead of failing.
 
 ## Bug fixes
+
+* `check_dat(NULL)`, documented as a generic stock, had no length, weight,
+  maturity or natural mortality, and `check_dat()` with only some of `Linf`,
+  `K`, `t0` failed in the natural mortality. Without growth parameters and
+  without `weight` at age, growth now defaults to `Linf = 100`, `K = 0.1`,
+  `t0 = -0.1`, and with growth the length-weight relationship to
+  `lwa = 0.01`, `lwb = 3`.
+
+* `check_dat()` left maturity and selectivity undefined (`NA`) for a stock
+  with growth but without `Lm50`, `Lm95` or `mat`, and the reference points
+  were `NaN`. Maturity now defaults as in `fishbase_stock()`: `Lm50` from
+  `Linf` (Froese and Binohlan 2000) and `Lm95 = 1.1 Lm50`, also when only
+  `Lm50` is given (which used to be an error); the fishery selectivity
+  follows maturity as before. Given `Lm95` without `Lm50` reports the
+  missing `Lm50` (the message named the wrong parameter).
 
 * **All stochastic results change.** The fixes below change the noise of
   every replicate; results with noise differ from earlier versions.
@@ -549,6 +572,16 @@
   mortality has no zero.
 
 ## Other changes
+
+* Documentation: a new article, "The stock object", describes `dat` and
+  what `check_dat()` derives; "Get started" is rewritten as a short tour of
+  the workflow; the README has an example figure and installs with
+  `pak::pak()`; plots in the articles have a white background, also in the
+  dark mode of the website. `est_depletion()` documents its return value.
+
+* The help pages are rendered from markdown (`Roxygen: list(markdown =
+  TRUE)`): code, links, lists and emphasis in the documentation used to
+  appear as literal backticks and brackets.
 
 * The package has a testthat test suite (tests/testthat), covering the fixes
   above, the equilibrium of simpop() and initpop(), and serial vs parallel

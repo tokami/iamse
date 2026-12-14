@@ -18,52 +18,52 @@ est_productivity(
 )
 }
 \arguments{
-\item{dat}{Data object as returned by [check_dat()].}
+\item{dat}{Data object as returned by \code{\link[=check_dat]{check_dat()}}.}
 
-\item{set}{Settings list as returned by [check_set()]; default
-`check_set()`.}
+\item{set}{Settings list as returned by \code{\link[=check_set]{check_set()}}; default
+\code{check_set()}.}
 
 \item{stochastic}{Logical; stochastic (default) or deterministic curves.}
 
-\item{fmax}{Largest annual fishing mortality. Default is `10`.}
+\item{fmax}{Largest annual fishing mortality. Default is \code{10}.}
 
-\item{nf}{Number of fishing mortalities between 0 and `fmax`. Default is
-`100`.}
+\item{nf}{Number of fishing mortalities between 0 and \code{fmax}. Default is
+\code{100}.}
 
 \item{prob}{Lower and upper quantile of the replicates. Default is
-`c(0.1, 0.9)`.}
+\code{c(0.1, 0.9)}.}
 
-\item{ncores}{Number of cores for the replicates. Default is `1`.}
+\item{ncores}{Number of cores for the replicates. Default is \code{1}.}
 
-\item{plot}{Logical; plot the curves with [plot_iamse_prod()]. Default is
-`TRUE`.}
+\item{plot}{Logical; plot the curves with \code{\link[=plot_iamse_prod]{plot_iamse_prod()}}. Default is
+\code{TRUE}.}
 
 \item{ny, tsSplit}{Not used, kept for compatibility.}
 }
 \value{
-An object of class `"iamse.prod"`, a list with, for each
-  combination of time-varying processes, data frames over the fishing
-  mortalities (columns `f`, `TSB`, `SSB`, `ESB`, `CW`, `SP`): `meds`
-  (medians), `means`, `lo`, `up` (quantiles `prob`); `blims` (\eqn{B_{lim}}
-  of each replicate) and `blim` (their median); `year` (the combination of
-  each historical year); `stochastic`, `nrep` and `prob`.
+An object of class \code{"iamse.prod"}, a list with, for each
+combination of time-varying processes, data frames over the fishing
+mortalities (columns \code{f}, \code{TSB}, \code{SSB}, \code{ESB}, \code{CW}, \code{SP}): \code{meds}
+(medians), \code{means}, \code{lo}, \code{up} (quantiles \code{prob}); \code{blims} (\eqn{B_{lim}}
+of each replicate) and \code{blim} (their median); \code{year} (the combination of
+each historical year); \code{stochastic}, \code{nrep} and \code{prob}.
 }
 \description{
-`est_productivity()` relates the equilibrium biomass of the operating
-model to its surplus production: for `nf` fishing mortalities between 0
-and `fmax`, the stock is simulated for `set$refYears` years, and the means
+\code{est_productivity()} relates the equilibrium biomass of the operating
+model to its surplus production: for \code{nf} fishing mortalities between 0
+and \code{fmax}, the stock is simulated for \code{set$refYears} years, and the means
 of biomass (TSB, SSB, ESB), catch (CW) and surplus production (SP) over
-the last `set$refYearsMSY` years are recorded. Biomass and surplus production trace the production curve,
+the last \code{set$refYearsMSY} years are recorded. Biomass and surplus production trace the production curve,
 whose maximum is MSY. \eqn{B_{lim}} is estimated as the biomass at half of
 MSY on the left limb (ICES WKBUT 2013, Cadrin 1999).
 }
 \details{
-With `stochastic = TRUE` (default) and noise in `set$noise`, the curve is
-computed for `set$refN` replicates and summarised by the median and the
-quantiles `prob`; without noise or with `stochastic = FALSE`, a single
+With \code{stochastic = TRUE} (default) and noise in \code{set$noise}, the curve is
+computed for \code{set$refN} replicates and summarised by the median and the
+quantiles \code{prob}; without noise or with \code{stochastic = FALSE}, a single
 deterministic replicate is used. If natural mortality, its age pattern or
 selectivity vary over the years, one curve is estimated for each
-distinct combination ([tv_combos()]), as in [est_ref_levels()].
+distinct combination (\code{\link[=tv_combos]{tv_combos()}}), as in \code{\link[=est_ref_levels]{est_ref_levels()}}.
 }
 \examples{
 \donttest{
@@ -74,5 +74,5 @@ pr$blim
 }
 }
 \seealso{
-[plot_iamse_prod()], [est_ref_levels()]
+\code{\link[=plot_iamse_prod]{plot_iamse_prod()}}, \code{\link[=est_ref_levels]{est_ref_levels()}}
 }

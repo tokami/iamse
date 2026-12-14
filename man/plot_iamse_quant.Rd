@@ -15,21 +15,21 @@ plot_iamse_quant(
 )
 }
 \arguments{
-\item{dat}{Data object as returned by [check_dat()], containing life-history
+\item{dat}{Data object as returned by \code{\link[=check_dat]{check_dat()}}, containing life-history
 and reference-point information used in the MSE.}
 
-\item{set}{Settings list as returned by [check_set()] and modified for the
-MSE run (e.g. containing `nysim`, `nrep`, and `hcr`).}
+\item{set}{Settings list as returned by \code{\link[=check_set]{check_set()}} and modified for the
+MSE run (e.g. containing \code{nysim}, \code{nrep}, and \code{hcr}).}
 
-\item{resMSE}{Result object returned by [run_mse()], containing simulated
+\item{resMSE}{Result object returned by \code{\link[=run_mse]{run_mse()}}, containing simulated
 time series for each HCR and replicate.}
 
 \item{hcrs}{Optional character vector or numeric indices specifying which
-HCRs to include in the plot. If `NULL` (default), all HCRs present in
-`set$hcr` (and `resMSE`) are used.}
+HCRs to include in the plot. If \code{NULL} (default), all HCRs present in
+\code{set$hcr} (and \code{resMSE}) are used.}
 
 \item{quants}{Character vector specifying the names of the quantities to
-plot. Defaults to `c("bpbmsy.sd", "fmfmsy.sd", "cp.sd")`, which typically
+plot. Defaults to \code{c("bpbmsy.sd", "fmfmsy.sd", "cp.sd")}, which typically
 correspond to the standard deviation of biomass relative to B\eqn{_{MSY}},
 fishing mortality relative to F\eqn{_{MSY}}, and catch performance (or a
 related quantity). The available names depend on how summary statistics
@@ -37,17 +37,17 @@ were computed upstream.}
 
 \item{hline}{Optional numeric value or vector giving horizontal reference
 line(s) to be added to the plot (e.g. a threshold or target level). If
-`NULL` (default), no reference lines are drawn.}
+\code{NULL} (default), no reference lines are drawn.}
 
-\item{plot.legend}{Logical; if `TRUE` (default), add a legend identifying
+\item{plot.legend}{Logical; if \code{TRUE} (default), add a legend identifying
 the plotted HCRs.}
 }
 \value{
 This function is called for its side effect of producing a plot.
-  Invisibly returns `NULL`.
+Invisibly returns \code{NULL}.
 }
 \description{
-`plot_iamse_quant()` visualises selected diagnostic or uncertainty-related
+\code{plot_iamse_quant()} visualises selected diagnostic or uncertainty-related
 quantities computed from an IAMSE management strategy evaluation. Typical
 examples include the variability of biomass and fishing mortality relative
 to reference points, or the variability of catch over time.

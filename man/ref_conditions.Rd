@@ -10,19 +10,19 @@ ref_conditions(dat, timevarying = TRUE, get.final = FALSE)
 \item{dat}{data list}
 
 \item{timevarying}{one per distinct combination of the time-varying
-inputs over the years ([tv_combos()]), including any projection years
-they cover ([cond_years()], [add_future()])}
+inputs over the years (\code{\link[=tv_combos]{tv_combos()}}), including any projection years
+they cover (\code{\link[=cond_years]{cond_years()}}, \code{\link[=add_future]{add_future()}})}
 
 \item{get.final}{only the conditions of the last historical year}
 }
 \value{
-list with `dat` (list of data lists) and `year` (index into `dat`
-  for each year: with `timevarying = TRUE` each year of [cond_years()],
-  otherwise each historical year)
+list with \code{dat} (list of data lists) and \code{year} (index into \code{dat}
+for each year: with \code{timevarying = TRUE} each year of \code{\link[=cond_years]{cond_years()}},
+otherwise each historical year)
 }
 \description{
 Operating model inputs, one per set of conditions for which
-  reference points or production curves are estimated, see
-  [est_ref_levels()].
+reference points or production curves are estimated, see
+\code{\link[=est_ref_levels]{est_ref_levels()}}.
 }
 \keyword{internal}

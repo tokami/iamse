@@ -7,11 +7,11 @@
 init_dist_ad(M, FM, idw, asmax, indage0, ns, R0 = 1)
 }
 \arguments{
-\item{M}{natural mortality at age-season (length `asmax`)}
+\item{M}{natural mortality at age-season (length \code{asmax})}
 
-\item{FM}{fishing mortality at age-season (length `asmax`)}
+\item{FM}{fishing mortality at age-season (length \code{asmax})}
 
-\item{idw}{precomputed weights from [init_dist_weights()]}
+\item{idw}{precomputed weights from \code{\link[=init_dist_weights]{init_dist_weights()}}}
 
 \item{asmax}{number of age-season groups}
 
@@ -22,20 +22,19 @@ init_dist_ad(M, FM, idw, asmax, indage0, ns, R0 = 1)
 \item{R0}{unfished recruitment}
 }
 \value{
-Numeric (or `advector`) vector of length `asmax`.
+Numeric (or \code{advector}) vector of length \code{asmax}.
 }
 \description{
 Vectorised, automatic-differentiation-safe equivalent of
-  [init_dist_r()]. `init_dist_r()` assigns into a plain numeric matrix, which
-  drops the `advector` class and therefore cannot be taped by `RTMB`. This
-  version returns the identical result from a closed-form expression.
+\code{\link[=init_dist_r]{init_dist_r()}}. \code{init_dist_r()} assigns into a plain numeric matrix, which
+drops the \code{advector} class and therefore cannot be taped by \code{RTMB}. This
+version returns the identical result from a closed-form expression.
 }
 \details{
-`init_dist_r()` builds `NAA[a, s] = R0 * spawning[s] *
-  exp(-sum(ZAA[indage0:(a-1)]))`, keeps only the age-season combinations
-  present at the end of the year, applies a plus-group correction to the
-  last age and sums over seasons. Only the exponentiated cumulative
-  mortality depends on `FM`, so the season mask can be precomputed with
-  [init_dist_weights()] and the remainder is a simple product.
+\code{init_dist_r()} builds \code{NAA[a, s] = R0 * spawning[s] * exp(-sum(ZAA[indage0:(a-1)]))}, keeps only the age-season combinations
+present at the end of the year, applies a plus-group correction to the
+last age and sums over seasons. Only the exponentiated cumulative
+mortality depends on \code{FM}, so the season mask can be precomputed with
+\code{\link[=init_dist_weights]{init_dist_weights()}} and the remainder is a simple product.
 }
 \keyword{internal}

@@ -15,9 +15,9 @@ pad_list(x, nyears)
 The padded list.
 }
 \description{
-Pads a list with one element per year (e.g. `dat$sel` or
-    `dat$Msel`) to `nyears` elements by repeating its last element. A list
-    with a single element is time-invariant and returned unchanged, as are
-    elements beyond `nyears`.
+Pads a list with one element per year (e.g. \code{dat$sel} or
+\code{dat$Msel}) to \code{nyears} elements by repeating its last element. A list
+with a single element is time-invariant and returned unchanged, as are
+elements beyond \code{nyears}.
 }
 \keyword{internal}

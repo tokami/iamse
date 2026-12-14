@@ -9,17 +9,17 @@ annual_mean(time, value, fun = mean)
 \arguments{
 \item{time}{numeric vector of times}
 
-\item{value}{numeric vector of values, same length as `time`}
+\item{value}{numeric vector of values, same length as \code{time}}
 
-\item{fun}{summary function, default [mean()]}
+\item{fun}{summary function, default \code{\link[=mean]{mean()}}}
 }
 \value{
-A list with `time` (integer years) and `value`.
+A list with \code{time} (integer years) and \code{value}.
 }
 \description{
-Local replacement for `spict::annual()`, without the
-  dependency on spict. For
-  every calendar year covered by `time`, returns the mean (or another
-  summary) of the values falling within that year.
+Local replacement for \code{spict::annual()}, without the
+dependency on spict. For
+every calendar year covered by \code{time}, returns the mean (or another
+summary) of the values falling within that year.
 }
 \keyword{internal}

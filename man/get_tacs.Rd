@@ -7,40 +7,39 @@
 get_tacs(tacs. = NULL, id. = "", TAC. = NA, obs. = NULL, F. = NULL, B. = NULL)
 }
 \arguments{
-\item{tacs.}{The advice table passed to the HCR (`tacs`), `NULL` in the
+\item{tacs.}{The advice table passed to the HCR (\code{tacs}), \code{NULL} in the
 first advice year.}
 
-\item{id.}{Identifier of the HCR, recorded in the column `id`. A rule that
+\item{id.}{Identifier of the HCR, recorded in the column \code{id}. A rule that
 falls back to another rule records the other rule's identifier.}
 
-\item{TAC.}{The advice of a rule of `type = "tac"` (see [hcr()]): one
-TAC per year of the management period, stored in the columns `TAC1`,
-`TAC2`, ...}
+\item{TAC.}{The advice of a rule of \code{type = "tac"} (see \code{\link[=hcr]{hcr()}}): one
+TAC per year of the management period, stored in the columns \code{TAC1},
+\code{TAC2}, ...}
 
-\item{obs.}{The observations passed to the HCR (`obs`); used to create one
+\item{obs.}{The observations passed to the HCR (\code{obs}); used to create one
 pair of columns for the estimated observation error of every survey.}
 
-\item{F.}{The advice of a rule of `type = "f"`: one annual fishing
+\item{F.}{The advice of a rule of \code{type = "f"}: one annual fishing
 mortality per year of the management period, stored in the columns
-`F1`, `F2`, ... The `TAC*` columns are then `NA`; the operating model
-records the realised catch in `TAC1`. For a rule of `type =
-"escapement"`, an optional upper limit of the annual fishing mortality.}
+\code{F1}, \code{F2}, ... The \verb{TAC*} columns are then \code{NA}; the operating model
+records the realised catch in \code{TAC1}. For a rule of \code{type = "escapement"}, an optional upper limit of the annual fishing mortality.}
 
-\item{B.}{The advice of a rule of `type = "escapement"`: one total biomass
+\item{B.}{The advice of a rule of \code{type = "escapement"}: one total biomass
 to leave at the end of the advice period per year of the management
-period, stored in the columns `B1`, `B2`, ... The operating model records
-the realised catch in `TAC1`.}
+period, stored in the columns \code{B1}, \code{B2}, ... The operating model records
+the realised catch in \code{TAC1}.}
 }
 \value{
-`tacs.` with one row added. Columns other than `TAC*` and `id`
-  (e.g. `conv`, `hitSC`, estimates of an assessment) are `NA` or `FALSE`
-  and can be filled in by the HCR afterwards.
+\code{tacs.} with one row added. Columns other than \verb{TAC*} and \code{id}
+(e.g. \code{conv}, \code{hitSC}, estimates of an assessment) are \code{NA} or \code{FALSE}
+and can be filled in by the HCR afterwards.
 }
 \description{
 Every harvest control rule returns its advice by adding a row to the data
-frame of its earlier advice. `get_tacs()` creates that row, with all columns
+frame of its earlier advice. \code{get_tacs()} creates that row, with all columns
 the operating model and the summary functions expect, and appends it. Use it
-at the end of a custom HCR; see `vignette("hcrs", package = "iamse")`.
+at the end of a custom HCR; see \code{vignette("hcrs", package = "iamse")}.
 }
 \examples{
 ## a rule that always advises the same catch

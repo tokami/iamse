@@ -34,55 +34,54 @@ plot_iamse_ts(
 )
 }
 \arguments{
-\item{dat}{Data object as returned by [check_dat()], with reference points
-(see [est_ref_levels()]).}
+\item{dat}{Data object as returned by \code{\link[=check_dat]{check_dat()}}, with reference points
+(see \code{\link[=est_ref_levels]{est_ref_levels()}}).}
 
-\item{set}{Settings list used for the MSE ([check_set()]).}
+\item{set}{Settings list used for the MSE (\code{\link[=check_set]{check_set()}}).}
 
-\item{resMSE}{Result of [run_mse()].}
+\item{resMSE}{Result of \code{\link[=run_mse]{run_mse()}}.}
 
-\item{quant}{Quantity to plot: `"TSB"` (total biomass, end of the year;
-default), `"SSB"`, `"ESB"` (spawning and exploitable biomass), `"CW"`
-(catch in weight), `"TAC"`, `"FM"` (annual fishing mortality) or `"R"`
+\item{quant}{Quantity to plot: \code{"TSB"} (total biomass, end of the year;
+default), \code{"SSB"}, \code{"ESB"} (spawning and exploitable biomass), \code{"CW"}
+(catch in weight), \code{"TAC"}, \code{"FM"} (annual fishing mortality) or \code{"R"}
 (recruitment).}
 
 \item{rel}{Logical; relative to the reference point (catch / MSY, F /
-Fmsy, B / Bmsy, ...) of each replicate. Default `FALSE`.}
+Fmsy, B / Bmsy, ...) of each replicate. Default \code{FALSE}.}
 
 \item{hcrs}{Names or positions of the rules to plot. Default: all.}
 
 \item{bands}{Widths of the central intervals over the replicates, e.g.
-`c(0.95, 0.5)` (default) for the 95% and 50% intervals. In the
+\code{c(0.95, 0.5)} (default) for the 95\% and 50\% intervals. In the
 projection, the narrowest is a band and the wider ones are dotted lines,
-drawn for up to two rules only. `NULL` for none.}
+drawn for up to two rules only. \code{NULL} for none.}
 
-\item{med}{Logical; draw the median. Default `TRUE`.}
+\item{med}{Logical; draw the median. Default \code{TRUE}.}
 
 \item{reps}{Numbers of replicates to draw as thin lines ("spaghetti").
-Default `NULL`, none.}
+Default \code{NULL}, none.}
 
-\item{ref}{Logical; draw the reference point (a line at 1 for `rel =
-TRUE`; Blim as well if `dat$ref$Blim` exists and `quant = "TSB"`).
-Default `TRUE`.}
+\item{ref}{Logical; draw the reference point (a line at 1 for \code{rel = TRUE}; Blim as well if \code{dat$ref$Blim} exists and \code{quant = "TSB"}).
+Default \code{TRUE}.}
 
-\item{hist}{Logical; draw the historical period. Default `TRUE`.}
+\item{hist}{Logical; draw the historical period. Default \code{TRUE}.}
 
 \item{direct.labels}{Logical; label the rules in the right margin. Default
-`NULL`: if there are at most four rules.}
+\code{NULL}: if there are at most four rules.}
 
-\item{plot.legend}{Logical; draw a legend. Default `NULL`: if the rules are
+\item{plot.legend}{Logical; draw a legend. Default \code{NULL}: if the rules are
 not labelled directly and there is more than one.}
 
 \item{labs}{Labels of the rules. Default: their names.}
 
-\item{cols}{Colours of all rules of `resMSE` (not only of `hcrs`). Default
-[iamse_cols()].}
+\item{cols}{Colours of all rules of \code{resMSE} (not only of \code{hcrs}). Default
+\code{\link[=iamse_cols]{iamse_cols()}}.}
 
 \item{ylim, xlim}{Axis limits. Default: from the data, starting at 0.}
 
 \item{xlab, ylab}{Axis labels.}
 
-\item{xaxt, yaxt}{`"n"` suppresses the axis.}
+\item{xaxt, yaxt}{\code{"n"} suppresses the axis.}
 
 \item{leg.pos, leg.ncol, leg.cex, leg.bg}{Position, columns, size and
 background of the legend.}
@@ -93,20 +92,20 @@ background of the legend.}
 Invisibly, a list with the medians (rules x years).
 }
 \description{
-`plot_iamse_ts()` plots a quantity of the operating model over
-  the historical period and the projection, for each harvest control rule:
-  the median over replicates as a line and the central intervals given by
-  `bands` as shaded bands. The historical period (the same for all rules)
-  is drawn in the navy of the package logo on a light background.
-  [plot_iamse_cw()], [plot_iamse_b()] and [plot_iamse_f()] are this function
-  for catch, biomass and fishing mortality; [plot_iamse()] combines several
-  of them.
+\code{plot_iamse_ts()} plots a quantity of the operating model over
+the historical period and the projection, for each harvest control rule:
+the median over replicates as a line and the central intervals given by
+\code{bands} as shaded bands. The historical period (the same for all rules)
+is drawn in the navy of the package logo on a light background.
+\code{\link[=plot_iamse_cw]{plot_iamse_cw()}}, \code{\link[=plot_iamse_b]{plot_iamse_b()}} and \code{\link[=plot_iamse_f]{plot_iamse_f()}} are this function
+for catch, biomass and fishing mortality; \code{\link[=plot_iamse]{plot_iamse()}} combines several
+of them.
 
-  Each rule keeps its colour (see [iamse_cols()]) when only some rules are
-  plotted (`hcrs`). With up to four rules, the lines are labelled in the
-  right margin instead of a legend.
+Each rule keeps its colour (see \code{\link[=iamse_cols]{iamse_cols()}}) when only some rules are
+plotted (\code{hcrs}). With up to four rules, the lines are labelled in the
+right margin instead of a legend.
 }
 \seealso{
-[plot_iamse()], [plot_iamse_kobe()], [plot_iamse_boxplot()],
-  [iamse_cols()]
+\code{\link[=plot_iamse]{plot_iamse()}}, \code{\link[=plot_iamse_kobe]{plot_iamse_kobe()}}, \code{\link[=plot_iamse_boxplot]{plot_iamse_boxplot()}},
+\code{\link[=iamse_cols]{iamse_cols()}}
 }

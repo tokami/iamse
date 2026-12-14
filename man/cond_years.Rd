@@ -7,17 +7,17 @@
 cond_years(dat)
 }
 \arguments{
-\item{dat}{data list, see [check_dat()]}
+\item{dat}{data list, see \code{\link[=check_dat]{check_dat()}}}
 }
 \value{
 integer
 }
 \description{
 The historical years and, if the per-year inputs reach
-  further (see [add_future()]), the projection years they cover: the
-  largest of `dat$ny`, the rows of `dat$M`, the lengths of `dat$Msel` and
-  `dat$sel` (lists), the columns of `dat$weight`/`dat$weightF` (matrices)
-  and the lengths of `dat$h`, `dat$R0`, `dat$recAlpha`, `dat$recBeta`.
-  Shorter inputs repeat their last year, as in [advance_pop()].
+further (see \code{\link[=add_future]{add_future()}}), the projection years they cover: the
+largest of \code{dat$ny}, the rows of \code{dat$M}, the lengths of \code{dat$Msel} and
+\code{dat$sel} (lists), the columns of \code{dat$weight}/\code{dat$weightF} (matrices)
+and the lengths of \code{dat$h}, \code{dat$R0}, \code{dat$recAlpha}, \code{dat$recBeta}.
+Shorter inputs repeat their last year, as in \code{\link[=advance_pop]{advance_pop()}}.
 }
 \keyword{internal}

@@ -19,81 +19,81 @@ est_ref_levels(
 )
 }
 \arguments{
-\item{dat}{Data object as returned by [check_dat()].}
+\item{dat}{Data object as returned by \code{\link[=check_dat]{check_dat()}}.}
 
-\item{set}{Settings list as returned by [check_set()]; default
-`check_set()`. Used are the noise settings, `refN`, `refYears`,
-`refYearsMSY` and `refMethod`.}
+\item{set}{Settings list as returned by \code{\link[=check_set]{check_set()}}; default
+\code{check_set()}. Used are the noise settings, \code{refN}, \code{refYears},
+\code{refYearsMSY} and \code{refMethod}.}
 
-\item{stochastic}{Logical; if `TRUE` (default), stochastic reference
-points with the noise in `set`, else deterministic ones.}
+\item{stochastic}{Logical; if \code{TRUE} (default), stochastic reference
+points with the noise in \code{set}, else deterministic ones.}
 
 \item{fmax}{Initial upper bound of the search for \eqn{F_{MSY}} (annual
-fishing mortality). Default is `10`.}
+fishing mortality). Default is \code{10}.}
 
 \item{fmax.limit}{Largest upper bound of the search. If \eqn{F_{MSY}} is
 still at the bound, the yield increases with F throughout, and a warning
-is given. Default is `100`.}
+is given. Default is \code{100}.}
 
-\item{ncores}{Number of cores for the replicates ([parallel::mclapply()],
-serial on Windows). Default is `1`.}
+\item{ncores}{Number of cores for the replicates (\code{\link[parallel:mclapply]{parallel::mclapply()}},
+serial on Windows). Default is \code{1}.}
 
-\item{ref}{Reference levels to estimate, any of `"Fmsy"`, `"Bmsy"`,
-`"MSY"`, `"ESBmsy"`, `"SSBmsy"`, `"B0"` and `"ESB0"` (default: all).}
+\item{ref}{Reference levels to estimate, any of \code{"Fmsy"}, \code{"Bmsy"},
+\code{"MSY"}, \code{"ESBmsy"}, \code{"SSBmsy"}, \code{"B0"} and \code{"ESB0"} (default: all).}
 
 \item{timevarying}{Logical; reference points per year for time-varying
 processes (default), see Details.}
 
 \item{get.final}{Logical; reference points for the conditions of the last
-historical year. Default is `FALSE`.}
+historical year. Default is \code{FALSE}.}
 
 \item{plot}{Logical; plot the reference points (see
-[plot_iamse_refs()]). Default is `FALSE`.}
+\code{\link[=plot_iamse_refs]{plot_iamse_refs()}}). Default is \code{FALSE}.}
 
 \item{fvec}{Deprecated: a vector of fishing mortalities, whose maximum is
-used as `fmax`.}
+used as \code{fmax}.}
 }
 \value{
-`dat` with `dat$ref`, a data frame with one row per year (the
-  historical years and any projection years with given conditions, see
-  [add_future()]) and one column per reference level, `dat$refdist`, a list with one
-  matrix per reference level (replicates x combinations of time-varying
-  processes), and `dat$refyear`, the combination of each year.
+\code{dat} with \code{dat$ref}, a data frame with one row per year (the
+historical years and any projection years with given conditions, see
+\code{\link[=add_future]{add_future()}}) and one column per reference level, \code{dat$refdist}, a list with one
+matrix per reference level (replicates x combinations of time-varying
+processes), and \code{dat$refyear}, the combination of each year.
 }
 \description{
-`est_ref_levels()` estimates the MSY-based reference points
+\code{est_ref_levels()} estimates the MSY-based reference points
 \eqn{F_{MSY}}, \eqn{B_{MSY}}, MSY, \eqn{ESB_{MSY}}, \eqn{SSB_{MSY}} and the
 unfished biomass \eqn{B_0} (\eqn{ESB_0}) of the operating model, by
-simulating it to equilibrium for `set$refYears` years.
+simulating it to equilibrium for \code{set$refYears} years.
 }
 \details{
 \eqn{F_{MSY}} maximises the long-term yield (mean or median, see
-`set$refMethod`, over the last `set$refYearsMSY` years), searched with
-[optimise()] between 0.001 and `fmax`; the upper bound is raised up to
-`fmax.limit` while \eqn{F_{MSY}} is found at the bound.
+\code{set$refMethod}, over the last \code{set$refYearsMSY} years), searched with
+\code{\link[=optimise]{optimise()}} between 0.001 and \code{fmax}; the upper bound is raised up to
+\code{fmax.limit} while \eqn{F_{MSY}} is found at the bound.
 
-**Stochastic reference points.** With `stochastic = TRUE` (default) and
-noise in `set$noise`, the reference points are estimated for each of
-`set$refN` replicates with process noise (recruitment, natural mortality,
-...), and `dat$ref` holds their mean or median (`set$refMethod`); the
-replicates are kept in `dat$refdist`. Without noise in `set`, or with
-`stochastic = FALSE`, a single deterministic replicate is used.
+\strong{Stochastic reference points.} With \code{stochastic = TRUE} (default) and
+noise in \code{set$noise}, the reference points are estimated for each of
+\code{set$refN} replicates with process noise (recruitment, natural mortality,
+...), and \code{dat$ref} holds their mean or median (\code{set$refMethod}); the
+replicates are kept in \code{dat$refdist}. Without noise in \code{set}, or with
+\code{stochastic = FALSE}, a single deterministic replicate is used.
 
-**Time-varying processes.** If natural mortality (`dat$M`), its age
-pattern (`dat$Msel`), selectivity (`dat$sel`) change over the years,
+\strong{Time-varying processes.} If natural mortality (\code{dat$M}), its age
+pattern (\code{dat$Msel}), selectivity (\code{dat$sel}) change over the years,
 or weight at age, steepness or \eqn{R_0}, given per year, the reference
 points are estimated for each distinct combination of them over the
-years ([tv_combos()]) and `dat$ref` holds those of each year
-(`timevarying = TRUE`, default). By default, the projection keeps the
-conditions of the last historical year, and [run_mse()] uses its
+years (\code{\link[=tv_combos]{tv_combos()}}) and \code{dat$ref} holds those of each year
+(\code{timevarying = TRUE}, default). By default, the projection keeps the
+conditions of the last historical year, and \code{\link[=run_mse]{run_mse()}} uses its
 reference points. Conditions given for projection years (see
-[add_future()]) get their own reference points: `dat$ref` then has a row
-for each of those years too, which [run_mse()], the rules that use the
-true reference points ([def_hcr_ref()], [def_hcr_escape()]) and
-[est_metrics()] follow.
-With `timevarying = FALSE`, one set of reference points for the average
+\code{\link[=add_future]{add_future()}}) get their own reference points: \code{dat$ref} then has a row
+for each of those years too, which \code{\link[=run_mse]{run_mse()}}, the rules that use the
+true reference points (\code{\link[=def_hcr_ref]{def_hcr_ref()}}, \code{\link[=def_hcr_escape]{def_hcr_escape()}}) and
+\code{\link[=est_metrics]{est_metrics()}} follow.
+With \code{timevarying = FALSE}, one set of reference points for the average
 conditions of the historical years is used for all years; with
-`get.final = TRUE`, the one for the conditions of the last historical
+\code{get.final = TRUE}, the one for the conditions of the last historical
 year.
 }
 \examples{
@@ -105,5 +105,5 @@ dat$ref[1, ]
 }
 }
 \seealso{
-[est_productivity()], [plot_iamse_refs()]
+\code{\link[=est_productivity]{est_productivity()}}, \code{\link[=plot_iamse_refs]{plot_iamse_refs()}}
 }

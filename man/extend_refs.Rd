@@ -7,16 +7,16 @@
 extend_refs(refs, nyall)
 }
 \arguments{
-\item{refs}{data frame `dat$ref`}
+\item{refs}{data frame \code{dat$ref}}
 
 \item{nyall}{number of years (historical and projection)}
 }
 \value{
-data frame with at least `nyall` rows
+data frame with at least \code{nyall} rows
 }
 \description{
-`dat$ref` has one row per historical year, and per
-  projection year with given conditions ([add_future()]). Extends it to
-  `nyall` years with the reference points of its last row.
+\code{dat$ref} has one row per historical year, and per
+projection year with given conditions (\code{\link[=add_future]{add_future()}}). Extends it to
+\code{nyall} years with the reference points of its last row.
 }
 \keyword{internal}

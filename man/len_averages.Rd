@@ -20,10 +20,10 @@ logistic_len(L, L50, L95)
 
 \item{b}{Exponent.}
 
-\item{nz}{Number of quadrature nodes. Default `401`.}
+\item{nz}{Number of quadrature nodes. Default \code{401}.}
 
 \item{plba}{Probability of the length classes (columns) given the group
-(rows), see [check_dat()].}
+(rows), see \code{\link[=check_dat]{check_dat()}}.}
 
 \item{f, g}{Values of two processes at the midpoints of the length
 classes.}
@@ -33,27 +33,27 @@ classes.}
 \item{L50, L95}{Lengths at 50\% and 95\%.}
 }
 \value{
-`len_moment()` and `len_cov_factor()`: one value per group;
-  `logistic_len()`: one value per length.
+\code{len_moment()} and \code{len_cov_factor()}: one value per group;
+\code{logistic_len()}: one value per length.
 }
 \description{
-Helpers of [check_dat()] for processes that depend on length.
-  Within an age-season group, length is normal with mean `LA` and
-  standard deviation `CVlen * LA`. A process that is nonlinear in length,
-  and a product of processes, has to be averaged over these lengths:
-  the weight at the mean length underestimates the mean weight, the
-  caught fish are larger than the average fish of the group, and the
-  mature fish are the heavier ones.
+Helpers of \code{\link[=check_dat]{check_dat()}} for processes that depend on length.
+Within an age-season group, length is normal with mean \code{LA} and
+standard deviation \code{CVlen * LA}. A process that is nonlinear in length,
+and a product of processes, has to be averaged over these lengths:
+the weight at the mean length underestimates the mean weight, the
+caught fish are larger than the average fish of the group, and the
+mature fish are the heavier ones.
 
-  `len_moment()` is the mean of \eqn{L^b} by quadrature over the normal
-  distribution (truncated at 0), which is exact also for small fish whose
-  length spread is below the width of a length class.
+\code{len_moment()} is the mean of \eqn{L^b} by quadrature over the normal
+distribution (truncated at 0), which is exact also for small fish whose
+length spread is below the width of a length class.
 
-  `len_cov_factor()` is \eqn{E[f g] / (E[f] E[g])} over the length classes
-  of each group (rows of `plba`); 1 where it is not defined. As a ratio,
-  it is insensitive to the discretisation of the length classes.
+\code{len_cov_factor()} is \eqn{E[f g] / (E[f] E[g])} over the length classes
+of each group (rows of \code{plba}); 1 where it is not defined. As a ratio,
+it is insensitive to the discretisation of the length classes.
 
-  `logistic_len()` is the logistic ogive at length used for maturity and
-  selectivity, with the lengths at 50\% and 95\%.
+\code{logistic_len()} is the logistic ogive at length used for maturity and
+selectivity, with the lengths at 50\% and 95\%.
 }
 \keyword{internal}

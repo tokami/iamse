@@ -15,24 +15,24 @@ plot_iamse(
 )
 }
 \arguments{
-\item{dat, set, resMSE}{Data, settings and result of [run_mse()].}
+\item{dat, set, resMSE}{Data, settings and result of \code{\link[=run_mse]{run_mse()}}.}
 
-\item{what}{Quantities, see `quant` in [plot_iamse_ts()]. Default
-`c("FM", "CW", "TSB")`.}
+\item{what}{Quantities, see \code{quant} in \code{\link[=plot_iamse_ts]{plot_iamse_ts()}}. Default
+\code{c("FM", "CW", "TSB")}.}
 
-\item{rel}{Logical; relative to the reference points. Default `FALSE`.}
+\item{rel}{Logical; relative to the reference points. Default \code{FALSE}.}
 
 \item{hcrs}{Names or positions of the rules to plot. Default: all.}
 
-\item{...}{Further arguments to [plot_iamse_ts()], e.g. `bands` or `cols`.}
+\item{...}{Further arguments to \code{\link[=plot_iamse_ts]{plot_iamse_ts()}}, e.g. \code{bands} or \code{cols}.}
 }
 \value{
-Invisibly `NULL`. The graphical parameters are restored.
+Invisibly \code{NULL}. The graphical parameters are restored.
 }
 \description{
-`plot_iamse()` draws several time series of an MSE one above
-  the other with a common time axis and a single legend: by default
-  fishing mortality, catch and total biomass, see [plot_iamse_ts()].
+\code{plot_iamse()} draws several time series of an MSE one above
+the other with a common time axis and a single legend: by default
+fishing mortality, catch and total biomass, see \code{\link[=plot_iamse_ts]{plot_iamse_ts()}}.
 }
 \examples{
 \donttest{
@@ -51,5 +51,5 @@ plot_iamse(dat, set, res, rel = TRUE)
 }
 }
 \seealso{
-[plot_iamse_ts()], [plot_iamse_kobe()], [plot_iamse_tradeoff()]
+\code{\link[=plot_iamse_ts]{plot_iamse_ts()}}, \code{\link[=plot_iamse_kobe]{plot_iamse_kobe()}}, \code{\link[=plot_iamse_tradeoff]{plot_iamse_tradeoff()}}
 }

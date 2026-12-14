@@ -7,24 +7,24 @@
 plot_iamse_prod(prod, cols = NULL, labs = NULL, leg.pos = "topright")
 }
 \arguments{
-\item{prod}{Result of [est_productivity()].}
+\item{prod}{Result of \code{\link[=est_productivity]{est_productivity()}}.}
 
-\item{cols}{Colours of the curves. Default [iamse_cols()].}
+\item{cols}{Colours of the curves. Default \code{\link[=iamse_cols]{iamse_cols()}}.}
 
 \item{labs}{Labels of the curves. Default: their years.}
 
-\item{leg.pos}{Legend position. Default `"topright"`.}
+\item{leg.pos}{Legend position. Default \code{"topright"}.}
 }
 \value{
-Invisibly `NULL`.
+Invisibly \code{NULL}.
 }
 \description{
-`plot_iamse_prod()` draws the production curves estimated by
-  [est_productivity()]: surplus production against total biomass, the
-  median and, for stochastic curves, the interval over replicates. One
-  curve for each combination of time-varying processes, labelled by its
-  years; a point marks MSY and a cross \eqn{B_{lim}}.
+\code{plot_iamse_prod()} draws the production curves estimated by
+\code{\link[=est_productivity]{est_productivity()}}: surplus production against total biomass, the
+median and, for stochastic curves, the interval over replicates. One
+curve for each combination of time-varying processes, labelled by its
+years; a point marks MSY and a cross \eqn{B_{lim}}.
 }
 \seealso{
-[est_productivity()]
+\code{\link[=est_productivity]{est_productivity()}}
 }

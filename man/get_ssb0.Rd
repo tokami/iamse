@@ -29,7 +29,7 @@ season, if relevant).}
 \item{weight}{Mean weight-at-age (and possibly season), used to convert
 numbers of mature fish into spawning biomass.}
 
-\item{fecun}{Fecundity-at-age (and possibly season). Defaults to `1`, in
+\item{fecun}{Fecundity-at-age (and possibly season). Defaults to \code{1}, in
 which case fecundity is assumed to be proportional to weight and maturity
 only.}
 
@@ -38,7 +38,7 @@ classes) used in the calculation.}
 
 \item{ns}{Integer giving the number of seasons per year.}
 
-\item{spawning}{Indicator (e.g. logical or integer vector of length `ns`)
+\item{spawning}{Indicator (e.g. logical or integer vector of length \code{ns})
 identifying the spawning season(s) within the year.}
 
 \item{R0}{Unfished recruitment level used to scale the numbers-at-age under
@@ -49,26 +49,26 @@ per-recruit quantities into absolute biomass.}
 new recruits enter the age structure).}
 
 \item{season}{Integer or vector specifying the season(s) for which SSB is
-evaluated; typically aligned with `spawning` and the seasonal structure.}
+evaluated; typically aligned with \code{spawning} and the seasonal structure.}
 
-\item{FM}{Optional fishing mortality-at-age (and season). If `NULL`
+\item{FM}{Optional fishing mortality-at-age (and season). If \code{NULL}
 (default), fishing mortality is set to zero and SSB0 is computed. If
-non-`NULL`, the function returns spawning biomass under the combined
-mortality `M + FM`.}
+non-\code{NULL}, the function returns spawning biomass under the combined
+mortality \code{M + FM}.}
 
 \item{pzbm}{Proportion of the total mortality before spawning
-(`dat$pzbm`): the spawning biomass is discounted by
-\eqn{e^{-p_{zbm} Z}}, as in the operating model. Default `0`.}
+(\code{dat$pzbm}): the spawning biomass is discounted by
+\eqn{e^{-p_{zbm} Z}}, as in the operating model. Default \code{0}.}
 }
 \value{
 A numeric value giving spawning stock biomass under F = 0 (SSB0),
-  or under the supplied `FM` if not `NULL`. The exact scaling (per recruit
-  vs. absolute biomass) depends on how `R0` is used internally.
+or under the supplied \code{FM} if not \code{NULL}. The exact scaling (per recruit
+vs. absolute biomass) depends on how \code{R0} is used internally.
 }
 \description{
-`get_ssb0()` computes spawning stock biomass under zero fishing mortality
+\code{get_ssb0()} computes spawning stock biomass under zero fishing mortality
 (often referred to as SSB0), based on natural mortality, maturity, weight,
 and fecundity-at-age, accounting for seasonal structure and the timing of
-spawning. Optionally, a non-zero fishing mortality (`FM`) can be supplied to
+spawning. Optionally, a non-zero fishing mortality (\code{FM}) can be supplied to
 obtain spawning biomass under that F instead.
 }

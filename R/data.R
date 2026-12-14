@@ -12,17 +12,23 @@
 #'   \item{`ny`, `ns`, `amax`}{Number of historical years (35), seasons per
 #'     year (1) and the maximum age (10); ages 0 to `amax`, the last being a
 #'     plus group.}
-#'   \item{`Linf`, `K`, `t0`}{Von Bertalanffy growth. With any of them given,
-#'     the missing ones default to 100, 0.1 and -0.1, and length at age, the
+#'   \item{`Linf`, `K`, `t0`}{Von Bertalanffy growth. Missing ones default
+#'     to 100, 0.1 and -0.1 (all three unless `weight` at age is given, which
+#'     makes a stock without length), and length at age, the
 #'     probability of length at age (`plba`, with `CVlen`, default 0.1, and
 #'     `binwidth`, default 1) and the length-based processes below are
 #'     derived.}
 #'   \item{`lwa`, `lwb` (`lwaF`, `lwbF`)}{Length-weight relationship of the
-#'     stock (of the catch); alternatively `weight` (`weightF`) at age. See
-#'     "Averages over length" below.}
-#'   \item{`Lm50`, `Lm95`}{Length at 50\% and 95\% maturity; alternatively
-#'     `mat` at age.}
-#'   \item{`Ls50`, `Ls95`}{Length at 50\% and 95\% selectivity of the
+#'     stock (of the catch); alternatively `weight` (`weightF`) at age.
+#'     Default 0.01 and 3 (weight in g, length in cm); `lwaF`, `lwbF`
+#'     default to `lwa`, `lwb`. See "Averages over length" below.}
+#'   \item{`Lm50`, `Lm95`}{Length at 50% and 95% maturity; alternatively
+#'     `mat` at age. With growth parameters and neither given, as in
+#'     [fishbase_stock()]: `Lm50` from `Linf` (Froese and Binohlan 2000),
+#'     \eqn{\log_{10} L_m = 0.8979 \log_{10} L_\infty - 0.0782}, and
+#'     `Lm95 = 1.1 Lm50` (at most `0.99 Linf`), also if only `Lm50` is
+#'     given. Not if `mat` or `sel` is given at age.}
+#'   \item{`Ls50`, `Ls95`}{Length at 50% and 95% selectivity of the
 #'     fishery (default: the maturity parameters); alternatively `sel` at
 #'     age.}
 #'   \item{`M`, `Msel`}{Natural mortality, see below.}
@@ -174,9 +180,17 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     if(!any(names(dat) == "t0")){
         dat$t0 <- NULL
     }else t0 <- dat$t0
+    ## a stock without growth parameters and without weight at age
+    ## (e.g. check_dat(NULL)) gets the default growth
+    if(all(is.null(dat$Linf), is.null(dat$K), is.null(dat$t0)) &&
+       !any(names(dat) == "weight")){
+        dat$Linf <- 100
+        if(verbose) writeLines("Growth parameters missing: dat$Linf, dat$K, dat$t0. Setting them to the defaults 100, 0.1 and -0.1.")
+    }
     if(is.null(dat$Linf) && any(!is.null(dat$K), !is.null(dat$t0))) dat$Linf <- 100 ## stop("dat$Linf not provided.")
     if(is.null(dat$K) && any(!is.null(dat$Linf), !is.null(dat$t0))) dat$K <- 0.1 ## stop("dat$K not provided.")
     if(is.null(dat$t0) && any(!is.null(dat$Linf), !is.null(dat$K))) dat$t0 <- -0.1 ## stop("dat$t0 not provided.")
+    Linf <- dat$Linf; K <- dat$K; t0 <- dat$t0
     if(!any(is.null(dat$t0), is.null(dat$Linf), is.null(dat$K))){
         LA <- dat$Linf * (1 - exp(-dat$K * (as.vector(t(ages)) - dat$t0)))
     }else{
@@ -258,6 +272,11 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     }else lwb <- dat$lwb
     if(is.null(lwa) && !is.null(lwb)) stop("Length-weight coefficient missing: dat$lwa")
     if(is.null(lwb) && !is.null(lwa)) stop("Length-weight exponent missing: dat$lwb")
+    if(is.null(lwa) && !is.null(LA) && !any(names(dat) == "weight")){
+        lwa <- dat$lwa <- 0.01
+        lwb <- dat$lwb <- 3
+        if(verbose) writeLines("Length-weight relationship missing: dat$lwa, dat$lwb. Setting them to 0.01 and 3 (weight in g, length in cm).")
+    }
     if(is.null(LA) && !is.null(lwa) && verbose) writeLines("Parameters of the length-weight relationship not used because growth parameters for the age-length key not provided.")
     ## the mean weight of an age-season group, not the weight at its mean
     ## length (which is ~3% lower at CVlen = 0.1, see len_moment())
@@ -325,8 +344,21 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     if(!any(names(dat) == "Lm95")){
         Lm95 <- NULL
     }else Lm95 <- dat$Lm95
-    if(is.null(Lm50) && !is.null(Lm95)) stop("Length at 95% maturity missing: dat$Lm95")
-    if(is.null(Lm95) && !is.null(Lm50)) stop("Length at 50% maturity missing: dat$Lm50")
+    if(is.null(Lm50) && !is.null(Lm95)) stop("Length at 50% maturity missing: dat$Lm50")
+    ## defaults as in fishbase_stock(): Lm50 from Linf (Froese and Binohlan
+    ## 2000), Lm95 = 1.1 Lm50
+    if(is.null(Lm50) && !is.null(LA) && !any(names(dat) %in% c("mat", "sel"))){
+        Lm50 <- 10^(0.8979 * log10(max(dat$Linf)) - 0.0782)
+        dat$Lm50 <- Lm50
+        if(verbose) writeLines(paste0("Length at 50% maturity missing: dat$Lm50. Setting it from Linf (Froese and Binohlan 2000): ",
+                                      signif(Lm50, 3), "."))
+    }
+    if(is.null(Lm95) && !is.null(Lm50)){
+        Lm95 <- if(is.null(dat$Linf)) 1.1 * Lm50 else min(1.1 * Lm50, 0.99 * max(dat$Linf))
+        dat$Lm95 <- Lm95
+        if(verbose) writeLines(paste0("Length at 95% maturity missing: dat$Lm95. Setting it to 1.1 * dat$Lm50: ",
+                                      signif(Lm95, 3), "."))
+    }
     if(any(is.null(LA),is.null(Lm50),is.null(Lm95))){
         if(!any(names(dat) == "mat")) dat$mat <- NA
     }else if(!dat$fixProcs) dat$mat <- get_mat(Lm50, Lm95, mids, plba)

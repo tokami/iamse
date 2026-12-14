@@ -11,24 +11,24 @@ plot_iamse_refs(
 )
 }
 \arguments{
-\item{dat}{Data with reference points ([est_ref_levels()]).}
+\item{dat}{Data with reference points (\code{\link[=est_ref_levels]{est_ref_levels()}}).}
 
-\item{refs}{Reference levels to plot. Default: `Fmsy`, `MSY`, `Bmsy` and
-`B0`, as far as estimated.}
+\item{refs}{Reference levels to plot. Default: \code{Fmsy}, \code{MSY}, \code{Bmsy} and
+\code{B0}, as far as estimated.}
 
-\item{col}{Colour. Default the first colour of [iamse_cols()].}
+\item{col}{Colour. Default the first colour of \code{\link[=iamse_cols]{iamse_cols()}}.}
 }
 \value{
-Invisibly `NULL`. The graphical parameters are restored.
+Invisibly \code{NULL}. The graphical parameters are restored.
 }
 \description{
-`plot_iamse_refs()` shows the reference points estimated by
-  [est_ref_levels()] over the historical years, and the projection years
-  with given conditions ([add_future()]; after the dashed line): one panel per reference
-  level, a line for the reference point of each year (they change with
-  time-varying processes) and, for stochastic reference points, a band for
-  the 80% interval over the replicates.
+\code{plot_iamse_refs()} shows the reference points estimated by
+\code{\link[=est_ref_levels]{est_ref_levels()}} over the historical years, and the projection years
+with given conditions (\code{\link[=add_future]{add_future()}}; after the dashed line): one panel per reference
+level, a line for the reference point of each year (they change with
+time-varying processes) and, for stochastic reference points, a band for
+the 80\% interval over the replicates.
 }
 \seealso{
-[est_ref_levels()], [plot_iamse_prod()]
+\code{\link[=est_ref_levels]{est_ref_levels()}}, \code{\link[=plot_iamse_prod]{plot_iamse_prod()}}
 }

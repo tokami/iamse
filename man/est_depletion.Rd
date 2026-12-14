@@ -18,62 +18,59 @@ est_depletion(
 )
 }
 \arguments{
-\item{dat}{Data object as returned by [check_dat()], containing life-history
+\item{dat}{Data object as returned by \code{\link[=check_dat]{check_dat()}}, containing life-history
 and stock information for the operating model.}
 
-\item{set}{Optional settings list as returned by [check_set()]. If `NULL`
+\item{set}{Optional settings list as returned by \code{\link[=check_set]{check_set()}}. If \code{NULL}
 (default), internal defaults are used where possible. When supplied,
-`set` controls aspects such as the number of years, projection horizon,
+\code{set} controls aspects such as the number of years, projection horizon,
 and noise structure.}
 
 \item{fmin}{Numeric value giving the minimum fishing mortality (or
-F-multiplier) considered in the depletion calculation. Default is `0.0001`.}
+F-multiplier) considered in the depletion calculation. Default is \code{0.0001}.}
 
 \item{fmax}{Numeric value giving the maximum fishing mortality considered in
-the depletion calculation. Default is `100`.}
+the depletion calculation. Default is \code{100}.}
 
 \item{nrep}{Integer specifying the number of stochastic replicates used for
 each fishing mortality level. Larger values give more stable depletion
-estimates at the cost of increased computation time. Default is `100`.}
+estimates at the cost of increased computation time. Default is \code{100}.}
 
-\item{verbose}{Logical; if `TRUE`, print progress messages and basic
-diagnostics during the calculation. Default is `TRUE`.}
+\item{verbose}{Logical; if \code{TRUE}, print progress messages and basic
+diagnostics during the calculation. Default is \code{TRUE}.}
 
 \item{method}{Character string indicating how the depletion distribution is
-summarised across replicates. The default `"percentile"` typically uses
+summarised across replicates. The default \code{"percentile"} typically uses
 quantiles of the simulated depletion distribution. Other methods may be
 available depending on the internal implementation.}
 
-\item{B0K}{Logical; if `TRUE`, treat the carrying capacity \eqn{K} as
+\item{B0K}{Logical; if \code{TRUE}, treat the carrying capacity \eqn{K} as
 equivalent to unfished biomass \eqn{B_0} when computing depletion. If
-`FALSE` (default), \eqn{B_0} is used explicitly if available.}
+\code{FALSE} (default), \eqn{B_0} is used explicitly if available.}
 
 \item{tol}{Numeric tolerance used in any optimisation or root-finding
 procedures (e.g. when solving for the fishing mortality associated with a
-target depletion level). Default is `0.0001`.}
+target depletion level). Default is \code{0.0001}.}
 
-\item{do.opt}{Logical; if `TRUE` (default), perform optimisation to identify
+\item{do.opt}{Logical; if \code{TRUE} (default), perform optimisation to identify
 fishing mortality values corresponding to target depletion levels. If
-`FALSE`, the function only evaluates depletion over the grid defined by
-`fmin` and `fmax` without attempting to optimise.}
+\code{FALSE}, the function only evaluates depletion over the grid defined by
+\code{fmin} and \code{fmax} without attempting to optimise.}
 }
 \value{
-An object (typically a list or data frame) summarising depletion
-  as a function of fishing mortality, including summary statistics across
-  replicates. The exact structure depends on the internal implementation.
-  The object is returned invisibly if the function is mainly used for its
-  side effects (e.g. storing results in `dat`).
+\code{dat} with the historical fishing mortality \code{dat$FM} rescaled
+so that the stock reaches the target depletion.
 }
 \description{
-`est_depletion()` evaluates the depletion level (typically biomass relative
+\code{est_depletion()} evaluates the depletion level (typically biomass relative
 to unfished biomass, \eqn{B/B_0}, or a related quantity) for a range of
 fishing mortalities. The function simulates the IAMSE operating model over
-a grid of fishing mortality values between `fmin` and `fmax`, using
-`nrep` stochastic replicates, and summarises the resulting depletion
-distribution according to the chosen `method`.
+a grid of fishing mortality values between \code{fmin} and \code{fmax}, using
+\code{nrep} stochastic replicates, and summarises the resulting depletion
+distribution according to the chosen \code{method}.
 }
 \details{
 Optionally, an optimisation step can be performed to identify the fishing
 mortality that leads to a target depletion level, controlled by the
-convergence tolerance `tol` and the flag `do.opt`.
+convergence tolerance \code{tol} and the flag \code{do.opt}.
 }

@@ -25,71 +25,69 @@ def_hcr_index(
 }
 \arguments{
 \item{id}{Character string identifying the HCR. Used as the name of the
-created function, in `set$hcr`, and in summaries and plots.}
+created function, in \code{set$hcr}, and in summaries and plots.}
 
 \item{x}{Number of most recent index values in the numerator. Default 2.}
 
 \item{y}{Number of index values before those in the denominator. Default 3.}
 
-\item{stab}{Logical; if `TRUE` (default), limit the advice to between
-`lower` and `upper` times the reference catch. Whether a bound was hit is
-recorded in the column `hitSC` of `tacs` (1 lower, 2 upper, 0 none).}
+\item{stab}{Logical; if \code{TRUE} (default), limit the advice to between
+\code{lower} and \code{upper} times the reference catch. Whether a bound was hit is
+recorded in the column \code{hitSC} of \code{tacs} (1 lower, 2 upper, 0 none).}
 
 \item{lower, upper}{Bounds of the stability clause, relative to the
 reference catch. Defaults 0.8 and 1.2 (at most 20\% change).}
 
-\item{clType}{Reference catch: `"TAC"` (default) uses the previous advice of
+\item{clType}{Reference catch: \code{"TAC"} (default) uses the previous advice of
 the rule, and in the first year the mean of the last three observed
-catches; `"observed"` uses the mean of the last `clyears` observed
+catches; \code{"observed"} uses the mean of the last \code{clyears} observed
 catches.}
 
-\item{clyears}{Number of observed catches averaged for `clType =
-"observed"`. Default 1.}
+\item{clyears}{Number of observed catches averaged for \code{clType = "observed"}. Default 1.}
 
-\item{red}{Precautionary buffer: the advice is multiplied by `1 - red`
+\item{red}{Precautionary buffer: the advice is multiplied by \code{1 - red}
 when the perceived fishing mortality is above \eqn{F_{MSY}} or the
-perceived biomass below \eqn{B_{MSY}/2}. `NA` (default) switches it off.
+perceived biomass below \eqn{B_{MSY}/2}. \code{NA} (default) switches it off.
 The perceived status is the true status of the operating model plus
-normal errors with standard deviations `ffmsySD` and `bbtriggerSD`.}
+normal errors with standard deviations \code{ffmsySD} and \code{bbtriggerSD}.}
 
-\item{redyears}{The buffer is not applied again within `redyears` years of
+\item{redyears}{The buffer is not applied again within \code{redyears} years of
 its last application. Default 3.}
 
-\item{redAlways}{Logical; if `TRUE`, apply the buffer whenever `redyears`
-allows it, regardless of the stock status. Default `FALSE`.}
+\item{redAlways}{Logical; if \code{TRUE}, apply the buffer whenever \code{redyears}
+allows it, regardless of the stock status. Default \code{FALSE}.}
 
 \item{ffmsySD, bbtriggerSD}{Standard deviations of the errors of the
 perceived \eqn{F/F_{MSY}} and \eqn{B/B_{MSY}} used by the buffer.
 Default 0.}
 
 \item{rightRef}{Probability that the buffer decision based on the
-perceived status is kept; with probability `1 - rightRef` it is reversed.
+perceived status is kept; with probability \code{1 - rightRef} it is reversed.
 Default 1.}
 
 \item{assessmentInterval}{Years covered by one piece of advice. Default 1;
 other values are not supported by the rule yet.}
 
 \item{env}{Deprecated. If an environment, the rule is also assigned there
-under its identifier, as in earlier versions. Default `NULL`.}
+under its identifier, as in earlier versions. Default \code{NULL}.}
 }
 \value{
-The HCR, see [hcr()], e.g.
-  `set$hcr <- list(def_hcr_index(id = "r23"), def_hcr_index(id = "r12",
-  x = 1, y = 2))`.
+The HCR, see \code{\link[=hcr]{hcr()}}, e.g.
+\code{set$hcr <- list(def_hcr_index(id = "r23"), def_hcr_index(id = "r12", x = 1, y = 2))}.
 }
 \description{
-`def_hcr_index()` defines an empirical "x over y" harvest control rule: the
+\code{def_hcr_index()} defines an empirical "x over y" harvest control rule: the
 advice is a reference catch multiplied by the ratio of the mean of the last
-`x` index values to the mean of the `y` values before those,
+\code{x} index values to the mean of the \code{y} values before those,
 \deqn{\text{TAC} = C_\text{ref} \, \bar I_{\text{last } x} /
   \bar I_{\text{previous } y},}
 optionally limited by a stability clause and reduced by a precautionary
 buffer. With several surveys, the ratio is computed per survey and averaged.
 }
 \details{
-The function returns the HCR (see [hcr()]). Like every HCR, it has the
-signature `function(obs, tacs = NULL, pars = NULL)`: `obs` holds the
-observations, `tacs` the previous advice of the rule, and `pars` the true
+The function returns the HCR (see \code{\link[=hcr]{hcr()}}). Like every HCR, it has the
+signature \verb{function(obs, tacs = NULL, pars = NULL)}: \code{obs} holds the
+observations, \code{tacs} the previous advice of the rule, and \code{pars} the true
 state of the operating model, used here only for the precautionary buffer.
 }
 \examples{
@@ -102,5 +100,5 @@ state of the operating model, used here only for the precautionary buffer.
 
 }
 \seealso{
-`vignette("hcrs", package = "iamse")`
+\code{vignette("hcrs", package = "iamse")}
 }

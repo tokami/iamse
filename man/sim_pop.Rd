@@ -6,27 +6,27 @@
 \arguments{
 \item{logFM}{Log of the annual fishing mortality.}
 
-\item{dat}{Data list, see [check_dat()].}
+\item{dat}{Data list, see \code{\link[=check_dat]{check_dat()}}.}
 
-\item{set}{Settings list, see [check_set()], with the noise of the
-simulation in `set$errs`.}
+\item{set}{Settings list, see \code{\link[=check_set]{check_set()}}, with the noise of the
+simulation in \code{set$errs}.}
 
-\item{out}{`1` returns the mean or median (`set$refMethod`) surplus
-production (the yield at equilibrium) over the last `set$refYearsMSY`
-years; `0` a list with the annual catch
-(`CW`), total, exploitable and spawning biomass (`TSB`, `ESB`, `SSB`),
-surplus production (`SP`), spawning potential ratio (`SPR`),
-recruitment (`rec`), spawning output (`SSB2`), and the final numbers,
-maturity and weight per age-season group (`NAAS`, `maty`, `weighty`).}
+\item{out}{\code{1} returns the mean or median (\code{set$refMethod}) surplus
+production (the yield at equilibrium) over the last \code{set$refYearsMSY}
+years; \code{0} a list with the annual catch
+(\code{CW}), total, exploitable and spawning biomass (\code{TSB}, \code{ESB}, \code{SSB}),
+surplus production (\code{SP}), spawning potential ratio (\code{SPR}),
+recruitment (\code{rec}), spawning output (\code{SSB2}), and the final numbers,
+maturity and weight per age-season group (\code{NAAS}, \code{maty}, \code{weighty}).}
 }
 \value{
-See `out`.
+See \code{out}.
 }
 \description{
-`sim_pop()` simulates the population of `dat` under a
-  constant fishing mortality for `set$refYears` years, with the noise in
-  `set$errs`. It is the fast C++ engine of the equilibrium simulations of
-  [est_ref_levels()] and [est_productivity()], which optimise its yield
-  over `logFM`. Only the first element of `dat$Msel` and `dat$sel` is
-  used; time-varying stocks are handled per year by the caller.
+\code{sim_pop()} simulates the population of \code{dat} under a
+constant fishing mortality for \code{set$refYears} years, with the noise in
+\code{set$errs}. It is the fast C++ engine of the equilibrium simulations of
+\code{\link[=est_ref_levels]{est_ref_levels()}} and \code{\link[=est_productivity]{est_productivity()}}, which optimise its yield
+over \code{logFM}. Only the first element of \code{dat$Msel} and \code{dat$sel} is
+used; time-varying stocks are handled per year by the caller.
 }

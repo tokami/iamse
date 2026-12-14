@@ -727,11 +727,8 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
 #'   `FALSE`, the function only evaluates depletion over the grid defined by
 #'   `fmin` and `fmax` without attempting to optimise.
 #'
-#' @return An object (typically a list or data frame) summarising depletion
-#'   as a function of fishing mortality, including summary statistics across
-#'   replicates. The exact structure depends on the internal implementation.
-#'   The object is returned invisibly if the function is mainly used for its
-#'   side effects (e.g. storing results in `dat`).
+#' @return `dat` with the historical fishing mortality `dat$FM` rescaled
+#'   so that the stock reaches the target depletion.
 #'
 #' @export
 est_depletion <- function(dat, set=NULL, fmin = 0.0001,
@@ -1267,11 +1264,11 @@ get_f <- function(TAC,
 #' Selectivity at age from selectivity at length
 #'
 #' @description `get_sel()` computes a logistic selectivity at length from
-#'   the lengths at 50\% and 95\% selectivity and converts it to
+#'   the lengths at 50% and 95% selectivity and converts it to
 #'   selectivity per age-season group with the probability of length at age.
 #'
-#' @param L50 length at 50\% selectivity
-#' @param L95 length at 95\% selectivity
+#' @param L50 length at 50% selectivity
+#' @param L95 length at 95% selectivity
 #' @param mids midlengths
 #' @param plba probability of being in mids given age
 #'
@@ -1300,11 +1297,11 @@ get_sel <- function(L50, L95, mids, plba) {
 #' Maturity at age from maturity at length
 #'
 #' @description `get_mat()` computes a logistic maturity at length from the
-#'   lengths at 50\% and 95\% maturity and converts it to maturity per
+#'   lengths at 50% and 95% maturity and converts it to maturity per
 #'   age-season group with the probability of length at age.
 #'
-#' @param Lm50 length at 50\% maturity
-#' @param Lm95 length at 95\% maturity
+#' @param Lm50 length at 50% maturity
+#' @param Lm95 length at 95% maturity
 #' @param mids midlengths
 #' @param plba probability of being in mids given age
 #'
@@ -2111,7 +2108,7 @@ fecun_of <- function(dat) fec_vec(dat$fecun, dat$as2a)
 #'   it is insensitive to the discretisation of the length classes.
 #'
 #'   `logistic_len()` is the logistic ogive at length used for maturity and
-#'   selectivity, with the lengths at 50\% and 95\%.
+#'   selectivity, with the lengths at 50% and 95%.
 #'
 #' @param mu Mean lengths of the groups.
 #' @param cv Coefficient of variation of length within a group.
@@ -2122,7 +2119,7 @@ fecun_of <- function(dat) fec_vec(dat$fecun, dat$as2a)
 #' @param f,g Values of two processes at the midpoints of the length
 #'   classes.
 #' @param L Lengths.
-#' @param L50,L95 Lengths at 50\% and 95\%.
+#' @param L50,L95 Lengths at 50% and 95%.
 #'
 #' @return `len_moment()` and `len_cov_factor()`: one value per group;
 #'   `logistic_len()`: one value per length.

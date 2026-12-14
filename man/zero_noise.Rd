@@ -10,7 +10,7 @@ zero_noise(set)
 \item{set}{settings list}
 }
 \value{
-`set` with every noise standard deviation set to zero.
+\code{set} with every noise standard deviation set to zero.
 }
 \description{
 Set all noise standard deviations to zero

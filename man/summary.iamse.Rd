@@ -7,28 +7,28 @@
 \method{summary}{iamse}(object, ...)
 }
 \arguments{
-\item{object}{An object of class `"iamse"`, usually returned by IAMSE
+\item{object}{An object of class \code{"iamse"}, usually returned by IAMSE
 helper functions (e.g. a wrapper around data, settings, and/or results).}
 
 \item{...}{Further arguments passed to or from other methods. Currently not
 used, but included for method compatibility.}
 }
 \value{
-An object of class `"summary.iamse"` (or similar), which is
-  typically printed to the console. The function is usually called for its
-  side effects (printing a readable summary), and the return value is
-  returned invisibly.
+An object of class \code{"summary.iamse"} (or similar), which is
+typically printed to the console. The function is usually called for its
+side effects (printing a readable summary), and the return value is
+returned invisibly.
 }
 \description{
-This is the `summary()` method for objects of class `"iamse"`. It provides a
+This is the \code{summary()} method for objects of class \code{"iamse"}. It provides a
 compact overview of the main components of an IAMSE object, such as the
 number of stocks, harvest control rules (HCRs), simulation years and
 replicates, and possibly key performance metrics or reference points,
-depending on what is stored in `object`.
+depending on what is stored in \code{object}.
 }
 \details{
-Typically, users will not call `summary.iamse()` directly, but will instead
-use [summary()] on an `"iamse"` object:
+Typically, users will not call \code{summary.iamse()} directly, but will instead
+use \code{\link[=summary]{summary()}} on an \code{"iamse"} object:
 \preformatted{
   summary(x)
 }

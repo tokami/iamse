@@ -7,7 +7,7 @@
 as_hcr_list(x, envir = globalenv())
 }
 \arguments{
-\item{x}{`set$hcr`}
+\item{x}{\code{set$hcr}}
 
 \item{envir}{where to look up HCRs given by name}
 }
@@ -16,6 +16,6 @@ A list of HCRs, named by their identifiers.
 }
 \description{
 Accepts an HCR, a list of HCRs or, for scripts written for
-  earlier versions, the names of HCR functions in the global environment.
+earlier versions, the names of HCR functions in the global environment.
 }
 \keyword{internal}

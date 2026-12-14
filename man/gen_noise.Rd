@@ -17,53 +17,53 @@ gen_noise(
 )
 }
 \arguments{
-\item{n}{Number of values (time steps, or rows with `mv = TRUE`).}
+\item{n}{Number of values (time steps, or rows with \code{mv = TRUE}).}
 
 \item{sd}{Standard deviation on the log scale.}
 
-\item{rho}{Auto-correlation; between time steps, or with `mv = TRUE`
-between neighbouring ages (\eqn{\rho^{|i - j|}}). Default `0`.}
+\item{rho}{Auto-correlation; between time steps, or with \code{mv = TRUE}
+between neighbouring ages (\eqn{\rho^{|i - j|}}). Default \code{0}.}
 
-\item{bias.cor}{Bias correction: `0` (default) none, the median of the
-noise is 1; `1` the log-scale mean is \eqn{-sd^2/2}, so that the mean
-is 1; `2` the noise is drawn with [mu_conv()] and [sd_conv()], with mean 1
-and standard deviation `sd` on the natural scale. With `mv = TRUE` only
-`0` and `1`.}
+\item{bias.cor}{Bias correction: \code{0} (default) none, the median of the
+noise is 1; \code{1} the log-scale mean is \eqn{-sd^2/2}, so that the mean
+is 1; \code{2} the noise is drawn with \code{\link[=mu_conv]{mu_conv()}} and \code{\link[=sd_conv]{sd_conv()}}, with mean 1
+and standard deviation \code{sd} on the natural scale. With \code{mv = TRUE} only
+\code{0} and \code{1}.}
 
 \item{mv}{Logical; multivariate noise over ages or lengths. Default
-`FALSE`.}
+\code{FALSE}.}
 
-\item{dat}{Data list, see [check_dat()]; needed with `mv = TRUE` for the
-number of ages (`amax + 1`), age-season groups (`asmax`) or length
-classes. Default `NULL`.}
+\item{dat}{Data list, see \code{\link[=check_dat]{check_dat()}}; needed with \code{mv = TRUE} for the
+number of ages (\code{amax + 1}), age-season groups (\code{asmax}) or length
+classes. Default \code{NULL}.}
 
-\item{by.asmax}{Logical; with `mv = TRUE`, one value per age-season
-group instead of per age. Default `FALSE`.}
+\item{by.asmax}{Logical; with \code{mv = TRUE}, one value per age-season
+group instead of per age. Default \code{FALSE}.}
 
-\item{by.length}{Logical; with `mv = TRUE`, one value per length class.
-Default `FALSE`.}
+\item{by.length}{Logical; with \code{mv = TRUE}, one value per length class.
+Default \code{FALSE}.}
 
 \item{hist}{Noise of the previous time step (natural scale) that the
-auto-correlated series continues from; `NULL` (default) starts the
+auto-correlated series continues from; \code{NULL} (default) starts the
 series in its stationary distribution.}
 }
 \value{
-A vector of `n` values on the natural scale, or with `mv = TRUE`
-  a matrix with `n` rows and one column per age, age-season group or
-  length class.
+A vector of \code{n} values on the natural scale, or with \code{mv = TRUE}
+a matrix with \code{n} rows and one column per age, age-season group or
+length class.
 }
 \description{
-`gen_noise()` draws multiplicative log-normal noise, either
-  a time series with first-order auto-correlation or, with `mv = TRUE`, a
-  vector per age (or length class) with a correlation that decreases with
-  the distance between ages. It generates every noise of the simulations,
-  see `set$noise` in [check_set()].
+\code{gen_noise()} draws multiplicative log-normal noise, either
+a time series with first-order auto-correlation or, with \code{mv = TRUE}, a
+vector per age (or length class) with a correlation that decreases with
+the distance between ages. It generates every noise of the simulations,
+see \code{set$noise} in \code{\link[=check_set]{check_set()}}.
 }
 \details{
-With `rho > 0`, the log noise is an AR(1) process around the
-  log-scale mean (`bias.cor`) with stationary standard deviation `sd`
-  (`sd_conv(1, sd)` with `bias.cor = 2`), so the bias correction holds for
-  autocorrelated noise as well.
+With \code{rho > 0}, the log noise is an AR(1) process around the
+log-scale mean (\code{bias.cor}) with stationary standard deviation \code{sd}
+(\code{sd_conv(1, sd)} with \code{bias.cor = 2}), so the bias correction holds for
+autocorrelated noise as well.
 }
 \examples{
 set.seed(1)

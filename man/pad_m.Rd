@@ -11,7 +11,7 @@ pad_m(M, nyears, ns, name = "dat$M")
 
 \item{nyears}{number of rows the matrix should have at least.}
 
-\item{ns}{number of seasons; `M` must have `ns` columns.}
+\item{ns}{number of seasons; \code{M} must have \code{ns} columns.}
 
 \item{name}{name of the object, used in messages.}
 }
@@ -20,8 +20,8 @@ The padded matrix.
 }
 \description{
 Pads a years x seasons matrix of natural mortality to
-    `nyears` rows by repeating its last row, so that every added year has
-    the seasonal pattern of the last provided year. Rows beyond `nyears` are
-    kept.
+\code{nyears} rows by repeating its last row, so that every added year has
+the seasonal pattern of the last provided year. Rows beyond \code{nyears} are
+kept.
 }
 \keyword{internal}

@@ -21,18 +21,18 @@ def_hcr_conscat(
 }
 \arguments{
 \item{id}{Character string giving the identifier for this HCR (for example
-`"conscat"`). This label is used when selecting HCRs in `set$hcr` and in
+\code{"conscat"}). This label is used when selecting HCRs in \code{set$hcr} and in
 summaries and plots.}
 
 \item{constantC}{Optional numeric giving the constant catch level (e.g. in
-tonnes). If `NULL` (default), the constant catch is derived internally
-from recent catches, typically using the last `clyears` years.}
+tonnes). If \code{NULL} (default), the constant catch is derived internally
+from recent catches, typically using the last \code{clyears} years.}
 
 \item{clyears}{Integer specifying the number of historical years used to
-calculate the baseline catch level when `constantC` is `NULL`.}
+calculate the baseline catch level when \code{constantC} is \code{NULL}.}
 
 \item{red}{Optional numeric reduction factor applied to the constant catch
-(e.g. `0.8` corresponds to a 20% reduction). If `NA` (default), no
+(e.g. \code{0.8} corresponds to a 20\% reduction). If \code{NA} (default), no
 automatic reduction is applied and the TAC remains constant.}
 
 \item{redyears}{Integer giving the number of years over which the reduction
@@ -40,13 +40,13 @@ criteria are evaluated. The exact interpretation depends on the internal
 implementation (e.g. how many years of poor performance trigger a
 reduction).}
 
-\item{redAlways}{Logical; if `TRUE`, the reduction rule is evaluated in all
-years where the criteria are met. If `FALSE`, the reduction may be applied
+\item{redAlways}{Logical; if \code{TRUE}, the reduction rule is evaluated in all
+years where the criteria are met. If \code{FALSE}, the reduction may be applied
 only once or under more restrictive conditions, depending on the internal
 implementation.}
 
 \item{assessmentInterval}{Positive integer giving the interval (in years)
-between assessments and TAC updates. The default `1` corresponds to an
+between assessments and TAC updates. The default \code{1} corresponds to an
 annual advice cycle.}
 
 \item{ffmsySD}{Non-negative numeric giving the standard deviation of the
@@ -58,26 +58,26 @@ status for this HCR.}
 used for this HCR.}
 
 \item{rightRef}{Integer index specifying which reference-point set should be
-used when evaluating this HCR (e.g. an index into `dat$ref`).}
+used when evaluating this HCR (e.g. an index into \code{dat$ref}).}
 
-\item{set.}{An `iamse` settings list as returned by [check_set()]. This
+\item{set.}{An \code{iamse} settings list as returned by \code{\link[=check_set]{check_set()}}. This
 object is updated to include the newly defined HCR.}
 
 \item{env}{Deprecated. If an environment, the rule is also assigned there
-under its identifier, as in earlier versions. Default `NULL`.}
+under its identifier, as in earlier versions. Default \code{NULL}.}
 }
 \value{
-The HCR, see [hcr()]. Put it into `set$hcr`, e.g.
-  `set$hcr <- list(def_hcr_ref(set. = set), def_hcr_conscat(set. = set))`.
+The HCR, see \code{\link[=hcr]{hcr()}}. Put it into \code{set$hcr}, e.g.
+\code{set$hcr <- list(def_hcr_ref(set. = set), def_hcr_conscat(set. = set))}.
 }
 \description{
-`def_hcr_conscat()` defines a simple harvest control rule (HCR) that
+\code{def_hcr_conscat()} defines a simple harvest control rule (HCR) that
 recommends a constant catch (TAC) over time. The baseline TAC can be
-supplied directly via `constantC` or estimated from recent catches, and
+supplied directly via \code{constantC} or estimated from recent catches, and
 optional reduction rules can be used to step down the TAC when performance
 is poor (e.g. low biomass or repeated assessment failure).
 }
 \details{
 The rule is also the default fallback of the assessment-based rules (see
-`nonconvHCR` of [def_hcr_spict_ices()]).
+\code{nonconvHCR} of \code{\link[=def_hcr_spict_ices]{def_hcr_spict_ices()}}).
 }

@@ -45,11 +45,11 @@ the projection.}
 mortality when computing catch.}
 
 \item{weight}{Stock weight per age-season group, for the spawning and
-total biomass (and the catch if `weightF` is not given).}
+total biomass (and the catch if \code{weightF} is not given).}
 
 \item{weightF}{Catch weight per age-season group, the mean weight of the
-caught fish (see [check_dat()]), to convert numbers caught into catch
-biomass. Default: `weight`.}
+caught fish (see \code{\link[=check_dat]{check_dat()}}), to convert numbers caught into catch
+biomass. Default: \code{weight}.}
 
 \item{seasons}{Integer vector with the season indices included in the TAC
 period (e.g. quarters or months within a year).}
@@ -97,27 +97,27 @@ recruitment (e.g. lognormal errors).}
 new recruits enter the age structure).}
 
 \item{TAC}{Optional numeric value giving the target total allowable catch
-for the TAC period. If `NULL` (default), only the predicted catch is
-returned. If non-`NULL`, the function can return the difference between
-predicted catch and `TAC`, depending on `out`.}
+for the TAC period. If \code{NULL} (default), only the predicted catch is
+returned. If non-\code{NULL}, the function can return the difference between
+predicted catch and \code{TAC}, depending on \code{out}.}
 
 \item{out}{Integer flag controlling the type of output returned. The
 precise meaning depends on the internal implementation but typically
 distinguishes between returning the predicted catch, the difference
-between catch and `TAC`, or possibly additional diagnostics.}
+between catch and \code{TAC}, or possibly additional diagnostics.}
 
-\item{what}{`"catch"` (default) or `"TSB"`, the total biomass at the end
+\item{what}{\code{"catch"} (default) or \code{"TSB"}, the total biomass at the end
 of the period (for escapement rules).}
 }
 \value{
 A numeric value or vector containing the predicted catch over the
-  TAC period, or the difference between predicted and target catch if
-  `TAC` is supplied and `out` is set accordingly. The exact structure of
-  the return value depends on the internal implementation. This function is
-  intended for internal use within IAMSE.
+TAC period, or the difference between predicted and target catch if
+\code{TAC} is supplied and \code{out} is set accordingly. The exact structure of
+the return value depends on the internal implementation. This function is
+intended for internal use within IAMSE.
 }
 \description{
-`pred_catch()` computes the predicted catch over a TAC period, given fishing
+\code{pred_catch()} computes the predicted catch over a TAC period, given fishing
 mortality, numbers at age, natural mortality, selectivity, and other
 biological and stock–recruitment parameters. If a target TAC is supplied,
 the function can also return the difference between the predicted catch and

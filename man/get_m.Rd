@@ -17,13 +17,13 @@ get_m(Linf, K, mids, a = 0.55, b = 1.61, c = 1.44)
 (Gislason et al. 2010).}
 }
 \value{
-The maximum natural mortality, one value per element of `a`,
-  `b`, `c`.
+The maximum natural mortality, one value per element of \code{a},
+\code{b}, \code{c}.
 }
 \description{
-`get_m()` returns the maximum over the length classes of the
-  natural mortality at length of Gislason et al. (2010),
-  \eqn{\log M = a - b \log L + c \log L_\infty + \log K}, with the
-  lengths below 10 cm set to 10 cm.
+\code{get_m()} returns the maximum over the length classes of the
+natural mortality at length of Gislason et al. (2010),
+\eqn{\log M = a - b \log L + c \log L_\infty + \log K}, with the
+lengths below 10 cm set to 10 cm.
 }
 \keyword{internal}

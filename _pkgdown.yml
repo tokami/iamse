@@ -43,6 +43,7 @@ articles:
 - title: Operating model
   navbar: Operating model
   contents:
+  - stock
   - seasons
   - timevarying
   - conditioning
@@ -58,6 +59,7 @@ reference:
 - title: Data and settings
   desc: Validate and expand the life-history inputs (`dat`) and the simulation settings (`set`); conditions of the projection years.
   contents:
+  - fishbase_stock
   - check_dat
   - check_set
   - add_future

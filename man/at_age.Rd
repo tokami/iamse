@@ -23,24 +23,24 @@ at_age_weight(x, amax, ns, name = "x")
 \item{name}{name of the input, for the error message}
 }
 \value{
-A numeric vector of length `amax * ns`; for `at_age_list()` a
-  list of them; for `at_age_weight()` such a vector or an
-  `amax * ns` x years matrix.
+A numeric vector of length \code{amax * ns}; for \code{at_age_list()} a
+list of them; for \code{at_age_weight()} such a vector or an
+\code{amax * ns} x years matrix.
 }
 \description{
 The operating model stores every quantity at age as a
-  vector with one value per age-season group, in age-season order (age 0
-  season 1, age 0 season 2, ...): the R code and [sim_pop()] (C++, which
-  reads a matrix column by column) then agree. `at_age_vec()` accepts
-  \itemize{
-    \item a vector of length `amax * ns` (age-season order),
-    \item an `amax` x `ns` matrix (ages in rows, seasons in columns),
-    \item a vector of length `amax` (one value per age, used in all
-      seasons),
-    \item a single value (used for all groups).
-  }
-  `at_age_list()` does this for every element of a list (`sel`, `Msel`,
-  `selI`); `at_age_weight()` keeps a matrix with one row per age-season
-  group and one column per year (`weight`, `weightF`).
+vector with one value per age-season group, in age-season order (age 0
+season 1, age 0 season 2, ...): the R code and \code{\link[=sim_pop]{sim_pop()}} (C++, which
+reads a matrix column by column) then agree. \code{at_age_vec()} accepts
+\itemize{
+\item a vector of length \code{amax * ns} (age-season order),
+\item an \code{amax} x \code{ns} matrix (ages in rows, seasons in columns),
+\item a vector of length \code{amax} (one value per age, used in all
+seasons),
+\item a single value (used for all groups).
+}
+\code{at_age_list()} does this for every element of a list (\code{sel}, \code{Msel},
+\code{selI}); \code{at_age_weight()} keeps a matrix with one row per age-season
+group and one column per year (\code{weight}, \code{weightF}).
 }
 \keyword{internal}

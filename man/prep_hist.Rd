@@ -7,27 +7,27 @@
 prep_hist(dat, set, errs)
 }
 \arguments{
-\item{dat}{stock data list, as returned by [check_dat()]}
+\item{dat}{stock data list, as returned by \code{\link[=check_dat]{check_dat()}}}
 
-\item{set}{settings list, as returned by [check_set()]}
+\item{set}{settings list, as returned by \code{\link[=check_set]{check_set()}}}
 
-\item{errs}{list with `time` and `rep` components, as returned by
-[get_errs()]}
+\item{errs}{list with \code{time} and \code{rep} components, as returned by
+\code{\link[=get_errs]{get_errs()}}}
 }
 \value{
-A list of precomputed quantities consumed by [sim_hist()].
+A list of precomputed quantities consumed by \code{\link[=sim_hist]{sim_hist()}}.
 }
 \description{
-Collects everything [sim_hist()] needs that does not depend on
-  fishing mortality, so that it can be computed once outside the automatic
-  differentiation tape. This includes all noise-scaled life-history
-  quantities per year and, crucially, the unfished spawning biomass per
-  recruit (`SSBPR0`) per year and season: [get_ssb0()] is always evaluated
-  at `FM = 0`, so it is independent of the quantity being estimated.
+Collects everything \code{\link[=sim_hist]{sim_hist()}} needs that does not depend on
+fishing mortality, so that it can be computed once outside the automatic
+differentiation tape. This includes all noise-scaled life-history
+quantities per year and, crucially, the unfished spawning biomass per
+recruit (\code{SSBPR0}) per year and season: \code{\link[=get_ssb0]{get_ssb0()}} is always evaluated
+at \code{FM = 0}, so it is independent of the quantity being estimated.
 }
 \details{
-The layout mirrors [init_pop()] (`R/opmod.R`) exactly, including
-  its use of `mean(errs$time$eX * errs$rep$eX)` during the burn-in, so
-  that [sim_hist()] and [init_pop()] agree exactly.
+The layout mirrors \code{\link[=init_pop]{init_pop()}} (\code{R/opmod.R}) exactly, including
+its use of \code{mean(errs$time$eX * errs$rep$eX)} during the burn-in, so
+that \code{\link[=sim_hist]{sim_hist()}} and \code{\link[=init_pop]{init_pop()}} agree exactly.
 }
 \keyword{internal}

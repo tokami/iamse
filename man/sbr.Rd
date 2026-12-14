@@ -10,37 +10,37 @@ sbr(FM, dat, out = 0, year = NULL)
 \item{FM}{Annual fishing mortality (fully selected); a vector gives one
 result per value.}
 
-\item{dat}{Data list as returned by [check_dat()].}
+\item{dat}{Data list as returned by \code{\link[=check_dat]{check_dat()}}.}
 
-\item{out}{`0` (default) for the spawning output per recruit, otherwise
+\item{out}{\code{0} (default) for the spawning output per recruit, otherwise
 the yield per recruit.}
 
 \item{year}{Conditions of this year (natural mortality, selectivity,
-weights). Default `NULL`: as in the reference point simulations,
-per-year weights, M, `h` and `R0` averaged over the historical years
-(see [est_ref_levels()]) and the first element of `dat$Msel` and
-`dat$sel`.}
+weights). Default \code{NULL}: as in the reference point simulations,
+per-year weights, M, \code{h} and \code{R0} averaged over the historical years
+(see \code{\link[=est_ref_levels]{est_ref_levels()}}) and the first element of \code{dat$Msel} and
+\code{dat$sel}.}
 }
 \value{
 The spawning output or yield per recruit, one value per element
-  of `FM`.
+of \code{FM}.
 }
 \description{
-`sbr()` computes the equilibrium spawning output or yield
-  per recruit of the operating model under a constant fishing mortality:
-  the same age-season dynamics as [init_pop()] and [sim_pop()], i.e. with
-  seasons, the plus group, the spawning maturity (`dat$matw`, see
-  [check_dat()]), fecundity, the mortality before spawning (`dat$pzbm`)
-  and the catch weight (`dat$weightF`).
+\code{sbr()} computes the equilibrium spawning output or yield
+per recruit of the operating model under a constant fishing mortality:
+the same age-season dynamics as \code{\link[=init_pop]{init_pop()}} and \code{\link[=sim_pop]{sim_pop()}}, i.e. with
+seasons, the plus group, the spawning maturity (\code{dat$matw}, see
+\code{\link[=check_dat]{check_dat()}}), fecundity, the mortality before spawning (\code{dat$pzbm})
+and the catch weight (\code{dat$weightF}).
 }
 \details{
 Recruitment is one fish per year, split over the seasons by
-  `dat$spawning`. The spawning output per recruit is
-  \eqn{\sum N w m f e^{-p_{zbm} Z}} at the start of each spawning season,
-  averaged over the spawning seasons with the weights `dat$spawning`; the
-  yield per recruit is the annual catch in weight. Without noise and with
-  `dat$SR = "average"`, [sim_pop()] with `R0 = 1` converges to these
-  values.
+\code{dat$spawning}. The spawning output per recruit is
+\eqn{\sum N w m f e^{-p_{zbm} Z}} at the start of each spawning season,
+averaged over the spawning seasons with the weights \code{dat$spawning}; the
+yield per recruit is the annual catch in weight. Without noise and with
+\code{dat$SR = "average"}, \code{\link[=sim_pop]{sim_pop()}} with \code{R0 = 1} converges to these
+values.
 }
 \examples{
 dat <- check_dat(stocklist$mlh, verbose = FALSE)

@@ -533,7 +533,7 @@ def_hcr_conscat <- function(id = "conscat",
 #'   `lower` and `upper` times the reference catch. Whether a bound was hit is
 #'   recorded in the column `hitSC` of `tacs` (1 lower, 2 upper, 0 none).
 #' @param lower,upper Bounds of the stability clause, relative to the
-#'   reference catch. Defaults 0.8 and 1.2 (at most 20\% change).
+#'   reference catch. Defaults 0.8 and 1.2 (at most 20% change).
 #' @param clType Reference catch: `"TAC"` (default) uses the previous advice of
 #'   the rule, and in the first year the mean of the last three observed
 #'   catches; `"observed"` uses the mean of the last `clyears` observed
@@ -801,7 +801,7 @@ def_hcr_index <- function(id = "r23",
 #'
 #' @param red Optional numeric reduction factor applied to the advised catch
 #'   when additional criteria are met (e.g. low biomass, repeated assessment
-#'   failure). For example, `0.8` corresponds to a 20\% reduction. If `NA`,
+#'   failure). For example, `0.8` corresponds to a 20% reduction. If `NA`,
 #'   no such reduction is applied.
 #' @param redyears Integer indicating over how many years the reduction
 #'   criteria are evaluated (e.g. number of years below a threshold before the
@@ -844,10 +844,10 @@ def_hcr_index <- function(id = "r23",
 #'   `FALSE`.
 #' @param lower Numeric lower bound for the stabilisation cap, typically
 #'   interpreted as the minimum allowed ratio \eqn{\text{Advice}_{y+1} /
-#'   \text{Advice}_y}. Default is `0.8` (maximum 20\% decrease).
+#'   \text{Advice}_y}. Default is `0.8` (maximum 20% decrease).
 #' @param upper Numeric upper bound for the stabilisation cap, typically
 #'   interpreted as the maximum allowed ratio \eqn{\text{Advice}_{y+1} /
-#'   \text{Advice}_y}. Default is `1.2` (maximum 20\% increase).
+#'   \text{Advice}_y}. Default is `1.2` (maximum 20% increase).
 #'
 #' @param bm Logical or numeric. If `FALSE` (default), no explicit benchmarks
 #'   are applied. If a positive integer is supplied (e.g. `5`), the biomass

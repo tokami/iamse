@@ -7,24 +7,24 @@
 plot_iamse_lh(dat, years = NULL, cols = NULL)
 }
 \arguments{
-\item{dat}{Data object as returned by [check_dat()].}
+\item{dat}{Data object as returned by \code{\link[=check_dat]{check_dat()}}.}
 
 \item{years}{Years to show. Default: the first year and each year in
 which natural mortality, its age pattern, selectivity or weight change
 (at most eight).}
 
-\item{cols}{Colours of the years. Default [iamse_cols()].}
+\item{cols}{Colours of the years. Default \code{\link[=iamse_cols]{iamse_cols()}}.}
 }
 \value{
-Invisibly `NULL`. The graphical parameters are restored.
+Invisibly \code{NULL}. The graphical parameters are restored.
 }
 \description{
-`plot_iamse_lh()` shows the processes at age of the operating
-  model: natural mortality (annual rate), selectivity, maturity and weight,
-  against the age of each age-season group. With time-varying processes,
-  one line for each of `years` (by default the first year and the years in
-  which a process changes).
+\code{plot_iamse_lh()} shows the processes at age of the operating
+model: natural mortality (annual rate), selectivity, maturity and weight,
+against the age of each age-season group. With time-varying processes,
+one line for each of \code{years} (by default the first year and the years in
+which a process changes).
 }
 \seealso{
-[check_dat()], [plot_iamse_refs()]
+\code{\link[=check_dat]{check_dat()}}, \code{\link[=plot_iamse_refs]{plot_iamse_refs()}}
 }

@@ -7,40 +7,40 @@
 thin_res_mse(x, keep = NULL)
 }
 \arguments{
-\item{x}{An object returned by [run_mse()] or [combine_res_mse()].}
+\item{x}{An object returned by \code{\link[=run_mse]{run_mse()}} or \code{\link[=combine_res_mse]{combine_res_mse()}}.}
 
 \item{keep}{Optional character vector of field names to keep instead of the
 default set. Names that a replicate does not have are ignored.}
 }
 \value{
-`x` with each replicate reduced to `keep`, class and names retained.
+\code{x} with each replicate reduced to \code{keep}, class and names retained.
 }
 \description{
 Removes the per-replicate observation series, random
-  deviations and reference-level table from a [run_mse()] result. These make
-  up the great majority of the object but are not read by [est_metrics()],
-  [est_cons_mets()], [summary()], [get_converged()] or any of the
-  `plot_iamse_*` functions, so dropping them on load makes a full analysis
-  fit in memory.
+deviations and reference-level table from a \code{\link[=run_mse]{run_mse()}} result. These make
+up the great majority of the object but are not read by \code{\link[=est_metrics]{est_metrics()}},
+\code{\link[=est_cons_mets]{est_cons_mets()}}, \code{\link[=summary]{summary()}}, \code{\link[=get_converged]{get_converged()}} or any of the
+\verb{plot_iamse_*} functions, so dropping them on load makes a full analysis
+fit in memory.
 }
 \details{
 A result of 50 replicates x 18 harvest control rules over a
-  96-year projection occupies roughly 770 MB of memory; thinned it is about
-  45 MB, so ten such chunks go from about 7.7 GB to 1.3 GB. Reference levels
-  for the metrics come from `dat$ref`, not from the replicates, so nothing
-  downstream changes.
+96-year projection occupies roughly 770 MB of memory; thinned it is about
+45 MB, so ten such chunks go from about 7.7 GB to 1.3 GB. Reference levels
+for the metrics come from \code{dat$ref}, not from the replicates, so nothing
+downstream changes.
 
-  Thinning cannot be undone: each replicate's observations (`obs`), random
-  deviations (`errs`) and reference levels (`refs`) are gone, so a thinned
-  object can no longer be used to re-run or diagnose an individual
-  replicate. Keep the unthinned result on disk if that may be needed.
+Thinning cannot be undone: each replicate's observations (\code{obs}), random
+deviations (\code{errs}) and reference levels (\code{refs}) are gone, so a thinned
+object can no longer be used to re-run or diagnose an individual
+replicate. Keep the unthinned result on disk if that may be needed.
 
-  The fields kept are the biomass, catch, recruitment and fishing mortality
-  series (`TSB`, `SSB`, `ESB`, `CW`, `FM`, `rec`), their end-of-year values
-  (`TSBfinal`, `SSBfinal`, `ESBfinal`), the TACs (`TACs`, `TACprev`), the
-  advice table (`tacs`) and the terminal numbers and fishing mortality at
-  age (`lastNAA`, `lastFAA`).
+The fields kept are the biomass, catch, recruitment and fishing mortality
+series (\code{TSB}, \code{SSB}, \code{ESB}, \code{CW}, \code{FM}, \code{rec}), their end-of-year values
+(\code{TSBfinal}, \code{SSBfinal}, \code{ESBfinal}), the TACs (\code{TACs}, \code{TACprev}), the
+advice table (\code{tacs}) and the terminal numbers and fishing mortality at
+age (\code{lastNAA}, \code{lastFAA}).
 }
 \seealso{
-[combine_res_mse()], [run_mse()]
+\code{\link[=combine_res_mse]{combine_res_mse()}}, \code{\link[=run_mse]{run_mse()}}
 }

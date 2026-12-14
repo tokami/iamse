@@ -19,60 +19,60 @@ add_future(
 )
 }
 \arguments{
-\item{dat}{data list, as returned by [check_dat()].}
+\item{dat}{data list, as returned by \code{\link[=check_dat]{check_dat()}}.}
 
 \item{nyears}{number of projection years for which conditions are given.}
 
 \item{M}{annual natural mortality (the average over the adults, see
-[check_dat()]): a single value, one value per future year, or a matrix
+\code{\link[=check_dat]{check_dat()}}): a single value, one value per future year, or a matrix
 with one row per future year and one column per season. Single values
 are split over the seasons like the M of the last historical year.}
 
 \item{Mfac}{factor(s) on the natural mortality of the last historical
-year: a single value or one per future year. Not together with `M`.}
+year: a single value or one per future year. Not together with \code{M}.}
 
 \item{Msel}{age pattern of natural mortality: one pattern (as an element
-of `dat$Msel`, a vector with one value per age-season group or an ages
+of \code{dat$Msel}, a vector with one value per age-season group or an ages
 x seasons matrix) or a list with one per future year. Scaled
-so that its maturity-weighted mean is 1, so that `M` stays the average
+so that its maturity-weighted mean is 1, so that \code{M} stays the average
 natural mortality of the adults.}
 
-\item{sel}{selectivity at age: one pattern (as an element of `dat$sel`)
+\item{sel}{selectivity at age: one pattern (as an element of \code{dat$sel})
 or a list with one per future year.}
 
 \item{weight, weightF}{stock and catch weight at age: a vector with one
-value per age-season group (as `dat$weight`) or a matrix with one column
+value per age-season group (as \code{dat$weight}) or a matrix with one column
 per future year.}
 
 \item{Wfac}{factor(s) on the stock and catch weight at age of the last
 historical year: a single value or one per future year. Not together
-with `weight` or `weightF`.}
+with \code{weight} or \code{weightF}.}
 
 \item{h, R0}{steepness and unfished recruitment: a single value or one per
 future year.}
 }
 \value{
-`dat` with the per-year inputs extended to `dat$ny + nyears`
-  years. Inputs that are not given keep the last historical year, or the
-  future conditions of an earlier call, cut to `dat$ny + nyears` years.
-  Reference points in `dat` are removed: estimate them again.
+\code{dat} with the per-year inputs extended to \code{dat$ny + nyears}
+years. Inputs that are not given keep the last historical year, or the
+future conditions of an earlier call, cut to \code{dat$ny + nyears} years.
+Reference points in \code{dat} are removed: estimate them again.
 }
 \description{
 By default, the projection keeps the conditions of the last
-  historical year: its natural mortality, selectivity, weight at age and
-  stock-recruitment parameters, and its reference points. `add_future()`
-  sets other conditions for the projection years, e.g. a scenario of
-  increasing natural mortality or decreasing weight at age. Each given
-  input is extended to `dat$ny + nyears` years; the years after that keep
-  the conditions of the last of them.
+historical year: its natural mortality, selectivity, weight at age and
+stock-recruitment parameters, and its reference points. \code{add_future()}
+sets other conditions for the projection years, e.g. a scenario of
+increasing natural mortality or decreasing weight at age. Each given
+input is extended to \code{dat$ny + nyears} years; the years after that keep
+the conditions of the last of them.
 
-  Call it after [check_dat()] and before [est_ref_levels()]: the
-  reference points are then estimated for the future conditions as well,
-  and `dat$ref` gets a row for each projection year with its own
-  conditions. [run_mse()] uses them in the projection, so that the rules
-  that use the true reference points ([def_hcr_ref()], [def_hcr_escape()])
-  and [est_metrics()] follow the changing conditions; the assessment-based
-  rules estimate their own.
+Call it after \code{\link[=check_dat]{check_dat()}} and before \code{\link[=est_ref_levels]{est_ref_levels()}}: the
+reference points are then estimated for the future conditions as well,
+and \code{dat$ref} gets a row for each projection year with its own
+conditions. \code{\link[=run_mse]{run_mse()}} uses them in the projection, so that the rules
+that use the true reference points (\code{\link[=def_hcr_ref]{def_hcr_ref()}}, \code{\link[=def_hcr_escape]{def_hcr_escape()}})
+and \code{\link[=est_metrics]{est_metrics()}} follow the changing conditions; the assessment-based
+rules estimate their own.
 }
 \examples{
 \donttest{
@@ -87,5 +87,5 @@ dat$ref$Fmsy[c(dat$ny, dat$ny + 10)]
 
 }
 \seealso{
-[est_ref_levels()], [run_mse()], `vignette("timevarying")`
+\code{\link[=est_ref_levels]{est_ref_levels()}}, \code{\link[=run_mse]{run_mse()}}, \code{vignette("timevarying")}
 }

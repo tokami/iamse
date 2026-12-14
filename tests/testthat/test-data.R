@@ -132,3 +132,40 @@ test_that("observation periods longer than the history give a warning", {
     expect_warning(dat <- check_dat(d, verbose = FALSE), "nyC")
     expect_equal(dat$nyC, dat$ny)
 })
+
+test_that("check_dat() defaults maturity from Linf as fishbase_stock() does", {
+    d <- list(Linf = 60, K = 0.3, t0 = -0.2, lwa = 0.01, lwb = 3, M = 0.4)
+    dat <- check_dat(d, verbose = FALSE)
+    Lm50 <- 10^(0.8979 * log10(60) - 0.0782)
+    expect_equal(dat$Lm50, Lm50)
+    expect_equal(dat$Lm95, 1.1 * Lm50)
+    expect_true(all(is.finite(dat$mat)) && all(is.finite(dat$sel[[1]])))
+    ## selectivity follows maturity
+    expect_equal(dat$sel[[1]], dat$mat)
+    ## a given Lm50 alone gets Lm95 = 1.1 Lm50; Lm95 alone is an error
+    expect_equal(check_dat(c(d, Lm50 = 30), verbose = FALSE)$Lm95, 33)
+    expect_error(check_dat(c(d, Lm95 = 30), verbose = FALSE), "Lm50")
+    ## maturity at age given: no default
+    d2 <- c(d, list(mat = c(0, 0, 0.5, rep(1, 8))))
+    expect_null(check_dat(d2, verbose = FALSE)$Lm50)
+    ## the reference points exist
+    dat <- est_ref_levels(dat, check_set(), stochastic = FALSE)
+    expect_true(all(is.finite(unlist(dat$ref[dat$ny, ]))))
+})
+
+test_that("check_dat(NULL) is a usable generic stock", {
+    dat <- check_dat(NULL, verbose = FALSE)
+    expect_equal(c(dat$Linf, dat$K, dat$t0, dat$lwa, dat$lwb), c(100, 0.1, -0.1, 0.01, 3))
+    expect_true(all(is.finite(dat$weight)) && all(is.finite(dat$mat)) &&
+                all(is.finite(dat$sel[[1]])) && all(is.finite(dat$M)))
+    dat <- est_ref_levels(dat, check_set(), stochastic = FALSE)
+    expect_true(all(is.finite(unlist(dat$ref[dat$ny, ]))))
+    ## only Linf given: K and t0 default (failed before, K was not defined)
+    expect_equal(check_dat(list(Linf = 50), verbose = FALSE)$K, 0.1)
+    ## weight at age without growth: no length-based defaults
+    d <- check_dat(list(amax = 3, weight = c(1, 2, 3, 4), mat = c(0, 0.5, 1, 1),
+                        sel = c(0, 0.5, 1, 1), M = 0.3), verbose = FALSE)
+    expect_null(d$Linf)
+    expect_null(d$lwa)
+    expect_equal(d$weight, c(1, 2, 3, 4))
+})

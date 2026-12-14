@@ -20,17 +20,17 @@ def_hcr_pseudo(
 \item{id}{Name/ID of HCR. Default: "pseudo-msy"}
 
 \item{fractiles}{List of the fractiles of the error distributions used
-for the `catch`, `ffmsy`, `bbmsy`, `bmsy` and `fmsy`; missing ones are
+for the \code{catch}, \code{ffmsy}, \code{bbmsy}, \code{bmsy} and \code{fmsy}; missing ones are
 0.5 (the median). Default all 0.5.}
 
 \item{breakpointB}{Breakpoint(s) of the hockey stick in units of
 \eqn{B_{MSY}}: one value is \eqn{B_{trigger}} (with \eqn{B_{lim} = 0}),
 two values are \eqn{B_{lim}} and \eqn{B_{trigger}}; equal values give
-a knife edge (F = 0 below). Default `0` (no reduction).}
+a knife edge (F = 0 below). Default \code{0} (no reduction).}
 
-\item{clType}{Reference catch of the uncertainty cap: `"TAC"` (default)
-the last TAC, `"observed"` the mean observed catch of the last
-`clyears` years.}
+\item{clType}{Reference catch of the uncertainty cap: \code{"TAC"} (default)
+the last TAC, \code{"observed"} the mean observed catch of the last
+\code{clyears} years.}
 
 \item{clyears}{Number of years of the observed catch for the uncertainty
 cap. Default: 1.}
@@ -44,20 +44,20 @@ catch. Default: 0.8.}
 reference catch. Default: 1.2.}
 
 \item{env}{Deprecated. If an environment, the rule is also assigned there
-under its identifier, as in earlier versions. Default `NULL`.}
+under its identifier, as in earlier versions. Default \code{NULL}.}
 }
 \value{
-The HCR, see [hcr()]. Put it into `set$hcr`, e.g.
-  `set$hcr <- list(def_hcr_ref(set. = set), def_hcr_pseudo())`.
+The HCR, see \code{\link[=hcr]{hcr()}}. Put it into \code{set$hcr}, e.g.
+\code{set$hcr <- list(def_hcr_ref(set. = set), def_hcr_pseudo())}.
 }
 \description{
-`def_hcr_pseudo()` defines an MSY rule that skips the
-  assessment: it takes the true stock status of the operating model
-  (\eqn{B/B_{MSY}}, \eqn{F/F_{MSY}}, \eqn{F_{MSY}}) and adds log-normal
-  errors and biases given in the settings (`set$bbmsySD`, `set$bbmsyBias`,
-  `set$ffmsySD`, `set$ffmsyBias`, `set$fmsyBias`, `set$tacSD`; default 0).
-  The target F is \eqn{F_{MSY}}, reduced by a hockey stick in
-  \eqn{B/B_{MSY}} below `breakpointB`, and the TAC is the catch at that
-  F of the current stock. With the fractiles below 0.5 the rule is
-  precautionary with respect to the errors.
+\code{def_hcr_pseudo()} defines an MSY rule that skips the
+assessment: it takes the true stock status of the operating model
+(\eqn{B/B_{MSY}}, \eqn{F/F_{MSY}}, \eqn{F_{MSY}}) and adds log-normal
+errors and biases given in the settings (\code{set$bbmsySD}, \code{set$bbmsyBias},
+\code{set$ffmsySD}, \code{set$ffmsyBias}, \code{set$fmsyBias}, \code{set$tacSD}; default 0).
+The target F is \eqn{F_{MSY}}, reduced by a hockey stick in
+\eqn{B/B_{MSY}} below \code{breakpointB}, and the TAC is the catch at that
+F of the current stock. With the fractiles below 0.5 the rule is
+precautionary with respect to the errors.
 }

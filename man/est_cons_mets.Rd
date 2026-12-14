@@ -7,23 +7,23 @@
 est_cons_mets(mse, dat, mets = "all", sampleSizes = c(0.1, 0.25, 0.5, 0.75, 1))
 }
 \arguments{
-\item{mse}{MSE results, see [run_mse()].}
+\item{mse}{MSE results, see \code{\link[=run_mse]{run_mse()}}.}
 
-\item{dat}{Data list with reference points, see [est_ref_levels()].}
+\item{dat}{Data list with reference points, see \code{\link[=est_ref_levels]{est_ref_levels()}}.}
 
-\item{mets}{Metrics to estimate, see [est_metrics()]. Default `"all"`.}
+\item{mets}{Metrics to estimate, see \code{\link[=est_metrics]{est_metrics()}}. Default \code{"all"}.}
 
 \item{sampleSizes}{Proportions of the replicates to sample. Default
-`c(0.1, 0.25, 0.5, 0.75, 1)`.}
+\code{c(0.1, 0.25, 0.5, 0.75, 1)}.}
 }
 \value{
 A list with one element per sample size, each the output of
-  [est_metrics()] for that subset.
+\code{\link[=est_metrics]{est_metrics()}} for that subset.
 }
 \description{
-`est_cons_mets()` estimates the performance metrics from
-  random subsets of the replicates, to check whether the number of
-  replicates suffices for the metrics to be stable. The rules `"noF"` and
-  `"refFmsy"` always keep all replicates (they are the reference of the
-  relative catch).
+\code{est_cons_mets()} estimates the performance metrics from
+random subsets of the replicates, to check whether the number of
+replicates suffices for the metrics to be stable. The rules \code{"noF"} and
+\code{"refFmsy"} always keep all replicates (they are the reference of the
+relative catch).
 }

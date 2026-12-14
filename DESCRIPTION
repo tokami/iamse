@@ -26,6 +26,7 @@ LinkingTo:
 Suggests:
     knitr,
     mgcv,
+    rfishbase,
     rmarkdown,
     RTMB,
     testthat (>= 3.0.0)
@@ -35,4 +36,5 @@ LazyData: true
 VignetteBuilder: knitr
 URL: https://tokami.github.io/iamse/
 Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.1

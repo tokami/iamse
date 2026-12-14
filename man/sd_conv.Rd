@@ -16,8 +16,8 @@ The standard deviation on the log scale.
 }
 \description{
 The standard deviation on the log scale,
-  \eqn{\sqrt{\log(1 + sd^2/\mu^2)}}, of a log-normal distribution with
-  mean `mu` and standard deviation `sd` on the natural scale.
+\eqn{\sqrt{\log(1 + sd^2/\mu^2)}}, of a log-normal distribution with
+mean \code{mu} and standard deviation \code{sd} on the natural scale.
 }
 \examples{
 sdl <- sd_conv(1, 0.3)
@@ -26,5 +26,5 @@ c(mean = exp(mul + sdl^2 / 2), sd = sqrt((exp(sdl^2) - 1) * exp(2 * mul + sdl^2)
 
 }
 \seealso{
-[mu_conv()]
+\code{\link[=mu_conv]{mu_conv()}}
 }

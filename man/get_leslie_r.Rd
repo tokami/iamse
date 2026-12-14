@@ -7,19 +7,19 @@
 get_leslie_r(dat)
 }
 \arguments{
-\item{dat}{Data list, see [check_dat()].}
+\item{dat}{Data list, see \code{\link[=check_dat]{check_dat()}}.}
 }
 \value{
-A list with `r`, the intrinsic growth rate (per year), and `gt`,
-    the generation time (years).
+A list with \code{r}, the intrinsic growth rate (per year), and \code{gt},
+the generation time (years).
 }
 \description{
-`get_leslie_r()` estimates the intrinsic rate of
-    population increase \eqn{r} (the log of the dominant eigenvalue of
-    an annual Leslie matrix) and the generation time (the mean age of
-    the spawners in the unfished stock), with the natural mortality of
-    the last historical year. Useful e.g. as priors of a surplus
-    production model.
+\code{get_leslie_r()} estimates the intrinsic rate of
+population increase \eqn{r} (the log of the dominant eigenvalue of
+an annual Leslie matrix) and the generation time (the mean age of
+the spawners in the unfished stock), with the natural mortality of
+the last historical year. Useful e.g. as priors of a surplus
+production model.
 }
 \details{
 Adapted from the package SPMpriors of Henning Winker.

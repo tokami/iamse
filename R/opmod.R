@@ -817,7 +817,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     ## year-specific inputs (one value or column per historical year): the
     ## projection keeps those of the last historical year
     last <- function(x) if(length(x) > 1) x[min(y, length(x))] else x
-    lastcol <- function(x) if(is.matrix(x)) x[, min(y, ncol(x))] else x
+    last_col <- function(x) if(is.matrix(x)) x[, min(y, ncol(x))] else x
     R0y <- last(dat$R0) * errs$time$eR0[y] * errs$rep$eR0
     mselInd <- ifelse(mselFlag, y, 1)
     ##    MAA <- M[s1vec[y]:(s1vec[y]+ns-1)] * as.numeric(t(Msel[[mselInd]])) * eM
@@ -827,8 +827,8 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     fecv <- fecun_of(dat)
     selInd <- ifelse(selFlag, y, 1)
     sely <- as.numeric(t(sel[[selInd]])) * errs$time$eSel[y] * errs$rep$eSel
-    weighty <- as.numeric(lastcol(weight)) * errs$time$eW[y] * errs$rep$eW
-    weightFy <- as.numeric(lastcol(weightF)) * errs$time$eW[y] * errs$rep$eW
+    weighty <- as.numeric(last_col(weight)) * errs$time$eW[y] * errs$rep$eW
+    weightFy <- as.numeric(last_col(weightF)) * errs$time$eW[y] * errs$rep$eW
     alphay <- last(dat$recAlpha) * errs$time$eAlpha[y] * errs$rep$eAlpha
     betay <- last(dat$recBeta) * errs$time$eBeta[y] * errs$rep$eBeta
     ## Until this year's TAC sets F (in the assessment season), the fishing
@@ -1235,7 +1235,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
 
     ## mean stock weight
     tmp <- sapply(year,
-                  function(x) as.numeric(by(lastcol(weight),dat$as2a,mean))) ## weight[,x]
+                  function(x) as.numeric(by(last_col(weight),dat$as2a,mean))) ## weight[,x]
     WAAs <- t(tmp)
     obs$WAAs <- rbind(obs$WAAs, matrix(WAAs, 1, amax, byrow = TRUE))
     ## obs$WAAs <- rbind(obs$WAAs, matrix(rowSums(dat$weight), 1, amax, byrow = TRUE))
@@ -1243,7 +1243,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
 
     ## mean catch weight
     tmp <- sapply(year,
-                  function(x) as.numeric(by(lastcol(weightF),dat$as2a,mean))) ## weightF[,x]
+                  function(x) as.numeric(by(last_col(weightF),dat$as2a,mean))) ## weightF[,x]
     WAAc <- t(tmp)
     obs$WAAc <- rbind(obs$WAAc, matrix(WAAc, 1, amax, byrow = TRUE))
     ## obs$WAAc <- rbind(obs$WAAc, matrix(rowSums(dat$weightF), 1, amax, byrow = TRUE))

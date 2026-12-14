@@ -22,37 +22,37 @@ condition_on_spict(
 )
 }
 \arguments{
-\item{dat}{stock data list, as returned by [check_dat()], including
-reference levels from [est_ref_levels()]}
+\item{dat}{stock data list, as returned by \code{\link[=check_dat]{check_dat()}}, including
+reference levels from \code{\link[=est_ref_levels]{est_ref_levels()}}}
 
-\item{set}{settings list, as returned by [check_set()]}
+\item{set}{settings list, as returned by \code{\link[=check_set]{check_set()}}}
 
-\item{fit}{a fitted `spict` object}
+\item{fit}{a fitted \code{spict} object}
 
-\item{nrep}{number of replicates. `nrep = 1` (default) uses noise-free
-deviations and gives a single deterministic fit. `nrep > 1` draws one set
-of deviations per replicate and returns them in `errs`.}
+\item{nrep}{number of replicates. \code{nrep = 1} (default) uses noise-free
+deviations and gives a single deterministic fit. \code{nrep > 1} draws one set
+of deviations per replicate and returns them in \code{errs}.}
 
-\item{method}{`"rw"` (default) or `"scale"`, see Details}
+\item{method}{\code{"rw"} (default) or \code{"scale"}, see Details}
 
-\item{target}{`"bbmsy"` (default) matches relative biomass as it is;
-`"shape"` matches only the shape of the biomass trajectory by dividing
-both series by their geometric mean. Use `"shape"` when the operating
-model and the assessment disagree strongly about `Bmsy / B0`, which
-`condition_on_spict()` reports.}
+\item{target}{\code{"bbmsy"} (default) matches relative biomass as it is;
+\code{"shape"} matches only the shape of the biomass trajectory by dividing
+both series by their geometric mean. Use \code{"shape"} when the operating
+model and the assessment disagree strongly about \code{Bmsy / B0}, which
+\code{condition_on_spict()} reports.}
 
 \item{sdB}{observation standard deviation of log relative biomass}
 
 \item{sdF}{standard deviation of the random walk on log fishing mortality.
-Defaults to the assessment's `logsdf`.}
+Defaults to the assessment's \code{logsdf}.}
 
 \item{sdF1}{standard deviation of the log-scale prior anchoring the first
-year's fishing mortality at the assessment's `F/Fmsy * dat$ref$Fmsy`}
+year's fishing mortality at the assessment's \code{F/Fmsy * dat$ref$Fmsy}}
 
-\item{est.sdB}{estimate `sdB`? If `TRUE`, fishing mortality becomes a
-random effect and `sdB` is estimated by maximum marginal likelihood.}
+\item{est.sdB}{estimate \code{sdB}? If \code{TRUE}, fishing mortality becomes a
+random effect and \code{sdB} is estimated by maximum marginal likelihood.}
 
-\item{rescale.R0}{scale `dat$R0` so that the operating model's `MSY`
+\item{rescale.R0}{scale \code{dat$R0} so that the operating model's \code{MSY}
 matches the assessment's. Exact for a Beverton-Holt operating model, and
 it changes neither fishing mortality nor any relative quantity, but
 reference levels have to be re-estimated afterwards.}
@@ -65,55 +65,55 @@ replicates that do not converge}
 \item{verbose}{print progress}
 }
 \value{
-An object of class `iamse.cond`: a list with
-  \describe{
-    \item{FM}{`nrep x dat$ny` matrix of annual fishing mortality, ready for
-      the `fest` argument of [run_mse()]}
-    \item{errs}{list of per-replicate deviations, for `set$errs`}
-    \item{esb, cw, ssb, rec}{`nrep x dat$ny` matrices of the conditioned
-      operating model}
-    \item{obs}{the assessment targets, see [get_spict_targets()]}
-    \item{conv}{per-replicate convergence information}
-    \item{dat}{`dat`, with `R0` rescaled if `rescale.R0 = TRUE`}
-    \item{bmsy.frac}{`Bmsy` relative to the unfished level in the
-      operating model (`ESBmsy/ESB0`) and in the assessment (`Bmsy/K`).
-      A large difference means the two models disagree about where `Bmsy`
-      sits, and matching `B/Bmsy` then transfers the assessment's perceived
-      status rather than its biomass}
-    \item{seed}{the seed of the deviations: replicate `i` uses
-      `seed + i`. `set$seed` if given, otherwise drawn from the random
-      number stream (as in [run_mse()])}
-  }
+An object of class \code{iamse.cond}: a list with
+\describe{
+\item{FM}{\verb{nrep x dat$ny} matrix of annual fishing mortality, ready for
+the \code{fest} argument of \code{\link[=run_mse]{run_mse()}}}
+\item{errs}{list of per-replicate deviations, for \code{set$errs}}
+\item{esb, cw, ssb, rec}{\verb{nrep x dat$ny} matrices of the conditioned
+operating model}
+\item{obs}{the assessment targets, see \code{\link[=get_spict_targets]{get_spict_targets()}}}
+\item{conv}{per-replicate convergence information}
+\item{dat}{\code{dat}, with \code{R0} rescaled if \code{rescale.R0 = TRUE}}
+\item{bmsy.frac}{\code{Bmsy} relative to the unfished level in the
+operating model (\code{ESBmsy/ESB0}) and in the assessment (\code{Bmsy/K}).
+A large difference means the two models disagree about where \code{Bmsy}
+sits, and matching \code{B/Bmsy} then transfers the assessment's perceived
+status rather than its biomass}
+\item{seed}{the seed of the deviations: replicate \code{i} uses
+\code{seed + i}. \code{set$seed} if given, otherwise drawn from the random
+number stream (as in \code{\link[=run_mse]{run_mse()}})}
+}
 }
 \description{
 Finds the historic fishing mortality that makes the
-  exploitable stock biomass of the `iamse` operating model track the
-  biomass of a fitted `spict` assessment as closely as possible.
-  Selectivity and all life-history parameters are taken as given; fishing
-  mortality is the only quantity estimated.
+exploitable stock biomass of the \code{iamse} operating model track the
+biomass of a fitted \code{spict} assessment as closely as possible.
+Selectivity and all life-history parameters are taken as given; fishing
+mortality is the only quantity estimated.
 }
 \details{
 The operating model's exploitable biomass at the end of each year
-  (`ESBfinal`, see [init_pop()]) relative to `dat$ref$ESBmsy` is fitted to
-  the assessment's relative biomass. Catch is simulated and returned, but
-  is **not** part of the objective: for a given operating model, fishing
-  mortality determines biomass and catch jointly, and the age-structured
-  production is not the assessment's surplus-production curve, so the two
-  cannot in general both be matched. The returned catch trajectory is the
-  honest diagnostic of how far apart the two models are.
+(\code{ESBfinal}, see \code{\link[=init_pop]{init_pop()}}) relative to \code{dat$ref$ESBmsy} is fitted to
+the assessment's relative biomass. Catch is simulated and returned, but
+is \strong{not} part of the objective: for a given operating model, fishing
+mortality determines biomass and catch jointly, and the age-structured
+production is not the assessment's surplus-production curve, so the two
+cannot in general both be matched. The returned catch trajectory is the
+honest diagnostic of how far apart the two models are.
 
-  Two parameterisations of fishing mortality are available. `method = "rw"`
-  estimates one fishing mortality per year, penalised by a random walk
-  whose standard deviation is taken from the assessment (`logsdf`).
-  `method = "scale"` keeps the shape of the assessment's fishing mortality
-  and estimates a single level parameter; it is the robust fallback when
-  the free fit is unstable.
+Two parameterisations of fishing mortality are available. \code{method = "rw"}
+estimates one fishing mortality per year, penalised by a random walk
+whose standard deviation is taken from the assessment (\code{logsdf}).
+\code{method = "scale"} keeps the shape of the assessment's fishing mortality
+and estimates a single level parameter; it is the robust fallback when
+the free fit is unstable.
 
-  With `nrep > 1` a separate fishing mortality trajectory is estimated for
-  each replicate, conditional on that replicate's process noise (mainly
-  recruitment deviations). Feed the result straight into [run_mse()]:
+With \code{nrep > 1} a separate fishing mortality trajectory is estimated for
+each replicate, conditional on that replicate's process noise (mainly
+recruitment deviations). Feed the result straight into \code{\link[=run_mse]{run_mse()}}:
 
-  \preformatted{
+\preformatted{
   res <- condition_on_spict(dat, set, fit, nrep = set$nrep)
   set$noise$time$F <- c(0, 0, 1)   ## F is already conditioned
   set$errs <- res$errs
@@ -121,5 +121,5 @@ The operating model's exploitable biomass at the end of each year
   }
 }
 \seealso{
-[get_spict_targets()], [check_spict_dat()], [run_mse()]
+\code{\link[=get_spict_targets]{get_spict_targets()}}, \code{\link[=check_spict_dat]{check_spict_dat()}}, \code{\link[=run_mse]{run_mse()}}
 }

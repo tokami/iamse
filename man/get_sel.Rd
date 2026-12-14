@@ -17,11 +17,11 @@ get_sel(L50, L95, mids, plba)
 }
 \value{
 A list with one vector of selectivity per age-season group for
-  each element of `L50`, `L95`.
+each element of \code{L50}, \code{L95}.
 }
 \description{
-`get_sel()` computes a logistic selectivity at length from
-  the lengths at 50\% and 95\% selectivity and converts it to
-  selectivity per age-season group with the probability of length at age.
+\code{get_sel()} computes a logistic selectivity at length from
+the lengths at 50\% and 95\% selectivity and converts it to
+selectivity per age-season group with the probability of length at age.
 }
 \keyword{internal}

@@ -33,7 +33,7 @@ get_f(
 }
 \arguments{
 \item{TAC}{Numeric value giving the target total allowable catch for the TAC
-period (e.g. over the seasons specified in `seasons`).}
+period (e.g. over the seasons specified in \code{seasons}).}
 
 \item{NAA}{Numbers-at-age at the start of the TAC period (typically a vector
 or matrix indexed by age and possibly season).}
@@ -45,11 +45,11 @@ projection.}
 mortality when computing catch.}
 
 \item{weight}{Stock weight per age-season group, for the spawning and
-total biomass (and the catch if `weightF` is not given).}
+total biomass (and the catch if \code{weightF} is not given).}
 
 \item{weightF}{Catch weight per age-season group, the mean weight of the
-caught fish (see [check_dat()]), to convert numbers caught into catch
-biomass. Default: `weight`.}
+caught fish (see \code{\link[=check_dat]{check_dat()}}), to convert numbers caught into catch
+biomass. Default: \code{weight}.}
 
 \item{seasons}{Integer vector with the season indices included in the TAC
 period (e.g. quarters or months within a year).}
@@ -98,44 +98,43 @@ new recruits enter the age structure).}
 
 \item{lastFM}{Numeric value giving the starting (or typical) fishing
 mortality used as an initial guess in the numerical search. Default is
-`0.01`.}
+\code{0.01}.}
 
 \item{upper}{Numeric value giving the upper bound (on the log scale) for
-the search over fishing mortality. Default is `log(100)`, corresponding
+the search over fishing mortality. Default is \code{log(100)}, corresponding
 to a relatively high maximum F.}
 
-\item{what}{`"catch"` (default): `TAC` is the catch to take; `"TSB"`:
-`TAC` is the total biomass to leave at the end of the period
+\item{what}{\code{"catch"} (default): \code{TAC} is the catch to take; \code{"TSB"}:
+\code{TAC} is the total biomass to leave at the end of the period
 (escapement), and the result is 0 if the stock ends below it unfished.}
 }
 \value{
 A numeric value giving the fishing mortality (or F-multiplier) that
-  produces a predicted catch matching `TAC` as closely as possible under
-  the given biological and seasonal assumptions.
+produces a predicted catch matching \code{TAC} as closely as possible under
+the given biological and seasonal assumptions.
 }
 \description{
-`get_f()` finds the fishing mortality (FM) that produces a given total
+\code{get_f()} finds the fishing mortality (FM) that produces a given total
 allowable catch (TAC) over a TAC period, accounting for seasonal structure,
 natural mortality, selectivity, and recruitment. Internally, it repeatedly
-calls the catch-prediction logic (e.g. [pred_catch()]) and uses a numerical
+calls the catch-prediction logic (e.g. \code{\link[=pred_catch]{pred_catch()}}) and uses a numerical
 root-finding or optimisation routine to match predicted catch to the target
-`TAC`.
+\code{TAC}.
 }
 \details{
 This function is typically called internally by higher-level IAMSE functions
 when implementing HCRs that are specified in terms of TAC (rather than
 directly in terms of fishing mortality).
 
-
 The function typically:
 \enumerate{
-  \item Defines an objective function measuring the difference between the
-        predicted catch (for a given FM) and the target `TAC`.
-  \item Searches over FM (on a log scale) between a lower bound and
-        `upper`, using `lastFM` as an initial value.
-  \item Returns the FM that minimises this difference (or sets the root to
-        zero), within numerical tolerance.
+\item Defines an objective function measuring the difference between the
+predicted catch (for a given FM) and the target \code{TAC}.
+\item Searches over FM (on a log scale) between a lower bound and
+\code{upper}, using \code{lastFM} as an initial value.
+\item Returns the FM that minimises this difference (or sets the root to
+zero), within numerical tolerance.
 }
 The exact optimisation method depends on the internal implementation (e.g.
-use of [stats::optimize()] or [stats::uniroot()]).
+use of \code{\link[stats:optimize]{stats::optimize()}} or \code{\link[stats:uniroot]{stats::uniroot()}}).
 }

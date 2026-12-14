@@ -8,28 +8,28 @@ est_tac(obs., hcr.fun, tacs. = NULL, pars. = NULL)
 }
 \arguments{
 \item{obs.}{Observations available to the assessment (catches, indices,
-their timing, observations at age), as built by [init_pop()] and
-[advance_pop()].}
+their timing, observations at age), as built by \code{\link[=init_pop]{init_pop()}} and
+\code{\link[=advance_pop]{advance_pop()}}.}
 
-\item{hcr.fun}{The harvest control rule, see [hcr()].}
+\item{hcr.fun}{The harvest control rule, see \code{\link[=hcr]{hcr()}}.}
 
 \item{tacs.}{Data frame of the earlier advice of the rule, see
-[get_tacs()]; `NULL` (default) in the first assessment.}
+\code{\link[=get_tacs]{get_tacs()}}; \code{NULL} (default) in the first assessment.}
 
 \item{pars.}{List of quantities of the operating model available to the
-rule: the true stock status (`bbmsy`, `ffmsy`, `b`, `f`), the reference
-points of the year (`fmsy`, `bmsy`, `blim`), selectivity, catch weight,
-natural mortality and numbers at age (`sel`, `weight`, `m`, `n`), the
-errors of a pseudo assessment (`bbmsySD`, `bbmsyBias`, `ffmsySD`,
-`ffmsyBias`, `fmsyBias`, `tacSD`, from `set`) and the number of seasons
-(`ns`). Default `NULL`.}
+rule: the true stock status (\code{bbmsy}, \code{ffmsy}, \code{b}, \code{f}), the reference
+points of the year (\code{fmsy}, \code{bmsy}, \code{blim}), selectivity, catch weight,
+natural mortality and numbers at age (\code{sel}, \code{weight}, \code{m}, \code{n}), the
+errors of a pseudo assessment (\code{bbmsySD}, \code{bbmsyBias}, \code{ffmsySD},
+\code{ffmsyBias}, \code{fmsyBias}, \code{tacSD}, from \code{set}) and the number of seasons
+(\code{ns}). Default \code{NULL}.}
 }
 \value{
-The advice table `tacs.` with one row added, see [get_tacs()].
+The advice table \code{tacs.} with one row added, see \code{\link[=get_tacs]{get_tacs()}}.
 }
 \description{
-`est_tac()` calls the harvest control rule `hcr.fun` with
-  the observations of the stock, its earlier advice and the parameters
-  that [advance_pop()] makes available to the rule. It is the place where
-  the operating model asks a rule for its advice.
+\code{est_tac()} calls the harvest control rule \code{hcr.fun} with
+the observations of the stock, its earlier advice and the parameters
+that \code{\link[=advance_pop]{advance_pop()}} makes available to the rule. It is the place where
+the operating model asks a rule for its advice.
 }

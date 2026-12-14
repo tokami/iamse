@@ -7,13 +7,13 @@
 hcr_ids(x)
 }
 \arguments{
-\item{x}{An HCR created with [hcr()] or a `def_hcr_*()` function, a list of
-them (e.g. `set$hcr`), or a character vector of identifiers.}
+\item{x}{An HCR created with \code{\link[=hcr]{hcr()}} or a \verb{def_hcr_*()} function, a list of
+them (e.g. \code{set$hcr}), or a character vector of identifiers.}
 }
 \value{
 A character vector of identifiers.
 }
 \description{
-Returns the identifiers of the rules in `set$hcr`, for labels
-  and to select results.
+Returns the identifiers of the rules in \code{set$hcr}, for labels
+and to select results.
 }

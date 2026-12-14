@@ -7,7 +7,7 @@
 get_spict_targets(fit, dat, set = NULL, verbose = TRUE)
 }
 \arguments{
-\item{fit}{a fitted `spict` object}
+\item{fit}{a fitted \code{spict} object}
 
 \item{dat}{stock data list}
 
@@ -16,19 +16,19 @@ get_spict_targets(fit, dat, set = NULL, verbose = TRUE)
 \item{verbose}{print messages about the alignment}
 }
 \value{
-A list with `bbmsy`, `ffmsy`, `cmsy` (all of length `dat$ny`),
-  the assessment `years`, and the `spict` quantities `sdf`, `MSY`, `Fmsy`
-  and `Bmsy`.
+A list with \code{bbmsy}, \code{ffmsy}, \code{cmsy} (all of length \code{dat$ny}),
+the assessment \code{years}, and the \code{spict} quantities \code{sdf}, \code{MSY}, \code{Fmsy}
+and \code{Bmsy}.
 }
 \description{
 Pulls the quantities the operating model is conditioned on out
-  of a fitted `spict` object, on an annual time step aligned with the
-  operating model's historic period.
+of a fitted \code{spict} object, on an annual time step aligned with the
+operating model's historic period.
 }
 \details{
-Relative biomass is taken at the **last sub-annual time step of
-  each year**, which is the point a `spict` fit is directly comparable with
-  the operating model's `ESBfinal` (recorded after the decay of the last
-  season, see [init_pop()]). Relative fishing mortality is a within-year
-  mean and is used only to start the optimiser and for diagnostics.
+Relative biomass is taken at the \strong{last sub-annual time step of
+each year}, which is the point a \code{spict} fit is directly comparable with
+the operating model's \code{ESBfinal} (recorded after the decay of the last
+season, see \code{\link[=init_pop]{init_pop()}}). Relative fishing mortality is a within-year
+mean and is used only to start the optimiser and for diagnostics.
 }
