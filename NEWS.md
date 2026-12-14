@@ -233,6 +233,12 @@
 
 ## Bug fixes
 
+* `sim_pop()` read memory before the start of the surplus production when
+  `set$refYearsMSY` was not below `set$refYears` (possible when `refYears`
+  is changed after `check_set()`): the yield, and so the reference points of
+  `est_ref_levels()`, differed between identical calls and could be `NaN`.
+  The window is now at most `set$refYears - 1` years, in C++ and in R.
+
 * Rules printed with the `print.hcr()` method of stockassessment (SAM) once
   that package was loaded, and failed. Rules now have the class
   `c("iamse.hcr", "hcr")`, with their own print method.

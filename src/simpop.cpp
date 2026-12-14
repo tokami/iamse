@@ -249,7 +249,10 @@ List sim_pop(double logFM, List dat, List set, int out) {
   double pzbm = as<double>(dat["pzbm"]);
   double maxF = as<double>(set["maxF"]);
   std::string refmethod = as<std::string>(set["refMethod"]);
-  int nyrefmsy = as<int>(set["refYearsMSY"]);
+  // at most the simulated years after the first (SP(0) is not defined), as
+  // in check_set(): Rcpp's tail() does not clamp n and would read before the
+  // start of SP if refYearsMSY >= refYears
+  int nyrefmsy = std::max(1, std::min(as<int>(set["refYearsMSY"]), ny - 1));
   NumericVector weight = as<NumericVector>(dat["weight"]);
   NumericVector weightF = as<NumericVector>(dat["weightF"]);
   NumericMatrix M = as<NumericMatrix>(dat["M"]);

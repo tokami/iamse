@@ -890,7 +890,7 @@ est_productivity <- function(dat, set = NULL, stochastic = TRUE,
     }
     nrep <- set$refN
     nyref <- set$refYears
-    nyl <- set$refYearsMSY
+    nyl <- ref_years_msy(set)
 
     ## own errors over set$refYears; set$errs (historical period) do not apply
     set$errs <- NULL
@@ -2152,4 +2152,17 @@ logistic_len <- function(L, L50, L95){
 ## mature for data lists without it.
 spawn_mat <- function(dat){
     if(is.null(dat$matw)) dat$mat else dat$matw
+}
+
+
+#' Years over which the equilibrium yield and biomass are averaged
+#'
+#' @description `set$refYearsMSY`, at most `set$refYears - 1` (the first
+#'   simulated year has no surplus production), as in [sim_pop()].
+#'   [check_set()] enforces this, but `set$refYears` can be changed later.
+#' @param set settings list
+#' @return integer
+#' @keywords internal
+ref_years_msy <- function(set){
+    as.integer(max(1, min(set$refYearsMSY, set$refYears - 1)))
 }

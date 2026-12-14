@@ -104,7 +104,7 @@ surplus-production model, following the ICES technical guidelines
 (May 2025).
 }
 \details{
-Relative to \code{\link[=def_hcr_spict]{def_hcr_spict()}}, which calls \code{spict:::get.TAC()}, this rule
+Relative to \code{\link[=def_hcr_spict]{def_hcr_spict()}}, which calls \code{spict::get.TAC()}, this rule
 \itemize{
 \item derives the advice with \code{\link[spict:add.man.scenario]{spict::add.man.scenario()}}, so that the
 intermediate year is handled explicitly through an assumed catch,

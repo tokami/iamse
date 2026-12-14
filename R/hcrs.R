@@ -953,7 +953,7 @@ def_hcr_spict <- function(id = "spict-msy",
              "'pubFF' branch: remotes::install_github(\"tokami/spict/spict\", ",
              "ref = \"pubFF\"). brule = 0 works with the released spict.",
              call. = FALSE)
-    if(isTRUE(cpvec) && !"cpvec" %in% names(formals(spict:::get.TAC)))
+    if(isTRUE(cpvec) && !"cpvec" %in% names(formals(spict::get.TAC)))
         stop("cpvec = TRUE needs a spict version whose get.TAC() has the ",
              "argument cpvec (e.g. the 'pubFF' branch of tokami/spict).",
              call. = FALSE)
@@ -961,8 +961,8 @@ def_hcr_spict <- function(id = "spict-msy",
     ## above make sure that only arguments at their defaults are dropped
     getTAC <- function(...){
         a <- list(...)
-        keep <- names(a) == "" | names(a) %in% names(formals(spict:::get.TAC))
-        do.call(spict:::get.TAC, a[keep])
+        keep <- names(a) == "" | names(a) %in% names(formals(spict::get.TAC))
+        do.call(spict::get.TAC, a[keep])
     }
 
     ## resolved now, so that the fallback travels with the rule
@@ -1202,12 +1202,12 @@ inp <- obs[c("obsC","timeC","obsI","timeI","obsE","timeE")]
                 indBref <- inp$indlastobs
             }else if(bref == "lowest"){
                 timeX <- inp$time[inp$indest]
-                ann <- spict:::annual(timeX,logB)
+                ann <- spict::annual(timeX,logB)
                 ann2 <- ann$anntime[sort(doBy::which.minn(ann$annvec, nyBref))]
                 indBref <- which(floor(timeX) %in% ann2)
             }else if(bref == "highest"){
                 timeX <- inp$time[inp$indest]
-                ann <- spict:::annual(timeX,logB)
+                ann <- spict::annual(timeX,logB)
                 ann2 <- ann$anntime[sort(doBy::which.maxn(ann$annvec, nyBref))]
                 indBref <- which(floor(timeX) %in% ann2)
             }else if(bref == "average"){
@@ -1726,7 +1726,7 @@ def_hcr_pseudo <- function(id = "pseudo-msy",
 #' surplus-production model, following the ICES technical guidelines
 #' (May 2025).
 #'
-#' Relative to [def_hcr_spict()], which calls `spict:::get.TAC()`, this rule
+#' Relative to [def_hcr_spict()], which calls `spict::get.TAC()`, this rule
 #'
 #' * derives the advice with [spict::add.man.scenario()], so that the
 #'   intermediate year is handled explicitly through an assumed catch,

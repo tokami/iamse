@@ -101,7 +101,7 @@ est_ref_levels <- function(dat, set = NULL, stochastic = TRUE,
     }
     nrep <- set$refN
     nyref <- set$refYears
-    nyrefmsy <- set$refYearsMSY
+    nyrefmsy <- ref_years_msy(set)
     ny <- dat$ny
     avg <- if(set$refMethod == "mean") mean else stats::median
 
