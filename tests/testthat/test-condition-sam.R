@@ -25,6 +25,11 @@ sam.setup <- function(){
         prop.m = o$propFemale, natural.mortality = o$obsMAA,
         land.frac = o$landFrac)
     conf <- stockassessment::defcon(sd)
+    ## the OM's F at age is separable, so with the default AR(1) correlation
+    ## of F between ages rho -> 1: false convergence and a random-effects
+    ## Hessian so ill-conditioned (kappa ~ 1e11) that sdreport()'s solve()
+    ## fails on some platforms. Independent F deviations: kappa ~ 500.
+    conf$corFlag <- 0
     par <- stockassessment::defpar(sd, conf)
     ## SAM's standard errors can be NaN for this short series; not used here
     ## (sam.fit() prints the trace of nlminb() in any case)
