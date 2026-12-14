@@ -2,18 +2,19 @@
 
 ## Authors
 
-- **Tobias Mildenberger**. Author, maintainer, copyright holder.
+- **[Tobias Mildenberger](https://github.com/tokami)**. Author,
+  maintainer, copyright holder.
 
 ## Citation
 
-Mildenberger, T.K. (2025). iamse: Intra-Annual Management Strategy
-Evaluation. R package version 0.0.9. https://github.com/tokami/iamse
+Mildenberger, T.K. (2026). iamse: Intra-Annual Management Strategy
+Evaluation. R package version 0.2.3. https://github.com/tokami/iamse
 
     @Manual{,
       title = {iamse: Intra-Annual Management Strategy Evaluation},
       author = {Tobias K. Mildenberger},
-      year = {2025},
-      note = {R package version 0.0.9},
+      year = {2026},
+      note = {R package version 0.2.3},
       url = {https://github.com/tokami/iamse},
     }
 
