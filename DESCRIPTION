@@ -33,7 +33,7 @@ Suggests:
     testthat (>= 3.0.0)
 Remotes:
     DTUAqua/spict/spict,
-    fishfollower/SAM/stockassessment
+    stockassessment=fishfollower/SAM/stockassessment
 LazyData: true
 VignetteBuilder: knitr
 URL: https://tokami.github.io/iamse/
