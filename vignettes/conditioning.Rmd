@@ -1,0 +1,387 @@
+---
+title: "Conditioning on an assessment"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Conditioning on an assessment}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "##",
+  fig.width = 7,
+  fig.height = 5,
+  dev = "png",
+  dev.args = list(bg = "white")
+)
+## white background behind the plots, also in the dark mode of the website
+knitr::knit_hooks$set(plot = function(x, options) {
+  paste0("<div style='background:white; padding:0.5rem; display:inline-block;'>",
+         knitr::hook_plot_html(x, options), "</div>")
+})
+run <- requireNamespace("spict", quietly = TRUE) &&
+  requireNamespace("RTMB", quietly = TRUE)
+knitr::opts_chunk$set(eval = run)
+has.sam <- run && requireNamespace("stockassessment", quietly = TRUE)
+set.seed(123)
+```
+
+```{r, eval = !run, echo = FALSE, results = "asis"}
+cat("**This vignette needs the packages spict and RTMB, which are not",
+    "installed; the code is shown but not run.**")
+```
+
+# Introduction
+
+An operating model for a real stock should reproduce the stock's history:
+its historical fishing mortality determines where the projections start
+and how the stock got there. `condition_on_spict()` takes the historical
+biomass from a fitted SPiCT assessment and finds the fishing mortality
+that makes the age-structured operating model follow it. Life-history
+parameters and selectivity are taken as given; fishing mortality is the
+only quantity estimated. The operating model is taped with RTMB, so the
+estimation uses exact gradients.
+
+The same works with an age-structured SAM assessment,
+`condition_on_sam()`; see [the last section](#conditioning-on-a-sam-assessment).
+
+This vignette
+
+1. sets up a stock and a SPiCT fit,
+2. checks that the two can be aligned,
+3. conditions the operating model, first deterministically and then per
+   replicate,
+4. explains the diagnostics and the options, and
+5. runs an MSE on the conditioned operating model.
+
+# Stock and settings
+
+```{r, warning = FALSE}
+library(iamse)
+suppressPackageStartupMessages(library(spict))
+```
+
+```{r}
+data("stocklist")
+
+dat0 <- stocklist$mlh
+dat0$CVlen <- 0.1
+dat0$ny <- 35
+dat <- check_dat(dat0, verbose = FALSE)
+
+set <- check_set()
+set$nrep <- 5
+set$refN <- 20
+set$recordLast <- 1     ## required: biomass is compared at the end of the year
+set$seed <- 1
+set$noise$time$R <- c(0.5, 0.3, 1)   ## recruitment deviations
+set$noise$time$I <- c(0.2, 0, 1)
+set$noise$time$C <- c(0.05, 0, 1)
+```
+
+`set$recordLast = 1` makes the operating model record the exploitable
+biomass at the end of each year, which is the quantity compared with the
+assessment.
+
+The conditioning matches the relative biomass \(B/B_{MSY}\), so the
+operating model needs its own reference points, including
+\(ESB_{MSY}\), the exploitable biomass at \(F_{MSY}\):
+
+```{r}
+dat <- est_ref_levels(dat, set, fmax = 5, ncores = 1,
+                                 get.final = TRUE)
+dat$ref$Blim <- 0.2 * dat$ref$B0
+dat$ref[1, c("Fmsy", "MSY", "Bmsy", "ESBmsy", "B0")]
+```
+
+# A SPiCT fit
+
+In a real application the SPiCT fit is the stock's assessment. Here we make
+one by simulating a known fishing history, up to almost twice
+\(F_{MSY}\) and back, and fitting SPiCT to the simulated catches and
+survey index. Knowing the true fishing mortality lets us check the result.
+
+```{r}
+Ftrue <- dat$ref$Fmsy[1] * c(seq(0.25, 1.8, length.out = 22),
+                             seq(1.70, 0.9, length.out = 13))
+dat$FM <- matrix(Ftrue / dat$ns, dat$ny, dat$ns)
+pop <- init_pop(dat, set, verbose = FALSE)
+
+inp <- list(obsC  = pop$obs$obsC,
+            timeC = pop$obs$timeC,
+            obsI  = pop$obs$obsI[[1]],
+            timeI = pop$obs$timeI[[1]],
+            dteuler = 1/8)
+inp <- check.inp(inp, verbose = FALSE)
+inp$priors$logalpha <- c(0, 0, 0)
+inp$priors$logbeta  <- c(0, 0, 0)
+inp$priors$logn     <- c(log(2) - 0.5^2/2, 0.5, 1)
+inp$priors$logsdb   <- c(log(0.1) - 0.5^2/2, 0.5, 1)
+fit <- fit.spict(inp)
+fit$opt$convergence   ## 0: converged
+```
+
+# Aligning the operating model and the assessment
+
+The operating model's `dat$ny` historical years are mapped onto the
+**last** `dat$ny` years of the assessment; the assessment may be longer.
+`check_spict_dat()` checks this and everything else the conditioning
+assumes: annual catches, annual dimensions of `dat` that match, the
+reference points, and `set$recordLast`. It stops with an explanation if
+something does not fit.
+
+```{r}
+check_spict_dat(dat, set, fit)
+```
+
+`get_spict_targets()` extracts what the operating model is fitted to: the
+relative biomass at the end of each year (`bbmsy`), and for comparison the
+relative fishing mortality (`ffmsy`) and the predicted catch relative to
+MSY (`cmsy`):
+
+```{r}
+tg <- get_spict_targets(fit, dat, set, verbose = FALSE)
+str(tg[c("bbmsy", "ffmsy", "cmsy", "years", "MSY", "Fmsy")])
+```
+
+# Conditioning
+
+With `nrep = 1`, the deviations of the operating model are all zero
+(deterministic recruitment), which is the quickest way to see whether a
+stock can be conditioned at all:
+
+```{r}
+res1 <- condition_on_spict(dat, set, fit, nrep = 1, verbose = FALSE)
+res1
+```
+
+```{r, fig.height = 6}
+plot_iamse_conditioning(res1)
+```
+
+The operating model is solid, the assessment dashed; the shaded interval
+of \(ESB/ESB_{MSY}\) is the assessment's 95% confidence interval. With
+several replicates, the band of the operating model spans their range.
+
+For the MSE, every replicate needs its own fishing history: with
+recruitment deviations, the fishing mortality that reproduces the
+assessment's biomass differs between replicates. With `nrep > 1`,
+`condition_on_spict()` draws one set of deviations per replicate and
+estimates the fishing mortality conditional on it:
+
+```{r, fig.height = 6}
+res <- condition_on_spict(dat, set, fit, nrep = set$nrep, verbose = FALSE)
+res
+plot_iamse_conditioning(res)
+```
+
+# Diagnostics
+
+**Fit.** The conditioned operating model follows the assessment's relative
+biomass closely (`fitted log rmse` above).
+
+**Catch.** Catch is simulated, but it is not part of the objective. For a
+given operating model, fishing mortality determines biomass and catch
+together, and the production of an age-structured model is not the
+assessment's surplus production curve, so in general both cannot be
+matched. The catch panel and `unfitted log rmse` show how far apart the two
+models are.
+
+**\(B_{MSY}\) relative to the unfished biomass.** `res$bmsy.frac` compares
+\(ESB_{MSY}/ESB_0\) of the operating model with \(B_{MSY}/K\) of the
+assessment:
+
+```{r}
+res$bmsy.frac
+```
+
+When these differ a lot, the two models disagree about where \(B_{MSY}\)
+lies, and matching \(B/B_{MSY}\) transfers the assessment's *perceived
+status* to the operating model rather than its biomass trajectory.
+
+**Convergence.** `res$conv` holds the convergence information of every
+replicate. Replicates that do not converge are restarted from jittered
+starting values (`maxtries`).
+
+# Comparison with the truth
+
+Because the "assessment" here was fitted to data simulated from the
+operating model, the true relative biomass and fishing mortality are known:
+
+```{r}
+bb.true <- pop$ESBfinal / dat$ref$ESBmsy[1]
+round(rbind(true = bb.true, spict = tg$bbmsy)[, c(1, 10, 22, 30, 35)], 2)
+```
+
+The production curve of SPiCT, with a prior on its shape parameter \(n\)
+around 2, puts \(B_{MSY}\) near half of the unfished biomass; in the
+age-structured operating model it is much lower (`bmsy.frac`). Here the
+assessment nevertheless follows the true \(B/B_{MSY}\) during the
+development of the fishery and sees the stock somewhat less depleted at the
+end.
+
+An alternative that does not use the level of \(B/B_{MSY}\) at all is
+`target = "shape"` (match the shape of the biomass trajectory, both series
+divided by their geometric mean) together with `method = "scale"` (keep the
+assessment's pattern of fishing mortality and estimate only its level):
+
+```{r}
+resSS <- condition_on_spict(dat, set, fit, nrep = 1, target = "shape",
+                            method = "scale", verbose = FALSE)
+resSS
+```
+
+```{r}
+ratio <- function(f) exp(mean(log(f / Ftrue)))  ## geometric mean F / Ftrue
+c(bbmsy.rw = ratio(res1$FM[1, ]), shape.scale = ratio(resSS$FM[1, ]))
+
+matplot(1:dat$ny, t(res$FM), type = "l", lty = 1, col = "grey70",
+        xlab = "Year", ylab = "Fishing mortality",
+        ylim = c(0, max(res$FM, Ftrue)))
+lines(1:dat$ny, resSS$FM[1, ], lwd = 2, col = "steelblue")
+lines(1:dat$ny, Ftrue, lwd = 2)
+legend("topleft", c("target bbmsy (replicates)", "target shape, method scale",
+                    "true"),
+       col = c("grey70", "steelblue", "black"), lwd = c(1, 2, 2), bty = "n")
+```
+
+```{r, include = FALSE}
+r.rw <- ratio(res1$FM[1, ]); r.ss <- ratio(resSS$FM[1, ])
+```
+
+For this stock, the default (`target = "bbmsy"`, `method = "rw"`)
+recovers the true fishing mortality well (geometric mean ratio
+`r round(r.rw, 2)`), while the shape fit underestimates it
+(`r round(r.ss, 2)`). Which option works better depends on the stock and the
+assessment; with a real assessment the truth is unknown, so check
+`bmsy.frac` and the catch panel, and compare the options. In a real application the gap in
+\(B_{MSY}/B_0\) can also point to the operating model: its life history,
+selectivity or stock-recruitment relationship may not fit the stock.
+
+# Rescaling the operating model
+
+`rescale.R0 = TRUE` scales `dat$R0` so that the operating model's MSY
+matches the assessment's. This changes neither the fishing mortality nor
+any relative quantity, but the reference points have to be estimated again
+afterwards, from `res$dat`:
+
+```{r}
+resR <- condition_on_spict(dat, set, fit, nrep = 1, rescale.R0 = TRUE,
+                           verbose = FALSE)
+c(R0 = dat$R0, R0.rescaled = resR$dat$R0)
+```
+
+# MSE on the conditioned operating model
+
+The conditioned fishing mortality goes into `run_mse()` with `fest`, and the
+deviations it is conditional on into `set$errs`. The historical fishing
+mortality is already conditioned, so it gets no further noise. For this
+stock, the comparison above argues for the default options, with which the
+replicates in `res` were conditioned:
+
+```{r}
+set$noise$time$F <- c(0, 0, 1)
+set$errs <- res$errs
+set$nysim <- 15
+
+set$hcr <- list(def_hcr_ref(set. = set),
+                def_hcr_ref(consF = "fmsy", set. = set))
+
+resMSE <- run_mse(dat, set, fest = res$FM, verbose = FALSE)
+```
+
+```{r, fig.height = 7}
+plot_iamse(dat, set, resMSE)
+```
+
+Every replicate starts from the end of its own conditioned history, so the
+spread at the start of the projection reflects the uncertainty about the
+stock's current state, given the assessment.
+
+
+# Conditioning on a SAM assessment
+
+```{r, eval = !has.sam, echo = FALSE, results = "asis"}
+cat("**This section needs the package stockassessment",
+    "(`pak::pak(\"fishfollower/SAM/stockassessment\")`), which is not",
+    "installed; the code is shown but not run.**")
+```
+
+SAM (package *stockassessment*) is an age-structured assessment. It
+estimates the fishing mortality at age, the spawning stock biomass and the
+recruitment of every year, so `condition_on_sam()` can use more of it than
+`condition_on_spict()` can of a SPiCT fit:
+
+- **Selectivity**: with `sel = "year"` (the default), the selectivity of
+  each year is SAM's F at age relative to its maximum; `sel = "mean"` uses
+  their average, `sel = "none"` keeps `dat$sel`.
+- **Fishing mortality**: one F per year, the F of the fully selected age,
+  starting from SAM's.
+- **Spawning stock biomass** at the start of the year is the target. Its
+  shape is fitted; `rescale.R0 = TRUE` (the default) then scales `dat$R0`
+  so that the level matches as well.
+- **Recruitment**: with `rec = TRUE` (the default), the recruitment
+  deviations of each year are estimated as well, so that the operating
+  model's recruitment follows SAM's.
+
+Growth, weight, maturity and natural mortality stay those of `dat`, and
+the catch is again a diagnostic, not a target.
+
+Here SAM is fitted to the catch and survey numbers at age of the simulated
+stock from above:
+
+```{r, eval = has.sam}
+setS <- check_set()
+setS$seed <- 1
+setS$recordLast <- 1
+setS$noise$time$R <- c(0.5, 0.3, 1)
+setS$noise$time$CmvA <- c(0.1, 0, 1)   ## catch at age
+setS$noise$time$ImvA <- c(0.2, 0, 1)   ## survey at age
+popS <- init_pop(dat, setS, verbose = FALSE)
+
+o <- popS$obs
+samdat <- stockassessment::setup.sam.data(
+  surveys = o$obsIA, residual.fleet = o$obsCA,
+  prop.mature = o$propMature, stock.mean.weight = o$WAAs,
+  catch.mean.weight = o$WAAc, dis.mean.weight = o$WAAc,
+  land.mean.weight = o$WAAc, prop.f = o$propFemale, prop.m = o$propFemale,
+  natural.mortality = o$obsMAA, land.frac = o$landFrac)
+conf <- stockassessment::defcon(samdat)
+## sam.fit() prints the optimiser's trace; capture.output() hides it
+invisible(capture.output(
+  samfit <- stockassessment::sam.fit(samdat, conf,
+                                     stockassessment::defpar(samdat, conf),
+                                     silent = TRUE)))
+```
+
+```{r, eval = has.sam}
+resS <- condition_on_sam(dat, setS, samfit, nrep = 1, verbose = FALSE)
+resS
+```
+
+```{r, eval = has.sam, fig.height = 5.5}
+plot_iamse_conditioning(resS)
+```
+
+The fishing mortality of the operating model can be compared with the
+truth of this simulation:
+
+```{r, eval = has.sam}
+round(exp(mean(log(resS$FM[1, ] / Ftrue))), 2)   ## geometric mean F / Ftrue
+```
+
+`resS$dat` has SAM's selectivity and the rescaled `R0`, so the reference
+points have to be estimated again before the MSE; the rest is as above:
+
+```{r, eval = FALSE}
+datS <- est_ref_levels(resS$dat, setS)
+setS$noise$time$F <- c(0, 0, 1)
+setS$errs <- resS$errs
+resMSE <- run_mse(datS, setS, fest = resS$FM)
+```
+
+With `sel = "year"`, `est_ref_levels()` computes reference points for each
+year with a different selectivity, which takes longer; `sel = "mean"` gives
+a single set.

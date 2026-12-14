@@ -1,472 +1,271 @@
-#' Plot catch time series from an IAMSE MSE
-#'
-#' `plotiamse.cw()` produces time-series plots of catch (typically catch in
-#' weight) for each harvest control rule (HCR) evaluated in an IAMSE
-#' management strategy evaluation. The function aggregates results across
-#' replicates and can display median trajectories, uncertainty envelopes, and
-#' optional smoothed trend lines.
-#'
-#' By default, one line per HCR is drawn, and uncertainty across stochastic
-#' replicates is indicated (for example, by plotting quantile bands; the exact
-#' representation depends on the internal implementation). The function uses
-#' base R graphics.
-#'
-#' @param dat Data object as returned by [check.dat()], containing life-history
-#'   and reference-point information used in the MSE.
-#' @param set Settings list as returned by [check.set()] and modified for the
-#'   MSE run (e.g. containing `nysim`, `nrep`, and `hcr`).
-#' @param resMSE Result object returned by [run.mse()], containing simulated
-#'   time series for each HCR and replicate.
-#' @param trendline Logical; if `TRUE`, draw a smoothed trend or additional
-#'   line highlighting the general trajectory of catch over time (e.g. using
-#'   a smoother or running mean). Default is `TRUE`.
-#' @param uncert Logical; if `TRUE`, display uncertainty across replicates,
-#'   typically in the form of quantile bands or envelopes around the median.
-#'   Default is `TRUE`.
-#' @param med Logical; if `TRUE`, draw the median catch trajectory across
-#'   replicates for each HCR. If `FALSE`, only uncertainty or other summaries
-#'   are shown, depending on the internal implementation. Default is `TRUE`.
-#' @param hcrs Optional character vector or indices specifying which HCRs to
-#'   plot. If `NA` (default), all HCRs present in `set$hcr` (and `resMSE`) are
-#'   plotted.
-#' @param ylim Optional numeric vector of length two giving the y-axis limits.
-#'   If `NULL` (default), limits are chosen automatically to encompass the
-#'   plotted catch values.
-#' @param plot.legend Logical; if `TRUE` (default), add a legend identifying
-#'   the plotted HCRs.
-#' @param labs Optional character vector (or list of expressions) of length
-#'   `nms` giving the legend labels. If `NULL` (default), the HCR names in
-#'   `set$hcr` are used.
-#' @param cols Optional vector of colours, one per plotted HCR, recycled if
-#'   shorter. If `NULL` (default), [grDevices::rainbow()] is used.
-#' @param yaxt,xaxt Axis type passed to [graphics::plot()], e.g. `"n"` to
-#'   suppress the axis when several panels share it. Default `"s"`.
-#' @param lty.trend Line type of the single-replicate trend line drawn when
-#'   `trendline` is not `FALSE`. Default `3` (dotted), so that it is
-#'   distinguishable from the median.
-#' @param leg.pos,leg.ncol,leg.cex Position, number of columns and character
-#'   expansion of the legend.
-#' @param leg.bg Legend background colour. If `NA` (default) the legend is
-#'   drawn without a box; give a colour (e.g. `"white"`) to draw a filled box.
-#' @param ylab Character string specifying the y-axis label. Default is
-#'   `"Catch"`.
-#' @param xlab Character string specifying the x-axis label. Default is an
-#'   empty string `""`. Often set to `"Year"` or similar by the user.
-#'
-#' @return This function is called for its side effect of producing a plot.
-#'   Invisibly returns `NULL`.
-#'
-#' @export
-plotiamse.cw <- function(dat, set, resMSE,
-                         trendline=TRUE, uncert = TRUE, med = TRUE,
-                         hcrs=NA, ylim = NULL, plot.legend = TRUE,
-                         labs = NULL, cols = NULL,
-                         yaxt = "s", xaxt = "s", lty.trend = 3,
-                         leg.pos = "topright", leg.ncol = 1,
-                         leg.cex = 1, leg.bg = NA,
-                         ylab="Catch", xlab = "") {
-    if(any(!is.na(hcrs))){
-        resMSEnew <- vector("list",length(hcrs))
-        for(i in 1:length(hcrs)){
-            hcri <- hcrs[i]
-            resMSEnew[[i]] <- resMSE[[hcri]]
-        }
-        ## keep the names and the class: summary() below is the S3 generic and
-        ## only dispatches to summary.iamse() for an object of class "iamse"
-        names(resMSEnew) <- hcrs
-        class(resMSEnew) <- c("list", "iamse")
-        resMSE <- resMSEnew
-        set$hcr <- hcrs
-    }
-    ## summary (median, 95% CIs)
-    res <- summary(resMSE)
-    ## vars
-    nms <- length(resMSE)
-    xhist <- seq(1,dat$ny,1)
-    xsim <- seq(dat$ny,dat$ny+set$nysim,1)
-    idxsim <- (dat$ny):(dat$ny+set$nysim)
-    idxhist <- 1:dat$ny
-    xall <- 1:(dat$ny+set$nysim)
-    if(is.null(ylim)) ylim <- c(0.8,1.2) * range(lapply(res,function(x) x$CW))
-    if(is.null(cols)) cols <- grDevices::rainbow(nms) else cols <- rep_len(cols, nms)
-    ## historic
-    i <- 1 ## historic pattern the same between mss
-    llhist <- res[[i]]$CW[1,idxhist]
-    ulhist <- res[[i]]$CW[3,idxhist]
-    medhist <- res[[i]]$CW[2,idxhist]
-    if(!is.null(dat$ref$MSY)) msy <- dat$ref$MSY
-    llmsy <- NA##tmp[1]
-    ulmsy <- NA##tmp[2]
-    ## plot
-    plot(xhist, medhist,
-         xlim = c(0, dat$ny+set$nysim),
-         ylim = ylim,
-         ty='n', lwd=2,
-         yaxt = yaxt, xaxt = xaxt,
-         ylab=ylab, xlab = xlab)
-    polygon(x = c((dat$ny-(dat$nyC-1)):dat$ny,rev((dat$ny-(dat$nyC-1)):dat$ny)),
-            y = c(rep(ylim[1]-1e4,dat$nyC),rep(1.5*ylim[2],dat$nyC)),
-            border=NA, col="grey95")
-    polygon(x = c(xhist,rev(xhist)), y = c(llhist,rev(ulhist)),
-            border=NA, col=rgb(t(col2rgb("grey30"))/255,alpha=0.2))
-    lines(xhist, medhist, lwd=2)
-    polygon(x = c(-2,rep(1.2*max(xall),2),-2), y = c(rep(llmsy,2),rep(ulmsy,2)),
-            border=NA, col=rgb(t(col2rgb("grey40"))/255,alpha=0.2))
-    if(!is.null(dat$ref$MSY)) abline(h=msy,lty=2)
-    abline(h=0,lty=2)
-    ## projection
-    if(uncert){
-        for(i in 1:nms){
-            llsim <- res[[i]]$CW[1,idxsim]
-            ulsim <- res[[i]]$CW[3,idxsim]
-            polygon(x = c(xsim,rev(xsim)), y = c(llsim,rev(ulsim)),
-                    border=NA, col=rgb(t(col2rgb(cols[i]))/255,alpha=0.2))
-        }
-    }
-    for(i in 1:nms){
-        medsim <- res[[i]]$CW[2,idxsim]
-        if(med) lines(xsim, medsim, lwd=2, col=cols[i])
-        if(is.numeric(trendline)){
-            for(j in 1:length(trendline))
-                lines(xsim, apply(resMSE[[i]][[trendline[j]]]$CW,1,sum)[idxsim],
-                      col=cols[i], lty = lty.trend)
-        }else if(trendline)
-            lines(xsim, apply(resMSE[[i]][[1]]$CW,1,sum)[idxsim],
-                  col=cols[i], lty = lty.trend)
-    }
-    abline(v=dat$ny, col="grey60",lwd=2)
-    abline(v=max(which(dat$FM==0)), col="grey60",lwd=2,lty=2)
-    if(plot.legend)
-        legend(leg.pos, legend = if(is.null(labs)) set$hcr else labs,
-               col=cols, lwd=2, lty=1, ncol = leg.ncol, cex = leg.cex,
-               bty = if(is.na(leg.bg)) "n" else "o", bg = leg.bg)
-    ## title("Catch")
-    box(lwd = 1.5)
+## Plots of the MSE results
+##
+## All time-series plots share plot_iamse_ts(); plot_iamse_cw(), plot_iamse_b()
+## and plot_iamse_f() are its catch, biomass and fishing-mortality versions
+## with the arguments of earlier versions. Colours: see R/theme.R.
+
+
+## the selected HCRs of an MSE result, keeping the names and the class
+select_hcrs <- function(resMSE, hcrs){
+    if(is.null(hcrs) || all(is.na(hcrs))) return(resMSE)
+    nms <- if(is.numeric(hcrs)) names(resMSE)[hcrs] else hcrs
+    miss <- setdiff(nms, names(resMSE))
+    if(length(miss) > 0)
+        stop("HCR(s) not in the results: ", paste(miss, collapse = ", "),
+             ". Available: ", paste(names(resMSE), collapse = ", "))
+    out <- resMSE[nms]
+    class(out) <- c("list", "iamse")
+    out
 }
 
+## reference point that a quantity is divided by on the relative scale
+ts.ref <- c(CW = "MSY", TAC = "MSY", FM = "Fmsy", TSB = "Bmsy",
+            SSB = "SSBmsy", ESB = "ESBmsy", R = NA)
+ts.lab <- c(CW = "Catch", TAC = "TAC", FM = "Fishing mortality",
+            TSB = "Total biomass", SSB = "Spawning biomass",
+            ESB = "Exploitable biomass", R = "Recruitment")
+ts.rlab <- c(CW = "Catch / MSY", TAC = "TAC / MSY", FM = "F / Fmsy",
+             TSB = "B / Bmsy", SSB = "SSB / SSBmsy", ESB = "ESB / ESBmsy")
 
-#' Plot biomass time series from an IAMSE MSE
-#'
-#' `plotiamse.b()` produces time-series plots of total biomass for each
-#' harvest control rule (HCR) evaluated in an IAMSE management strategy
-#' evaluation. The function aggregates results across replicates and can
-#' display median trajectories, uncertainty envelopes, and optional smoothed
-#' trend lines.
-#'
-#' By default, one line per HCR is drawn, and uncertainty across stochastic
-#' replicates is indicated (for example, by plotting quantile bands; the exact
-#' representation depends on the internal implementation). The function uses
-#' base R graphics.
-#'
-#' @param dat Data object as returned by [check.dat()], containing life-history
-#'   and reference-point information used in the MSE.
-#' @param set Settings list as returned by [check.set()] and modified for the
-#'   MSE run (e.g. containing `nysim`, `nrep`, and `hcr`).
-#' @param resMSE Result object returned by [run.mse()], containing simulated
-#'   time series for each HCR and replicate.
-#' @param trendline Logical; if `TRUE`, draw a smoothed trend or additional
-#'   line highlighting the general trajectory of biomass over time (e.g. using
-#'   a smoother or running mean). Default is `TRUE`.
-#' @param uncert Logical; if `TRUE`, display uncertainty across replicates,
-#'   typically in the form of quantile bands or envelopes around the median.
-#'   Default is `TRUE`.
-#' @param med Logical; if `TRUE`, draw the median biomass trajectory across
-#'   replicates for each HCR. If `FALSE`, only uncertainty or other summaries
-#'   are shown, depending on the internal implementation. Default is `TRUE`.
-#' @param hcrs Optional character vector or indices specifying which HCRs to
-#'   plot. If `NA` (default), all HCRs present in `set$hcr` (and `resMSE`) are
-#'   plotted.
-#' @param ylim Optional numeric vector of length two giving the y-axis limits.
-#'   If `NULL` (default), limits are chosen automatically to encompass the
-#'   plotted biomass values.
-#' @param plot.legend Logical; if `TRUE` (default), add a legend identifying
-#'   the plotted HCRs.
-#' @param labs Optional character vector (or list of expressions) of length
-#'   `nms` giving the legend labels. If `NULL` (default), the HCR names in
-#'   `set$hcr` are used.
-#' @param cols Optional vector of colours, one per plotted HCR, recycled if
-#'   shorter. If `NULL` (default), [grDevices::rainbow()] is used.
-#' @param yaxt,xaxt Axis type passed to [graphics::plot()], e.g. `"n"` to
-#'   suppress the axis when several panels share it. Default `"s"`.
-#' @param lty.trend Line type of the single-replicate trend line drawn when
-#'   `trendline` is not `FALSE`. Default `3` (dotted), so that it is
-#'   distinguishable from the median.
-#' @param leg.pos,leg.ncol,leg.cex Position, number of columns and character
-#'   expansion of the legend.
-#' @param leg.bg Legend background colour. If `NA` (default) the legend is
-#'   drawn without a box; give a colour (e.g. `"white"`) to draw a filled box.
-#' @param ylab Character string specifying the y-axis label. Default is
-#'   `"Total biomass"`.
-#' @param xlab Character string specifying the x-axis label. Default is an
-#'   empty string `""`. Often set to `"Year"` or similar by the user.
-#'
-#' @return This function is called for its side effect of producing a plot.
-#'   Invisibly returns `NULL`.
-#'
-#' @export
-plotiamse.b <- function(dat, set, resMSE,
-                        trendline=TRUE, uncert = TRUE, med = TRUE,
-                        hcrs=NA, ylim = NULL, plot.legend = TRUE,
-                        labs = NULL, cols = NULL,
-                        yaxt = "s", xaxt = "s", lty.trend = 3,
-                        leg.pos = "topright", leg.ncol = 1,
-                        leg.cex = 1, leg.bg = NA,
-                        ylab="Total biomass", xlab = "") {
-    if(any(!is.na(hcrs))){
-        resMSEnew <- vector("list",length(hcrs))
-        for(i in 1:length(hcrs)){
-            hcri <- hcrs[i]
-            resMSEnew[[i]] <- resMSE[[hcri]]
+## one value per year and replicate: replicates x years
+ts_values <- function(msei, quant, rel = FALSE, refs = NULL){
+    one <- function(x){
+        v <- switch(quant,
+                    CW = rowSums(x$CW), FM = rowSums(x$FM),
+                    TSB = x$TSBfinal, SSB = x$SSBfinal, ESB = x$ESBfinal,
+                    TAC = x$TACs, R = rowSums(x$rec),
+                    stop("Unknown quantity '", quant, "'. Use one of ",
+                         paste(names(ts.lab), collapse = ", "), "."))
+        if(rel){
+            rn <- ts.ref[[quant]]
+            if(is.na(rn)) stop("No reference point for '", quant, "'.")
+            r <- if(!is.null(x$refs[[rn]])) x$refs[[rn]] else refs[[rn]]
+            if(is.null(r)) stop("Reference point ", rn, " is missing.")
+            r <- rep_len(c(r, rep(r[length(r)], max(0, length(v) - length(r)))),
+                         length(v))
+            v <- v / r
         }
-        ## keep the names and the class: summary() below is the S3 generic and
-        ## only dispatches to summary.iamse() for an object of class "iamse"
-        names(resMSEnew) <- hcrs
-        class(resMSEnew) <- c("list", "iamse")
-        resMSE <- resMSEnew
-        set$hcr <- hcrs
+        v
     }
-    ## summary (median, 95% CIs)
-    res <- summary(resMSE)
-    ## vars
-    nms <- length(resMSE)
-    xhist <- seq(1,dat$ny,1)
-    xsim <- seq(dat$ny,dat$ny+set$nysim,1)
-    idxsim <- (dat$ny):(dat$ny+set$nysim)
-    idxhist <- 1:dat$ny
-    xall <- 1:(dat$ny+set$nysim)
-    if(is.null(ylim)) ylim <- c(0,1.2) * range(lapply(res,function(x) x$TSBfinal))
-    if(is.null(cols)) cols <- grDevices::rainbow(nms) else cols <- rep_len(cols, nms)
-    ## historic
-    i <- 1 ## historic pattern the same between mss
-    llhist <- res[[i]]$TSBfinal[1,idxhist]
-    ulhist <- res[[i]]$TSBfinal[3,idxhist]
-    medhist <- res[[i]]$TSBfinal[2,idxhist]
-    if(!is.null(dat$ref$Bmsy)) bmsy <- dat$ref$Bmsy
-    llbmsy <- NA ##tmp[1]
-    ulbmsy <- NA ##tmp[2]
-    ## plot
-    plot(xhist, medhist,
-         xlim = c(0, dat$ny+set$nysim),
-         ylim = ylim,
-         ty='n', lwd=2,
-         yaxt = yaxt, xaxt = xaxt,
-         ylab=ylab, xlab = xlab)
-    polygon(x = c((dat$ny-(dat$nyC-1)):dat$ny,rev((dat$ny-(dat$nyC-1)):dat$ny)),
-            y = c(rep(-1e8,dat$nyC),rep(1.5*ylim[2],dat$nyC)),
-            border=NA, col="grey95")
-    polygon(x = c(xhist,rev(xhist)), y = c(llhist,rev(ulhist)),
-            border=NA, col=rgb(t(col2rgb("grey30"))/255,alpha=0.2))
-    lines(xhist, medhist, lwd=2)
-    polygon(x = c(-2,rep(1.2*max(xall),2),-2), y = c(rep(llbmsy,2),rep(ulbmsy,2)),
-            border=NA, col=rgb(t(col2rgb("grey40"))/255,alpha=0.2))
-    abline(h=0,lty=2)
-    if(!is.null(dat$ref$Bmsy)) abline(h=bmsy,lty=2)
-    if(!is.null(dat$ref$B0)) abline(h=dat$ref$B0,lty=2)
-    ## projection
-    if(uncert){
-        for(i in 1:nms){
-            llsim <- res[[i]]$TSBfinal[1,idxsim]
-            ulsim <- res[[i]]$TSBfinal[3,idxsim]
-            polygon(x = c(xsim,rev(xsim)), y = c(llsim,rev(ulsim)),
-                    border=NA, col=rgb(t(col2rgb(cols[i]))/255,alpha=0.2))
-        }
-    }
-    for(i in 1:nms){
-        medsim <- res[[i]]$TSBfinal[2,idxsim]
-        if(med) lines(xsim, medsim, lwd=2, col=cols[i])
-        if(is.numeric(trendline)){
-            for(j in 1:length(trendline))
-                lines(xsim, resMSE[[i]][[trendline[j]]]$TSBfinal[idxsim],
-                      col=cols[i], lty = lty.trend)
-        }else if(trendline)
-            lines(xsim, resMSE[[i]][[1]]$TSBfinal[idxsim],
-                  col=cols[i], lty = lty.trend)
-    }
-    abline(v=dat$ny, col="grey60",lwd=2)
-    abline(v=max(which(dat$FM==0)), col="grey60",lwd=2,lty=2)
-    if(plot.legend)
-        legend(leg.pos, legend = if(is.null(labs)) set$hcr else labs,
-               col=cols, lwd=2, lty=1, ncol = leg.ncol, cex = leg.cex,
-               bty = if(is.na(leg.bg)) "n" else "o", bg = leg.bg)
-    ## title("Biomass")
-    box(lwd = 1.5)
+    do.call(rbind, lapply(msei, one))
 }
 
+## quantiles over replicates for each year
+ts_quantiles <- function(m, probs)
+    apply(m, 2, stats::quantile, probs = probs, na.rm = TRUE, names = FALSE)
 
-#' Plot fishing mortality time series from an IAMSE MSE
+
+#' Time series of an MSE
 #'
-#' `plotiamse.f()` produces time-series plots of fishing mortality for each
-#' harvest control rule (HCR) evaluated in an IAMSE management strategy
-#' evaluation. The function aggregates results across replicates and can
-#' display median trajectories, uncertainty envelopes, and optional smoothed
-#' trend lines.
+#' @description `plot_iamse_ts()` plots a quantity of the operating model over
+#'   the historical period and the projection, for each harvest control rule:
+#'   the median over replicates as a line and the central intervals given by
+#'   `bands` as shaded bands. The historical period (the same for all rules)
+#'   is drawn in the navy of the package logo on a light background.
+#'   [plot_iamse_cw()], [plot_iamse_b()] and [plot_iamse_f()] are this function
+#'   for catch, biomass and fishing mortality; [plot_iamse()] combines several
+#'   of them.
 #'
-#' By default, one line per HCR is drawn, and uncertainty across stochastic
-#' replicates is indicated (for example, by plotting quantile bands; the exact
-#' representation depends on the internal implementation). The function uses
-#' base R graphics.
+#'   Each rule keeps its colour (see [iamse_cols()]) when only some rules are
+#'   plotted (`hcrs`). With up to four rules, the lines are labelled in the
+#'   right margin instead of a legend.
 #'
-#' @param dat Data object as returned by [check.dat()], containing life-history
-#'   and reference-point information used in the MSE.
-#' @param set Settings list as returned by [check.set()] and modified for the
-#'   MSE run (e.g. containing `nysim`, `nrep`, and `hcr`).
-#' @param resMSE Result object returned by [run.mse()], containing simulated
-#'   time series for each HCR and replicate.
-#' @param trendline Logical; if `TRUE`, draw a smoothed trend or additional
-#'   line highlighting the general trajectory of fishing mortality over time
-#'   (e.g. using a smoother or running mean). Default is `TRUE`.
-#' @param uncert Logical; if `TRUE`, display uncertainty across replicates,
-#'   typically in the form of quantile bands or envelopes around the median.
-#'   Default is `TRUE`.
-#' @param med Logical; if `TRUE`, draw the median fishing mortality trajectory
-#'   across replicates for each HCR. If `FALSE`, only uncertainty or other
-#'   summaries are shown, depending on the internal implementation. Default is
-#'   `TRUE`.
-#' @param hcrs Optional character vector or indices specifying which HCRs to
-#'   plot. If `NA` (default), all HCRs present in `set$hcr` (and `resMSE`) are
-#'   plotted.
-#' @param ylim Optional numeric vector of length two giving the y-axis limits.
-#'   If `NULL` (default), limits are chosen automatically to encompass the
-#'   plotted fishing mortality values.
-#' @param plot.legend Logical; if `TRUE` (default), add a legend identifying
-#'   the plotted HCRs.
-#' @param labs Optional character vector (or list of expressions) of length
-#'   `nms` giving the legend labels. If `NULL` (default), the HCR names in
-#'   `set$hcr` are used.
-#' @param cols Optional vector of colours, one per plotted HCR, recycled if
-#'   shorter. If `NULL` (default), [grDevices::rainbow()] is used.
-#' @param yaxt,xaxt Axis type passed to [graphics::plot()], e.g. `"n"` to
-#'   suppress the axis when several panels share it. Default `"s"`.
-#' @param lty.trend Line type of the single-replicate trend line drawn when
-#'   `trendline` is not `FALSE`. Default `3` (dotted), so that it is
-#'   distinguishable from the median.
-#' @param leg.pos,leg.ncol,leg.cex Position, number of columns and character
-#'   expansion of the legend.
-#' @param leg.bg Legend background colour. If `NA` (default) the legend is
-#'   drawn without a box; give a colour (e.g. `"white"`) to draw a filled box.
-#' @param ylab Character string specifying the y-axis label. Default is
-#'   `"Fishing mortality"`.
-#' @param xlab Character string specifying the x-axis label. Default is an
-#'   empty string `""`. Often set to `"Year"` or similar by the user.
+#' @param dat Data object as returned by [check_dat()], with reference points
+#'   (see [est_ref_levels()]).
+#' @param set Settings list used for the MSE ([check_set()]).
+#' @param resMSE Result of [run_mse()].
+#' @param quant Quantity to plot: `"TSB"` (total biomass, end of the year;
+#'   default), `"SSB"`, `"ESB"` (spawning and exploitable biomass), `"CW"`
+#'   (catch in weight), `"TAC"`, `"FM"` (annual fishing mortality) or `"R"`
+#'   (recruitment).
+#' @param rel Logical; relative to the reference point (catch / MSY, F /
+#'   Fmsy, B / Bmsy, ...) of each replicate. Default `FALSE`.
+#' @param hcrs Names or positions of the rules to plot. Default: all.
+#' @param bands Widths of the central intervals over the replicates, e.g.
+#'   `c(0.95, 0.5)` (default) for the 95% and 50% intervals. In the
+#'   projection, the narrowest is a band and the wider ones are dotted lines,
+#'   drawn for up to two rules only. `NULL` for none.
+#' @param med Logical; draw the median. Default `TRUE`.
+#' @param reps Numbers of replicates to draw as thin lines ("spaghetti").
+#'   Default `NULL`, none.
+#' @param ref Logical; draw the reference point (a line at 1 for `rel =
+#'   TRUE`; Blim as well if `dat$ref$Blim` exists and `quant = "TSB"`).
+#'   Default `TRUE`.
+#' @param hist Logical; draw the historical period. Default `TRUE`.
+#' @param direct.labels Logical; label the rules in the right margin. Default
+#'   `NULL`: if there are at most four rules.
+#' @param plot.legend Logical; draw a legend. Default `NULL`: if the rules are
+#'   not labelled directly and there is more than one.
+#' @param labs Labels of the rules. Default: their names.
+#' @param cols Colours of all rules of `resMSE` (not only of `hcrs`). Default
+#'   [iamse_cols()].
+#' @param ylim,xlim Axis limits. Default: from the data, starting at 0.
+#' @param xlab,ylab Axis labels.
+#' @param xaxt,yaxt `"n"` suppresses the axis.
+#' @param leg.pos,leg.ncol,leg.cex,leg.bg Position, columns, size and
+#'   background of the legend.
+#' @param main Title. Default none.
 #'
-#' @return This function is called for its side effect of producing a plot.
-#'   Invisibly returns `NULL`.
+#' @return Invisibly, a list with the medians (rules x years).
 #'
+#' @seealso [plot_iamse()], [plot_iamse_kobe()], [plot_iamse_boxplot()],
+#'   [iamse_cols()]
 #' @export
-plotiamse.f <- function(dat, set, resMSE,
-                        trendline=TRUE, uncert = TRUE, med = TRUE,
-                        hcrs=NA, ylim=NULL, plot.legend = TRUE,
-                        labs = NULL, cols = NULL,
-                        yaxt = "s", xaxt = "s", lty.trend = 3,
-                        leg.pos = "topright", leg.ncol = 1,
-                        leg.cex = 1, leg.bg = NA,
-                        ylab="Fishing mortality", xlab = "") {
-    if(any(!is.na(hcrs))){
-        resMSEnew <- vector("list",length(hcrs))
-        for(i in 1:length(hcrs)){
-            hcri <- hcrs[i]
-            resMSEnew[[i]] <- resMSE[[hcri]]
-        }
-        ## keep the names and the class: summary() below is the S3 generic and
-        ## only dispatches to summary.iamse() for an object of class "iamse"
-        names(resMSEnew) <- hcrs
-        class(resMSEnew) <- c("list", "iamse")
-        resMSE <- resMSEnew
-        set$hcr <- hcrs
-    }
-    ## summary (median, 95% CIs)
-    res <- summary(resMSE)
+plot_iamse_ts <- function(dat, set, resMSE, quant = "TSB", rel = FALSE,
+                         hcrs = NULL, bands = c(0.95, 0.5), med = TRUE,
+                         reps = NULL, ref = TRUE, hist = TRUE,
+                         direct.labels = NULL, plot.legend = NULL,
+                         labs = NULL, cols = NULL, ylim = NULL, xlim = NULL,
+                         xlab = "Year", ylab = NULL, xaxt = "s", yaxt = "s",
+                         leg.pos = "topleft", leg.ncol = 1, leg.cex = 0.85,
+                         leg.bg = NA, main = NULL){
+    all <- names(resMSE)
+    res <- select_hcrs(resMSE, hcrs)
+    nms <- names(res)
+    nh <- length(nms)
+    colsA <- hcr_cols(all, nms, cols)
+    ltys <- hcr_lty(all, nms)
+    if(is.null(labs)) labs <- nms
+    ny <- dat$ny
+    nysim <- set$nysim
+    nyall <- ny + nysim
+    refs <- extend_refs(dat$ref, nyall)
 
-    ## vars
-    nms <- length(resMSE)
-    xhist <- seq(1,dat$ny,1)
-    xsim <- seq(dat$ny,dat$ny+set$nysim,1)
-    idxsim <- (dat$ny):(dat$ny+set$nysim)
-    idxhist <- 1:dat$ny
-    xall <- 1:(dat$ny+set$nysim)
-    if(is.null(ylim)) ylim <- c(0.8,1.2) * range(lapply(res,function(x) x$FM))
-    if(is.null(cols)) cols <- grDevices::rainbow(nms) else cols <- rep_len(cols, nms)
-    ## historic
-    i <- 1 ## historic pattern the same between mss
-    llhist <- res[[i]]$FM[1,idxhist]
-    ulhist <- res[[i]]$FM[3,idxhist]
-    medhist <- res[[i]]$FM[2,idxhist]
-    if(!is.null(dat$ref$Fmsy)) fmsy <- dat$ref$Fmsy
-    llfmsy <- NA ## tmp[1]
-    ulfmsy <- NA ##tmp[2]
-    ## plot
-    plot(xhist, medhist,
-         xlim = c(0, dat$ny+set$nysim),
-         ylim = ylim,
-         ty='n', lwd=2,
-         yaxt = yaxt, xaxt = xaxt,
-         ylab=ylab, xlab = xlab)
-    polygon(x = c((dat$ny-(dat$nyC-1)):dat$ny,rev((dat$ny-(dat$nyC-1)):dat$ny)),
-            y = c(rep(ylim[1]-10,dat$nyC),rep(1.5*ylim[2],dat$nyC)),
-            border=NA, col="grey95")
-    polygon(x = c(xhist,rev(xhist)), y = c(llhist,rev(ulhist)),
-            border=NA, col=rgb(t(col2rgb("grey30"))/255,alpha=0.2))
-    lines(xhist, medhist, lwd=2)
-    polygon(x = c(-2,rep(1.2*max(xall),2),-2), y = c(rep(llfmsy,2),rep(ulfmsy,2)),
-            border=NA, col=rgb(t(col2rgb("grey40"))/255,alpha=0.2))
-    if(!is.null(dat$ref$Fmsy)) abline(h=fmsy,lty=2)
-    abline(h=0,lty=2)
-    ## projection
-    if(uncert){
-        for(i in 1:nms){
-            llsim <- res[[i]]$FM[1,idxsim]
-            ulsim <- res[[i]]$FM[3,idxsim]
-            polygon(x = c(xsim,rev(xsim)), y = c(llsim,rev(ulsim)),
-                    border=NA, col=rgb(t(col2rgb(cols[i]))/255,alpha=0.2))
+    vals <- lapply(res, function(m) ts_values(m, quant, rel, refs)[, 1:nyall, drop = FALSE])
+    bands <- sort(bands, decreasing = TRUE)
+    probs <- unlist(lapply(bands, function(b) c((1 - b) / 2, 1 - (1 - b) / 2)))
+    qs <- lapply(vals, function(m) ts_quantiles(m, c(0.5, probs)))
+
+    if(is.null(ylab)) ylab <- if(rel) ts.rlab[[quant]] else ts.lab[[quant]]
+    if(is.null(xlim)) xlim <- c(1, nyall)
+    refline <- NULL
+    if(ref){
+        if(rel){
+            refline <- list(list(y = rep(1, nyall), lab = sub(".* / ", "", ylab)))
+        }else if(!is.na(ts.ref[quant]) && !is.null(refs[[ts.ref[[quant]]]])){
+            refline <- list(list(y = refs[[ts.ref[[quant]]]][1:nyall],
+                                 lab = ts.ref[[quant]]))
+            if(quant == "TSB" && !is.null(refs$Blim))
+                refline[[2]] <- list(y = refs$Blim[1:nyall], lab = "Blim")
         }
     }
-    for(i in 1:nms){
-        medsim <- res[[i]]$FM[2,idxsim]
-        if(med) lines(xsim, medsim, lwd=2, col=cols[i])
-        if(is.numeric(trendline)){
-            for(j in 1:length(trendline))
-                lines(xsim, apply(resMSE[[i]][[trendline[j]]]$FM,1,sum)[idxsim],
-                      col=cols[i], lty = lty.trend)
-        }else if(trendline)
-            lines(xsim, apply(resMSE[[i]][[1]]$FM,1,sum)[idxsim],
-                  col=cols[i], lty = lty.trend)
+    if(is.null(ylim)){
+        ## the narrowest band and the medians set the scale: a wide outer
+        ## interval of one rule must not squash all others
+        ## (up to 2.5 times the highest median)
+        nb <- length(bands)
+        fin <- function(x) max(x[is.finite(x)], 0)
+        tmed <- fin(c(unlist(lapply(qs, function(q) q[1, ])),
+                      unlist(lapply(refline, `[[`, "y"))))
+        tband <- fin(c(unlist(lapply(qs, function(q) q[if(nb) 2 * nb + 1 else 1, ])),
+                       if(length(reps)) unlist(lapply(vals, function(m) m[reps, ]))))
+        ylim <- c(0, 1.05 * max(tmed, min(tband, 2.5 * tmed)))
+        if(!is.finite(ylim[2]) || ylim[2] == 0) ylim[2] <- 1
     }
-    abline(v=dat$ny, col="grey60",lwd=2)
-    abline(v=max(which(dat$FM==0)), col="grey60",lwd=2,lty=2)
+
+    if(is.null(direct.labels)) direct.labels <- nh <= 4
+    if(is.null(plot.legend)) plot.legend <- !direct.labels && nh > 1
+    if(direct.labels){
+        need <- max(graphics::strwidth(labs, units = "inches", cex = 0.8)) /
+            graphics::par("csi") + 1.2
+        op <- graphics::par(mar = replace(graphics::par("mar"), 4,
+                                          max(graphics::par("mar")[4], need)))
+        on.exit(graphics::par(op), add = TRUE)
+    }
+
+    empty_panel(xlim, ylim, xlab = xlab, ylab = ylab, xaxt = xaxt, yaxt = yaxt,
+                main = main)
+    usr <- graphics::par("usr")
+    ink <- iamse_col("ink")
+    xh <- 1:ny
+    xs <- ny:nyall
+
+    ## historical period: background and the (common) median
+    if(hist){
+        graphics::rect(usr[1], usr[3], ny, usr[4], col = iamse_col("hist"),
+                       border = NA)
+        graphics::abline(h = graphics::axTicks(2), col = "white", lwd = 1)
+        q <- qs[[1]]
+        if(length(bands))
+            for(k in seq_along(bands))
+                band(xh, q[2 * k, xh], q[2 * k + 1, xh],
+                     grDevices::adjustcolor(ink, 0.10 + 0.08 * (k - 1)))
+        if(med) graphics::lines(xh, q[1, xh], col = ink, lwd = 2)
+    }
+    graphics::abline(v = ny, col = iamse_col("muted"), lty = 3)
+    graphics::text(ny, usr[4], "  projection", adj = c(0, 1.2),
+                   col = iamse_col("muted"), cex = 0.75)
+
+    ## reference points: step lines (they may vary over the years)
+    for(r in refline){
+        graphics::lines(seq_len(nyall), r$y, type = "s", lty = 2,
+                        col = iamse_col("ref"))
+        graphics::text(1, r$y[1], r$lab, adj = c(0, -0.4), cex = 0.75,
+                       col = iamse_col("muted"))
+    }
+
+    ## projection: bands, replicates, medians
+    ## the narrowest interval is filled, wider ones are thin edge lines, so
+    ## that the bands of several rules do not mix into a muddy colour
+    for(i in seq_len(nh)){
+        q <- qs[[i]]
+        nb <- length(bands)
+        if(nb){
+            band(xs, q[2 * nb, xs], q[2 * nb + 1, xs],
+                 grDevices::adjustcolor(colsA[i], if(nh > 1) 0.16 else 0.22))
+            ## wider intervals only for one or two rules, else too busy
+            for(k in seq_len(if(nh <= 2) nb - 1 else 0)){
+                graphics::lines(xs, q[2 * k, xs], col = colsA[i], lwd = 0.8, lty = 3)
+                graphics::lines(xs, q[2 * k + 1, xs], col = colsA[i], lwd = 0.8, lty = 3)
+            }
+        }
+    }
+    if(length(reps))
+        for(i in seq_len(nh))
+            for(r in reps[reps <= nrow(vals[[i]])])
+                graphics::lines(xs, vals[[i]][r, xs], col = colsA[i], lwd = 0.7,
+                                lty = 1)
+    if(med)
+        for(i in seq_len(nh))
+            graphics::lines(xs, qs[[i]][1, xs], col = colsA[i], lwd = 2,
+                            lty = ltys[i])
+
+    if(direct.labels)
+        margin_labels(vapply(qs, function(q) q[1, nyall], 0), labs, colsA)
     if(plot.legend)
-        legend(leg.pos, legend = if(is.null(labs)) set$hcr else labs,
-               col=cols, lwd=2, lty=1, ncol = leg.ncol, cex = leg.cex,
-               bty = if(is.na(leg.bg)) "n" else "o", bg = leg.bg)
-    ## title("Fishing mortality")
-    box(lwd = 1.5)
-}
+        iamse_legend(leg.pos, labs, colsA, lty = ltys, ncol = leg.ncol,
+                     cex = leg.cex, bg = leg.bg)
 
+    invisible(list(median = do.call(rbind, lapply(qs, function(q) q[1, ]))))
+}
 
 
 #' Plot trade-offs between IAMSE performance metrics
 #'
-#' `plotiamse.tradeoff()` produces a two-dimensional trade-off plot for
+#' `plot_iamse_tradeoff()` produces a two-dimensional trade-off plot for
 #' performance metrics summarising IAMSE management strategy evaluation
 #' (MSE) results. Each point usually represents a harvest control rule (HCR),
 #' positioned according to two selected metrics (e.g. average catch vs. risk
 #' of falling below a biomass limit).
 #'
-#' The function takes the output from [est.metrics()] and plots one metric on
+#' The function takes the output from [est_metrics()] and plots one metric on
 #' the x-axis and another on the y-axis, optionally with a legend identifying
 #' the different HCRs.
 #'
-#' @param mets Data frame or list returned by [est.metrics()], containing
+#' @param mets Data frame or list returned by [est_metrics()], containing
 #'   performance metrics for each HCR (and possibly for each stock or scenario).
 #'   The object must include columns with the names specified in `metrics`.
 #' @param metrics Character vector of length two specifying the names of the
 #'   metrics to plot on the x- and y-axes, respectively. Default is
-#'   `c("avRelCatch", "PBBlim")`. See [est.metrics()] for available metric
+#'   `c("avRelCatch", "PBBlim")`. See [est_metrics()] for available metric
 #'   names.
 #' @param hcrs Optional character vector or numeric indices specifying which
 #'   HCRs to include in the trade-off plot. If `NA` (default), all HCRs in
 #'   `mets` are plotted.
-#' @param plot.legend Logical; if `TRUE` (default), draw a legend identifying
-#'   the plotted HCRs.
+#' @param plot.legend Logical; draw a legend identifying the plotted HCRs.
+#'   Default `NULL`: if the points are not labelled (`point.labels`).
+#' @param point.labels Logical; label each point with the name of its HCR.
+#'   Default `NULL`: if there are at most four HCRs.
 #' @param xlim Optional numeric vector of length two giving the x-axis limits.
 #'   If `NULL` (default), limits are chosen automatically based on the selected
 #'   metric. A single element may be `NA` to keep the automatic limit on that
@@ -474,10 +273,11 @@ plotiamse.f <- function(dat, set, resMSE,
 #' @param ylim As `xlim`, for the y axis.
 #' @param labs Optional character vector (or list of expressions) giving the
 #'   legend labels. If `NULL` (default), `names(mets)` are used.
-#' @param cols Optional vector of colours, one per HCR, recycled if shorter.
-#'   If `NULL` (default), [grDevices::rainbow()] is used.
+#' @param cols Optional vector of colours, one per HCR of `mets` (also when
+#'   only some are selected with `hcrs`), recycled if shorter. If `NULL`
+#'   (default), [iamse_cols()].
 #' @param pchs Optional vector of plotting symbols, one per HCR, recycled if
-#'   shorter. Default `16` for all.
+#'   shorter. Default `21` (filled circle with a white ring) for all.
 #' @param alpha Opacity of the uncertainty boxes. Default `0.2`.
 #' @param uncert.type How the uncertainty around each point is drawn:
 #'   `"box"` (default) fills the rectangle spanned by the two metrics'
@@ -506,27 +306,29 @@ plotiamse.f <- function(dat, set, resMSE,
 #'   Invisibly returns `NULL`.
 #'
 #' @export
-plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
-                               hcrs=NA, plot.legend = TRUE,
+plot_iamse_tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
+                               hcrs=NA, plot.legend = NULL,
+                               point.labels = NULL,
                                xlim = NULL, ylim = NULL,
                                labs = NULL, cols = NULL, pchs = NULL,
                                alpha = 0.2,
                                uncert.type = c("box", "cross"),
                                cross.hcrs = NULL,
-                               connect = NULL, cols.connect = "grey80",
+                               connect = NULL, cols.connect = "#C9D1DC",
                                shade = NULL,
                                xlab = NULL, ylab = NULL,
                                yaxt = "s", xaxt = "s",
                                leg.pos = "topright", leg.ncol = 1,
-                               leg.cex = 1){
+                               leg.cex = 0.85){
+    allnms <- names(mets)
     if(any(!is.na(hcrs))){
         metsnew <- vector("list",length(hcrs))
         for(i in 1:length(hcrs)){
             hcri <- hcrs[i]
             metsnew[[i]] <- mets[[hcri]]
         }
+        names(metsnew) <- if(is.numeric(hcrs)) names(mets)[hcrs] else hcrs
         mets <- metsnew
-        names(mets) <- hcrs
     }
     ## vars
     nms <- length(mets)
@@ -536,13 +338,24 @@ plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
     idx <- which(xvar == allmets)
     idy <- which(yvar == allmets)
 
-    if(is.null(cols)) cols <- grDevices::rainbow(nms) else cols <- rep_len(cols, nms)
+    cols <- unname(hcr_cols(allnms, names(mets), cols))
     colsL <- sapply(cols, function(x) grDevices::adjustcolor(x, alpha))
-    if(is.null(pchs)) pchs <- rep(16, nms) else pchs <- rep_len(pchs, nms)
+    if(is.null(pchs)) pchs <- rep(21, nms) else pchs <- rep_len(pchs, nms)
+    if(is.null(point.labels)) point.labels <- nms <= 4
+    if(is.null(plot.legend)) plot.legend <- !point.labels
 
     ## how to draw the uncertainty of each HCR
     utype <- rep_len(match.arg(uncert.type, several.ok = TRUE), nms)
     if(!is.null(cross.hcrs)) utype[names(mets) %in% cross.hcrs] <- "cross"
+
+    ## a misspelt or missing metric is an error, not an empty panel
+    if(length(metrics) < 2)
+        stop("'metrics' needs two metric names: c(y, x).")
+    for(var in c(xvar, yvar)){
+        if(is.na(var) || !var %in% allmets)
+            stop("Metric '", var, "' is not in 'mets'. Available: ",
+                 paste(allmets, collapse = ", "))
+    }
 
     ## axis limits: automatic, with either end optionally fixed by the user.
     ## Confidence intervals of some metrics are infinite when there are few
@@ -563,10 +376,9 @@ plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
                     "the panel is left empty.")
             plot(0, 0, type = "n", xlab = if(is.null(xlab)) xvar else xlab,
                  ylab = if(is.null(ylab)) yvar else ylab,
-                 xaxt = "n", yaxt = "n")
+                 xaxt = "n", yaxt = "n", bty = "n")
             graphics::text(0, 0, paste0("'", var, "' undefined\nfor all HCRs"),
-                           col = "grey40")
-            graphics::box(lwd = 1.5)
+                           col = iamse_col("muted"))
             return(invisible(NULL))
         }
     }
@@ -601,19 +413,13 @@ plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
     }
 
     ## metric specific settings
-    if(length(c(grep("converged",xvar))>1)) xlim <- c(0,100)
-    if(length(c(grep("converged",yvar))>1)) ylim <- c(0,100)
+    if(grepl("converged", xvar)) xlim <- c(0,100)
+    if(grepl("converged", yvar)) ylim <- c(0,100)
     if(is.null(xlab)) xlab <- xvar
     if(is.null(ylab)) ylab <- yvar
 
     ## plot
-    plot(xlim, ylim,
-         xlim = xlim,
-         ylim = ylim,
-         ty='n', lwd=2,
-         yaxt = yaxt, xaxt = xaxt,
-         xlab=xlab,
-         ylab=ylab)
+    empty_panel(xlim, ylim, xlab = xlab, ylab = ylab, xaxt = xaxt, yaxt = yaxt)
 
     ## shaded range on the x axis (e.g. a rebuilding-time window)
     if(!is.null(shade)){
@@ -621,16 +427,17 @@ plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
             polygon(c(shade[1], shade[2], shade[2], shade[1]),
                     c(rep(ylim[1] - abs(ylim[1]) - 1e6, 2),
                       rep(ylim[2] + abs(ylim[2]) + 1e6, 2)),
-                    col = grDevices::adjustcolor("gray70", 0.4), border = NA)
+                    col = grDevices::adjustcolor(iamse_col("muted"), 0.15), border = NA)
         if(length(shade) >= 3 && is.finite(shade[3]))
-            abline(v = shade[3], lty = 2, col = "gray60")
+            abline(v = shade[3], lty = 2, col = iamse_col("ref"))
     }
 
     ## metric specific lines
-    if(length(c(grep("RelCatch",xvar),grep("BBmsy",xvar))>1)) abline(v=1,lty=2)
-    if(length(c(grep("RelCatch",yvar),grep("BBmsy",xvar))>1)) abline(h=1,lty=2)
-    if(length(grep("PBBlim",xvar)==1)) abline(v=0.05,lty=2)
-    if(length(grep("PBBlim",yvar)==1)) abline(h=0.05,lty=2)
+    refc <- iamse_col("ref")
+    if(grepl("RelCatch|BBmsy", xvar)) abline(v=1,lty=2,col=refc)
+    if(grepl("RelCatch|BBmsy", yvar)) abline(h=1,lty=2,col=refc)
+    if(grepl("PBBlim|risk", xvar)) abline(v=0.05,lty=2,col=refc)
+    if(grepl("PBBlim|risk", yvar)) abline(h=0.05,lty=2,col=refc)
 
     ## uncertainty
     for(i in 1:nms){
@@ -660,23 +467,29 @@ plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
     }
 
     ## point estimates on top
+    labs <- if(is.null(labs)) names(mets) else labs
     for(i in 1:nms){
-        points(mets[[i]][idx,2], mets[[i]][idy,2],
-               col=cols[i], pch=pchs[i], cex=1.5)
+        if(pchs[i] %in% 21:25){
+            points(mets[[i]][idx,2], mets[[i]][idy,2], bg = cols[i],
+                   col = "white", lwd = 1.5, pch = pchs[i], cex = 1.6)
+        }else points(mets[[i]][idx,2], mets[[i]][idy,2],
+                     col = cols[i], pch = pchs[i], cex = 1.5)
+        if(point.labels)
+            halo_text(mets[[i]][idx,2], mets[[i]][idy,2], labs[i], pos = 4,
+                      offset = 0.7, cex = 0.8, xpd = TRUE)
     }
 
     if(plot.legend)
-        legend(leg.pos, legend = if(is.null(labs)) names(mets) else labs,
-               col=cols, lwd=2, lty=1, pch = pchs, pt.cex = 1.4,
-               x.intersp = 1, ncol = leg.ncol, cex = leg.cex,
-               bg = "white")
-    box(lwd = 1.5)
+        iamse_legend(leg.pos, labs, cols, lwd = NA, lty = NA, pch = 16,
+                     ncol = leg.ncol, cex = leg.cex, bg = "white", pt.cex = 1.3)
+    invisible(NULL)
 }
+
 
 
 #' Plot IAMSE diagnostic / uncertainty quantities
 #'
-#' `plotiamse.quant()` visualises selected diagnostic or uncertainty-related
+#' `plot_iamse_quant()` visualises selected diagnostic or uncertainty-related
 #' quantities computed from an IAMSE management strategy evaluation. Typical
 #' examples include the variability of biomass and fishing mortality relative
 #' to reference points, or the variability of catch over time.
@@ -686,11 +499,11 @@ plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
 #' grouped bars by HCR, depending on the internal implementation). Optional
 #' horizontal reference lines can be added to facilitate interpretation.
 #'
-#' @param dat Data object as returned by [check.dat()], containing life-history
+#' @param dat Data object as returned by [check_dat()], containing life-history
 #'   and reference-point information used in the MSE.
-#' @param set Settings list as returned by [check.set()] and modified for the
+#' @param set Settings list as returned by [check_set()] and modified for the
 #'   MSE run (e.g. containing `nysim`, `nrep`, and `hcr`).
-#' @param resMSE Result object returned by [run.mse()], containing simulated
+#' @param resMSE Result object returned by [run_mse()], containing simulated
 #'   time series for each HCR and replicate.
 #' @param hcrs Optional character vector or numeric indices specifying which
 #'   HCRs to include in the plot. If `NULL` (default), all HCRs present in
@@ -711,12 +524,12 @@ plotiamse.tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
 #'   Invisibly returns `NULL`.
 #'
 #' @export
-plotiamse.quant <- function(dat, set, resMSE, hcrs=NULL,
+plot_iamse_quant <- function(dat, set, resMSE, hcrs=NULL,
                             quants = c("bpbmsy.sd","fmfmsy.sd","cp.sd"),
                           hline=NULL, plot.legend = TRUE) {
 
     if(is.null(hcrs)){
-        hcr <- set$hcr
+        hcr <- names(resMSE)
         spicthcr <- which("spict" == unlist(lapply(strsplit(hcr,"-"), "[[", 1)))
     }else spicthcr <- hcrs
 
@@ -733,10 +546,11 @@ plotiamse.quant <- function(dat, set, resMSE, hcrs=NULL,
         if(nquants > 3) quant4[[i]] <- apply(do.call(rbind,lapply(resMSE[[ind]], function(x) x$tacs[[quants[4]]])), 2, mean, na.rm=TRUE)
     }
 
-    cols <- rainbow(nspict)
+    cols <- unname(hcr_cols(names(resMSE), names(resMSE)[spicthcr]))
     years <- 1:set$nysim
 
-    opar <- par(mfrow=c(length(quants),1),mar=c(0,5,2,2), oma = c(5,0,0,0))
+    opar <- iamse_par(mfrow=c(length(quants),1),mar=c(0.5,5,0.5,1), oma = c(4,0,0.5,0))
+    on.exit(par(opar))
     ## BpBmsy
     xaxt <- ifelse(nquants==1,"s","n")
     xlab <- ifelse(nquants==1,"Time","")
@@ -748,7 +562,7 @@ plotiamse.quant <- function(dat, set, resMSE, hcrs=NULL,
     for(i in 1:nspict) lines(years, quant1[[i]], col = cols[i], lwd=1.5)
     mtext(quants[1],2,3)
     ## legend
-    legend("topright", legend=names(set$hcr)[spicthcr],
+    legend("topright", legend=names(resMSE)[spicthcr],
            col=cols, bty="n", lwd=2,lty=1)
     box()
     ## FmFmsy
@@ -782,33 +596,462 @@ plotiamse.quant <- function(dat, set, resMSE, hcrs=NULL,
 }
 
 
-#' plotiamse.prod
+
+## arguments of the catch, biomass and F plots of earlier versions
+legacy_ts <- function(dat, set, resMSE, quant, trendline, uncert, med, hcrs,
+                      ylim, plot.legend, labs, cols, yaxt, xaxt, leg.pos,
+                      leg.ncol, leg.cex, leg.bg, ylab, xlab, ...){
+    reps <- if(isTRUE(trendline)) 1 else if(is.numeric(trendline)) trendline else NULL
+    plot_iamse_ts(dat, set, resMSE, quant = quant, hcrs = hcrs,
+                 bands = if(uncert) c(0.95, 0.5) else NULL, med = med,
+                 reps = reps, ylim = ylim, plot.legend = plot.legend,
+                 labs = labs, cols = cols, yaxt = yaxt, xaxt = xaxt,
+                 leg.pos = leg.pos, leg.ncol = leg.ncol, leg.cex = leg.cex,
+                 leg.bg = leg.bg, ylab = ylab, xlab = xlab, ...)
+}
+
+
+#' Catch, biomass and fishing mortality of an MSE
 #'
-#' @param prod info
-#' @param cols info
+#' @description Time series of catch (`plot_iamse_cw()`), total biomass
+#'   (`plot_iamse_b()`) and fishing mortality (`plot_iamse_f()`) for each
+#'   harvest control rule: median and 95% and 50% intervals over replicates.
+#'   They are [plot_iamse_ts()] with `quant = "CW"`, `"TSB"` and `"FM"`; see
+#'   there for the further arguments (`...`), e.g. `rel = TRUE` for catch /
+#'   MSY, B / Bmsy and F / Fmsy.
 #'
+#' @param dat,set,resMSE Data, settings and result of [run_mse()].
+#' @param trendline `TRUE` or numbers of replicates to draw as thin lines.
+#'   Default `FALSE`.
+#' @param uncert Logical; draw the intervals. Default `TRUE`.
+#' @param med Logical; draw the median. Default `TRUE`.
+#' @param hcrs Names or positions of the rules to plot. Default: all.
+#' @param ylim Limits of the y axis.
+#' @param plot.legend Logical; legend. Default `NULL`, see [plot_iamse_ts()].
+#' @param labs,cols Labels and colours of the rules.
+#' @param yaxt,xaxt `"n"` suppresses the axis.
+#' @param lty.trend Not used, kept for compatibility.
+#' @param leg.pos,leg.ncol,leg.cex,leg.bg Legend position, columns, size and
+#'   background.
+#' @param ylab,xlab Axis labels.
+#' @param ... Further arguments to [plot_iamse_ts()].
+#'
+#' @return Invisibly, the medians, see [plot_iamse_ts()].
+#' @seealso [plot_iamse()], [plot_iamse_ts()]
+#' @examples
+#' \donttest{
+#' data(stocklist)
+#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' set <- check_set()
+#' set$nysim <- 10; set$nrep <- 10
+#' set$noise$time$R <- c(0.5, 0.3, 1)
+#' dat <- est_ref_levels(dat, set, stochastic = FALSE)
+#' set$hcr <- list(def_hcr_ref(set. = set), def_hcr_ref(consF = "fmsy", set. = set))
+#' res <- run_mse(dat, set, verbose = FALSE)
+#' plot_iamse_b(dat, set, res)
+#' plot_iamse_f(dat, set, res, rel = TRUE)
+#' }
+#' @name plot_iamse_cw
 #' @export
-plotiamse.prod <- function(prod, cols = NULL) {
-    meds <- prod$meds
-    means <- prod$means
-    lo <- prod$lo
-    up <- prod$up
-    alltv <- length(prod$meds)
-    if(is.null(cols))
-        cols <- rep(c("darkred","dodgerblue","darkgreen","darkorange","purple","gray","black","goldenrod"),100)
-    plot(meds[[1]]$TSB, meds[[1]]$SP, ty = 'n',
-         ylim = range(sapply(meds,function(x) x$SP),
-                      sapply(lo,function(x) x$SP),
-                      sapply(up,function(x) x$SP), na.rm =TRUE),
-         xlim = range(sapply(meds,function(x) x$TSB),
-                      sapply(lo,function(x) x$TSB),
-                      sapply(up,function(x) x$TSB), na.rm =TRUE),
-         xlab = "TSB", ylab = "SP")
-    for(i in 1:alltv){
-        if(i <= 3){
-            polygon(c(lo[[i]]$TSB, rev(up[[i]]$TSB)), c(lo[[i]]$SP, rev(up[[i]]$SP)), border = NA,
-                    col = rgb(t(col2rgb(cols[i])/255), alpha = 0.2))
-        }
-        lines(meds[[i]]$TSB, meds[[i]]$SP, col=cols[i], lwd=2)
+plot_iamse_cw <- function(dat, set, resMSE,
+                         trendline = FALSE, uncert = TRUE, med = TRUE,
+                         hcrs = NA, ylim = NULL, plot.legend = NULL,
+                         labs = NULL, cols = NULL,
+                         yaxt = "s", xaxt = "s", lty.trend = 3,
+                         leg.pos = "topleft", leg.ncol = 1,
+                         leg.cex = 0.85, leg.bg = NA,
+                         ylab = NULL, xlab = "Year", ...) {
+    legacy_ts(dat, set, resMSE, "CW", trendline, uncert, med, hcrs, ylim,
+              plot.legend, labs, cols, yaxt, xaxt, leg.pos, leg.ncol, leg.cex,
+              leg.bg, ylab, xlab, ...)
+}
+
+#' @rdname plot_iamse_cw
+#' @export
+plot_iamse_b <- function(dat, set, resMSE,
+                        trendline = FALSE, uncert = TRUE, med = TRUE,
+                        hcrs = NA, ylim = NULL, plot.legend = NULL,
+                        labs = NULL, cols = NULL,
+                        yaxt = "s", xaxt = "s", lty.trend = 3,
+                        leg.pos = "topleft", leg.ncol = 1,
+                        leg.cex = 0.85, leg.bg = NA,
+                        ylab = NULL, xlab = "Year", ...) {
+    legacy_ts(dat, set, resMSE, "TSB", trendline, uncert, med, hcrs, ylim,
+              plot.legend, labs, cols, yaxt, xaxt, leg.pos, leg.ncol, leg.cex,
+              leg.bg, ylab, xlab, ...)
+}
+
+#' @rdname plot_iamse_cw
+#' @export
+plot_iamse_f <- function(dat, set, resMSE,
+                        trendline = FALSE, uncert = TRUE, med = TRUE,
+                        hcrs = NA, ylim = NULL, plot.legend = NULL,
+                        labs = NULL, cols = NULL,
+                        yaxt = "s", xaxt = "s", lty.trend = 3,
+                        leg.pos = "topleft", leg.ncol = 1,
+                        leg.cex = 0.85, leg.bg = NA,
+                        ylab = NULL, xlab = "Year", ...) {
+    legacy_ts(dat, set, resMSE, "FM", trendline, uncert, med, hcrs, ylim,
+              plot.legend, labs, cols, yaxt, xaxt, leg.pos, leg.ncol, leg.cex,
+              leg.bg, ylab, xlab, ...)
+}
+
+
+#' Overview of an MSE
+#'
+#' @description `plot_iamse()` draws several time series of an MSE one above
+#'   the other with a common time axis and a single legend: by default
+#'   fishing mortality, catch and total biomass, see [plot_iamse_ts()].
+#'
+#' @param dat,set,resMSE Data, settings and result of [run_mse()].
+#' @param what Quantities, see `quant` in [plot_iamse_ts()]. Default
+#'   `c("FM", "CW", "TSB")`.
+#' @param rel Logical; relative to the reference points. Default `FALSE`.
+#' @param hcrs Names or positions of the rules to plot. Default: all.
+#' @param ... Further arguments to [plot_iamse_ts()], e.g. `bands` or `cols`.
+#'
+#' @return Invisibly `NULL`. The graphical parameters are restored.
+#' @seealso [plot_iamse_ts()], [plot_iamse_kobe()], [plot_iamse_tradeoff()]
+#' @examples
+#' \donttest{
+#' data(stocklist)
+#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' set <- check_set()
+#' set$nysim <- 10; set$nrep <- 10
+#' set$noise$time$R <- c(0.5, 0.3, 1)
+#' dat <- est_ref_levels(dat, set, stochastic = FALSE)
+#' set$hcr <- list(def_hcr_ref(set. = set),
+#'                 def_hcr_ref(consF = "fmsy", set. = set),
+#'                 def_hcr_ref(fracFmsy = 0.5, set. = set))
+#' res <- run_mse(dat, set, verbose = FALSE)
+#' plot_iamse(dat, set, res)
+#' plot_iamse(dat, set, res, rel = TRUE)
+#' }
+#' @export
+plot_iamse <- function(dat, set, resMSE, what = c("FM", "CW", "TSB"),
+                      rel = FALSE, hcrs = NULL, ...){
+    n <- length(what)
+    res <- select_hcrs(resMSE, hcrs)
+    nh <- length(res)
+    ## legend above the panels: as many columns as fit the figure
+    if(nh > 4){
+        lw <- max(graphics::strwidth(names(res), units = "inches", cex = 0.85)) +
+            0.4   ## line symbol and gap
+        lcol <- max(1, min(nh, floor(0.95 * graphics::par("din")[1] / lw)))
+        lrow <- ceiling(nh / lcol)
     }
+    op <- iamse_par(mfrow = c(n, 1),
+                    oma = c(3, 0, if(nh > 4) 0.6 + 1.25 * lrow else 0.5, 0),
+                    mar = c(0.6, 4.2, 0.6, 1))
+    on.exit(graphics::par(op))
+    for(k in seq_len(n)){
+        plot_iamse_ts(dat, set, resMSE, quant = what[k], rel = rel, hcrs = hcrs,
+                     xlab = "", xaxt = if(k == n) "s" else "n",
+                     plot.legend = FALSE, direct.labels = nh <= 4, ...)
+    }
+    graphics::mtext("Year", side = 1, line = 1.8, outer = TRUE,
+                    col = iamse_col("ink"), cex = 0.8)
+    if(nh > 4){
+        all <- names(resMSE)
+        graphics::par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0),
+                      mar = c(0, 0, 0, 0), new = TRUE)
+        graphics::plot.new()
+        iamse_legend("top", names(res), hcr_cols(all, names(res)),
+                     lty = hcr_lty(all, names(res)), ncol = lcol,
+                     xpd = NA)
+    }
+    invisible(NULL)
+}
+
+
+#' Kobe plot of an MSE
+#'
+#' @description `plot_iamse_kobe()` shows the stock status, \eqn{B/B_{MSY}}
+#'   against \eqn{F/F_{MSY}}: the median trajectory of each harvest control
+#'   rule over the projection (a point marks its end) and, in navy, the
+#'   historical period. The quadrants are tinted: overfished and subject to
+#'   overfishing (top left), and neither (bottom right).
+#'
+#' @param dat,set,resMSE Data, settings and result of [run_mse()].
+#' @param hcrs Names or positions of the rules to plot. Default: all.
+#' @param hist Number of the last historical years to draw. Default `10`;
+#'   `0` for none.
+#' @param cols Colours of all rules. Default [iamse_cols()].
+#' @param xlim,ylim Axis limits.
+#' @param plot.legend Logical; legend. Default `TRUE`.
+#' @param leg.pos Legend position. Default `"topright"`.
+#'
+#' @return Invisibly `NULL`.
+#' @seealso [plot_iamse()], [plot_iamse_ts()]
+#' @export
+plot_iamse_kobe <- function(dat, set, resMSE, hcrs = NULL, hist = 10,
+                           cols = NULL, xlim = NULL, ylim = NULL,
+                           plot.legend = TRUE, leg.pos = "topright"){
+    all <- names(resMSE)
+    res <- select_hcrs(resMSE, hcrs)
+    nms <- names(res)
+    colsA <- hcr_cols(all, nms, cols)
+    ny <- dat$ny
+    nyall <- ny + set$nysim
+    refs <- extend_refs(dat$ref, nyall)
+    med <- function(m) apply(m[, 1:nyall, drop = FALSE], 2, stats::median, na.rm = TRUE)
+    bb <- lapply(res, function(m) med(ts_values(m, "TSB", TRUE, refs)))
+    ff <- lapply(res, function(m) med(ts_values(m, "FM", TRUE, refs)))
+    yh <- if(hist > 0) max(1, ny - hist + 1):ny else integer(0)
+    ys <- ny:nyall
+    if(is.null(xlim)) xlim <- c(0, max(2, 1.05 * unlist(lapply(bb, `[`, c(yh, ys))), na.rm = TRUE))
+    if(is.null(ylim)) ylim <- c(0, max(2, 1.05 * unlist(lapply(ff, `[`, c(yh, ys))), na.rm = TRUE))
+    empty_panel(xlim, ylim, xlab = "B / Bmsy", ylab = "F / Fmsy", grid = FALSE)
+    usr <- graphics::par("usr")
+    tint <- function(x0, x1, y0, y1, col)
+        graphics::rect(x0, y0, x1, y1, col = grDevices::adjustcolor(col, 0.12),
+                       border = NA)
+    tint(usr[1], 1, 1, usr[4], "#C0392B")           ## overfished, overfishing
+    tint(1, usr[2], usr[3], 1, "#2E8B57")           ## neither
+    tint(usr[1], 1, usr[3], 1, "#D4A017")
+    tint(1, usr[2], 1, usr[4], "#D4A017")
+    graphics::abline(v = 1, h = 1, col = iamse_col("ref"), lty = 2)
+    ink <- iamse_col("ink")
+    if(length(yh) > 1){
+        graphics::lines(bb[[1]][yh], ff[[1]][yh], col = ink, lwd = 1.5)
+        graphics::points(bb[[1]][yh[1]], ff[[1]][yh[1]], pch = 21, bg = "white",
+                         col = ink, cex = 0.9)
+    }
+    for(i in seq_along(nms)){
+        graphics::lines(bb[[i]][ys], ff[[i]][ys], col = colsA[i], lwd = 2)
+        n <- length(ys)
+        graphics::points(bb[[i]][ys[n]], ff[[i]][ys[n]], pch = 21, bg = colsA[i],
+                         col = "white", lwd = 1.5, cex = 1.5)
+    }
+    if(plot.legend)
+        iamse_legend(leg.pos, c(if(length(yh) > 1) "history", nms),
+                     c(if(length(yh) > 1) ink, colsA), bg = "white")
+    invisible(NULL)
+}
+
+
+#' Distributions over replicates
+#'
+#' @description `plot_iamse_boxplot()` compares the harvest control rules by
+#'   the distribution over replicates of a quantity averaged over years, by
+#'   default over the projection: one box per rule (median, quartiles,
+#'   whiskers to 1.5 times the interquartile range).
+#'
+#' @param dat,set,resMSE Data, settings and result of [run_mse()].
+#' @param quant Quantity, see [plot_iamse_ts()]. Default `"CW"`.
+#' @param rel Logical; relative to the reference points. Default `FALSE`.
+#' @param years Years to average over. Default: the projection.
+#' @param stat Function that summarises the years of a replicate. Default
+#'   [mean()].
+#' @param hcrs Names or positions of the rules to plot. Default: all.
+#' @param cols Colours of all rules. Default [iamse_cols()].
+#' @param ylab,ylim,main Axis label, limits and title.
+#' @param horizontal Logical; horizontal boxes. Default `FALSE`.
+#'
+#' @return Invisibly, the values (replicates x rules).
+#' @seealso [plot_iamse_ts()], [est_metrics()]
+#' @export
+plot_iamse_boxplot <- function(dat, set, resMSE, quant = "CW", rel = FALSE,
+                              years = NULL, stat = mean, hcrs = NULL,
+                              cols = NULL, ylab = NULL, ylim = NULL,
+                              main = NULL, horizontal = FALSE){
+    all <- names(resMSE)
+    res <- select_hcrs(resMSE, hcrs)
+    nms <- names(res)
+    colsA <- hcr_cols(all, nms, cols)
+    ny <- dat$ny
+    nyall <- ny + set$nysim
+    if(is.null(years)) years <- (ny + 1):nyall
+    refs <- extend_refs(dat$ref, nyall)
+    vals <- lapply(res, function(m)
+        apply(ts_values(m, quant, rel, refs)[, years, drop = FALSE], 1, stat, na.rm = TRUE))
+    if(is.null(ylab)) ylab <- if(rel) ts.rlab[[quant]] else ts.lab[[quant]]
+    if(is.null(ylim)) ylim <- c(0, 1.05 * max(unlist(vals), na.rm = TRUE))
+    nh <- length(nms)
+    lim <- c(0.4, nh + 0.6)
+    if(horizontal){
+        op <- graphics::par(mar = replace(graphics::par("mar"), 2,
+                                          max(graphics::par("mar")[2],
+                                              max(nchar(nms)) * 0.5 + 1)))
+        on.exit(graphics::par(op))
+        graphics::plot(NA, xlim = ylim, ylim = lim, xlab = ylab, ylab = "",
+                       yaxt = "n", bty = "n", main = main)
+        graphics::abline(v = graphics::axTicks(1), col = iamse_col("grid"))
+        graphics::axis(2, at = seq_len(nh), labels = nms, lwd = 0)
+    }else{
+        empty_panel(lim, ylim, ylab = ylab, xaxt = "n", main = main)
+        graphics::axis(1, at = seq_len(nh), labels = nms, lwd = 0,
+                       col.axis = iamse_col("ink"))
+    }
+    if(rel) if(horizontal) graphics::abline(v = 1, lty = 2, col = iamse_col("ref")) else
+                graphics::abline(h = 1, lty = 2, col = iamse_col("ref"))
+    graphics::boxplot(vals, at = seq_len(nh), add = TRUE, axes = FALSE,
+                      horizontal = horizontal, boxwex = 0.5, staplewex = 0,
+                      col = grDevices::adjustcolor(colsA, 0.25), border = colsA,
+                      medcol = colsA, medlwd = 2.5, whisklty = 1, outpch = 16,
+                      outcex = 0.6, outcol = grDevices::adjustcolor(colsA, 0.6))
+    invisible(do.call(cbind, vals))
+}
+
+
+#' Reference points
+#'
+#' @description `plot_iamse_refs()` shows the reference points estimated by
+#'   [est_ref_levels()] over the historical years, and the projection years
+#'   with given conditions ([add_future()]; after the dashed line): one panel per reference
+#'   level, a line for the reference point of each year (they change with
+#'   time-varying processes) and, for stochastic reference points, a band for
+#'   the 80% interval over the replicates.
+#'
+#' @param dat Data with reference points ([est_ref_levels()]).
+#' @param refs Reference levels to plot. Default: `Fmsy`, `MSY`, `Bmsy` and
+#'   `B0`, as far as estimated.
+#' @param col Colour. Default the first colour of [iamse_cols()].
+#'
+#' @return Invisibly `NULL`. The graphical parameters are restored.
+#' @seealso [est_ref_levels()], [plot_iamse_prod()]
+#' @export
+plot_iamse_refs <- function(dat, refs = c("Fmsy", "MSY", "Bmsy", "B0"),
+                           col = iamse_cols(1)){
+    if(is.null(dat$ref)) stop("No reference points in dat, see est_ref_levels().")
+    refs <- intersect(refs, names(dat$ref))
+    n <- length(refs)
+    op <- iamse_par(mfrow = grDevices::n2mfrow(n))
+    on.exit(graphics::par(op))
+    ny <- nrow(dat$ref)
+    yr <- if(is.null(dat$refyear)) rep(1, ny) else dat$refyear
+    for(r in refs){
+        y <- dat$ref[[r]]
+        dist <- dat$refdist[[r]]
+        lo <- up <- NULL
+        if(!is.null(dist) && nrow(dist) > 1){
+            q <- apply(dist, 2, stats::quantile, probs = c(0.1, 0.9), na.rm = TRUE)
+            lo <- q[1, yr]; up <- q[2, yr]
+        }
+        ylim <- c(0, 1.08 * max(c(y, up), na.rm = TRUE))
+        empty_panel(c(1, ny), ylim, xlab = "Year", ylab = r)
+        if(!is.null(lo)) band(seq_len(ny), lo, up, grDevices::adjustcolor(col, 0.2))
+        ## conditions given for the projection (add_future())
+        if(!is.null(dat$ny) && ny > dat$ny)
+            graphics::abline(v = dat$ny + 0.5, lty = 2, col = iamse_col("ref"))
+        graphics::lines(seq_len(ny), y, type = "s", col = col, lwd = 2)
+    }
+    invisible(NULL)
+}
+
+
+#' Life history of the operating model
+#'
+#' @description `plot_iamse_lh()` shows the processes at age of the operating
+#'   model: natural mortality (annual rate), selectivity, maturity and weight,
+#'   against the age of each age-season group. With time-varying processes,
+#'   one line for each of `years` (by default the first year and the years in
+#'   which a process changes).
+#'
+#' @param dat Data object as returned by [check_dat()].
+#' @param years Years to show. Default: the first year and each year in
+#'   which natural mortality, its age pattern, selectivity or weight change
+#'   (at most eight).
+#' @param cols Colours of the years. Default [iamse_cols()].
+#'
+#' @return Invisibly `NULL`. The graphical parameters are restored.
+#' @seealso [check_dat()], [plot_iamse_refs()]
+#' @export
+plot_iamse_lh <- function(dat, years = NULL, cols = NULL){
+    ny <- dat$ny
+    ns <- dat$ns
+    age <- as_age_season(dat$ages)
+    ag <- length(age)
+    pick <- function(x, y){
+        if(is.list(x)) x <- x[[min(y, length(x))]]
+        if(is.matrix(x) && ncol(x) == ny && nrow(x) == ag) return(x[, y])
+        as_age_season(x)
+    }
+    Mrow <- function(y) dat$M[min(y, nrow(dat$M)), (seq_len(ag) - 1) %% ns + 1] * ns
+    proc <- function(y) list(M = Mrow(y) * pick(dat$Msel, y),
+                             Selectivity = pick(dat$sel, y),
+                             Maturity = as_age_season(dat$mat),
+                             Weight = pick(dat$weight, y))
+    if(is.null(years)){
+        key <- vapply(seq_len(ny), function(y)
+            paste(format(unlist(proc(y)), digits = 8), collapse = "_"), "")
+        years <- which(!duplicated(key))
+        if(length(years) > 8) years <- years[seq_len(8)]
+    }
+    pr <- lapply(years, proc)
+    colsY <- if(is.null(cols)) iamse_cols(length(years)) else rep_len(cols, length(years))
+    op <- iamse_par(mfrow = c(2, 2))
+    on.exit(graphics::par(op))
+    labs <- c(M = "Natural mortality (annual)", Selectivity = "Selectivity",
+              Maturity = "Maturity", Weight = "Weight")
+    for(k in names(labs)){
+        v <- lapply(pr, `[[`, k)
+        empty_panel(range(age), c(0, 1.05 * max(unlist(v), na.rm = TRUE)),
+                    xlab = "Age", ylab = labs[[k]])
+        for(i in seq_along(v))
+            graphics::lines(age, v[[i]], col = colsY[i], lwd = 2)
+        if(k == "M" && length(years) > 1)
+            iamse_legend("topright", paste("year", years), colsY)
+    }
+    invisible(NULL)
+}
+
+
+#' Production curves
+#'
+#' @description `plot_iamse_prod()` draws the production curves estimated by
+#'   [est_productivity()]: surplus production against total biomass, the
+#'   median and, for stochastic curves, the interval over replicates. One
+#'   curve for each combination of time-varying processes, labelled by its
+#'   years; a point marks MSY and a cross \eqn{B_{lim}}.
+#'
+#' @param prod Result of [est_productivity()].
+#' @param cols Colours of the curves. Default [iamse_cols()].
+#' @param labs Labels of the curves. Default: their years.
+#' @param leg.pos Legend position. Default `"topright"`.
+#'
+#' @return Invisibly `NULL`.
+#' @seealso [est_productivity()]
+#' @export
+plot_iamse_prod <- function(prod, cols = NULL, labs = NULL, leg.pos = "topright"){
+    meds <- prod$meds
+    n <- length(meds)
+    lo <- prod$lo; up <- prod$up
+    colsC <- if(is.null(cols)) iamse_cols(n) else rep_len(cols, n)
+    if(is.null(labs)){
+        labs <- vapply(seq_len(n), function(i){
+            y <- which(prod$year == i)
+            if(length(y) == 0) "" else if(length(y) == 1 || all(diff(y) == 1))
+                paste0("years ", min(y), if(length(y) > 1) paste0("-", max(y)))
+            else paste("years", paste(range(y), collapse = "-"), "(not all)")
+        }, "")
+    }
+    st <- isTRUE(prod$stochastic)
+    rows <- function(i){
+        ok <- is.finite(meds[[i]]$TSB) & is.finite(meds[[i]]$SP) & meds[[i]]$SP >= 0
+        if(st) ok <- ok & is.finite(lo[[i]]$SP) & is.finite(up[[i]]$SP)
+        which(ok)
+    }
+    xs <- unlist(lapply(seq_len(n), function(i) meds[[i]]$TSB[rows(i)]))
+    ys <- unlist(lapply(seq_len(n), function(i)
+        c(meds[[i]]$SP[rows(i)], if(st) up[[i]]$SP[rows(i)])))
+    empty_panel(c(0, 1.04 * max(xs)), c(0, 1.08 * max(ys)),
+                xlab = "Total biomass", ylab = "Surplus production")
+    for(i in seq_len(n)){
+        r <- rows(i)
+        d <- meds[[i]][r, ]
+        ## interval of the surplus production at each F, at the median biomass
+        if(st) band(d$TSB, pmax(lo[[i]]$SP[r], 0), up[[i]]$SP[r],
+                    grDevices::adjustcolor(colsC[i], 0.18))
+        graphics::lines(d$TSB, d$SP, col = colsC[i], lwd = 2)
+        j <- which.max(d$SP)
+        graphics::points(d$TSB[j], d$SP[j], pch = 21, bg = colsC[i], col = "white",
+                         lwd = 1.5, cex = 1.4)
+        if(!is.null(prod$blim) && is.finite(prod$blim[i]))
+            graphics::points(prod$blim[i], stats::approx(d$TSB, d$SP, prod$blim[i],
+                                                         ties = mean)$y,
+                             pch = 4, col = colsC[i], lwd = 2)
+    }
+    if(n > 1) iamse_legend(leg.pos, labs, colsC)
+    invisible(NULL)
 }

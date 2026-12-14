@@ -1,4 +1,143 @@
 url: https://tokami.github.io/iamse/
+
+authors:
+  Tobias Mildenberger:
+    href: https://github.com/tokami
+
 template:
   bootstrap: 5
+  math-rendering: mathjax
+  light-switch: yes
+  bslib:
+    primary: '#0769A2'
+    border-radius: 0.5rem
+    btn-border-radius: 0.25rem
+    danger: '#922943'
 
+development:
+  mode: auto
+
+navbar:
+  structure:
+    left:  [intro, reference, articles, news]
+    right: [search, github, lightswitch]
+
+home:
+  title: Intra-annual management strategy evaluation for fish stocks
+  sidebar:
+    structure: [links, license, citation, authors, funding, dev]
+    components:
+      funding:
+        title: Funding
+        text: The development of *iamse* was co-funded by the European Union.
+
+figures:
+  bg: white
+
+articles:
+- title: Getting started
+  navbar: ~
+  contents:
+  - iamse
+  - tutorial
+- title: Operating model
+  navbar: Operating model
+  contents:
+  - stock
+  - seasons
+  - timevarying
+  - conditioning
+- title: Management
+  navbar: Management
+  contents:
+  - hcrs
+
+reference:
+- title: Package
+  contents:
+  - iamse
+- title: Data and settings
+  desc: Validate and expand the life-history inputs (`dat`) and the simulation settings (`set`); conditions of the projection years.
+  contents:
+  - fishbase_stock
+  - check_dat
+  - check_set
+  - add_future
+  - stocklist
+- title: Reference points and productivity
+  desc: Deterministic and stochastic reference points, production curves and depletion.
+  contents:
+  - est_ref_levels
+  - est_productivity
+  - est_depletion
+  - get_ssb0
+  - get_leslie_r
+- title: Conditioning
+  desc: Condition the historic fishing mortality of the operating model on a SPiCT or SAM assessment.
+  contents:
+  - condition_on_spict
+  - check_spict_dat
+  - get_spict_targets
+  - condition_on_sam
+  - get_sam_targets
+  - print.iamse.cond
+  - spict_reportmode1_ok
+- title: Harvest control rules
+  desc: >
+    Built-in rules return objects of class `hcr`; custom rules are made with `hcr()`.
+    Put one or more rules into `set$hcr` as a list.
+  contents:
+  - hcr
+  - hcr_ids
+  - starts_with("def_hcr")
+  - est_tac
+  - get_tacs
+  - get_f
+- title: Running the MSE
+  contents:
+  - run_mse
+  - combine_res_mse
+  - thin_res_mse
+  - summary.iamse
+- title: Performance metrics
+  contents:
+  - est_metrics
+  - est_cons_mets
+  - get_converged
+- title: Plotting
+- subtitle: MSE results
+  contents:
+  - plot_iamse
+  - plot_iamse_ts
+  - plot_iamse_cw
+  - plot_iamse_kobe
+  - plot_iamse_boxplot
+  - plot_iamse_tradeoff
+  - plot_iamse_quant
+- subtitle: Operating model
+  contents:
+  - plot_iamse_lh
+  - plot_iamse_refs
+  - plot_iamse_prod
+  - plot_iamse_conditioning
+- subtitle: Colours and graphical parameters
+  contents:
+  - iamse_cols
+  - iamse_par
+- title: Operating model
+  desc: Population dynamics underlying the simulations.
+  contents:
+  - init_pop
+  - advance_pop
+  - sim_pop
+  - init_dist_r
+  - baranov
+  - rec_func
+  - sbr
+  - f_pat
+- title: Noise and uncertainty
+  contents:
+  - gen_noise
+  - get_errs
+  - mu_conv
+  - sd_conv

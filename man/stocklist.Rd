@@ -5,16 +5,34 @@
 \alias{stocklist}
 \title{Example stock list for iamse}
 \format{
-A list with components such as:
+A named list of three stocks, each a list of parameters:
 \describe{
-  \item{mlh}{A data frame with stock-level life-history parameters.}
+\item{flh}{fast life history}
+\item{mlh}{medium life history (pollack, \emph{Pollachius pollachius})}
+\item{slh}{slow life history}
 }
+The parameters read by \code{\link[=check_dat]{check_dat()}} are \code{Linf} and \code{K} (von Bertalanffy
+growth, cm and 1/year), \code{amax} (maximum age), \code{M} (natural mortality),
+\code{Lm50}, \code{Lm95} (length at 50\% and 95\% maturity, also used for gear
+selectivity, as no \code{Ls50}/\code{Ls95} are given), \code{lwa}, \code{lwb} (length-weight
+relationship), \code{h} (steepness), \code{pzbm}, \code{q}, \code{ny}, \code{binwidth} and \code{CVlen}.
+\code{R0} is not given and defaults to \code{1e6} (\code{logR0}). The other components,
+including duplicates such as \code{linf}, \code{k} and \code{a0}, are kept from the source
+of the table and are not used by iamse.
+
+\code{M} is the average natural mortality of the adults; \code{\link[=check_dat]{check_dat()}} scales
+Gislason's size-dependent natural mortality to it, so younger fish have a
+higher M.
+
+The maturity lengths \code{Lm50}, \code{Lm95} of \code{slh} (52.7 and 57.4 cm) exceeded
+its \code{Linf} (28.7 cm), so no fish ever matured; they have been replaced by
+the table's \code{L50}, \code{L95} (16.3 and 20.7 cm).
 }
 \usage{
 data(stocklist)
 }
 \description{
-A list with example life-history and stock information used in
-iamse examples and tests.
+Life-history parameters of three example stocks, for use with
+\code{\link[=check_dat]{check_dat()}}: \code{dat <- check_dat(stocklist$mlh)}.
 }
 \keyword{datasets}

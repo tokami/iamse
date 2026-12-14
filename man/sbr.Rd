@@ -2,17 +2,52 @@
 % Please edit documentation in R/refs.R
 \name{sbr}
 \alias{sbr}
-\title{sbr}
+\title{Spawning output and yield per recruit}
 \usage{
-sbr(FM, dat, out = 0)
+sbr(FM, dat, out = 0, year = NULL)
 }
 \arguments{
-\item{FM}{info}
+\item{FM}{Annual fishing mortality (fully selected); a vector gives one
+result per value.}
 
-\item{dat}{info}
+\item{dat}{Data list as returned by \code{\link[=check_dat]{check_dat()}}.}
 
-\item{out}{info}
+\item{out}{\code{0} (default) for the spawning output per recruit, otherwise
+the yield per recruit.}
+
+\item{year}{Conditions of this year (natural mortality, selectivity,
+weights). Default \code{NULL}: as in the reference point simulations,
+per-year weights, M, \code{h} and \code{R0} averaged over the historical years
+(see \code{\link[=est_ref_levels]{est_ref_levels()}}) and the first element of \code{dat$Msel} and
+\code{dat$sel}.}
+}
+\value{
+The spawning output or yield per recruit, one value per element
+of \code{FM}.
 }
 \description{
-sbr
+\code{sbr()} computes the equilibrium spawning output or yield
+per recruit of the operating model under a constant fishing mortality:
+the same age-season dynamics as \code{\link[=init_pop]{init_pop()}} and \code{\link[=sim_pop]{sim_pop()}}, i.e. with
+seasons, the plus group, the spawning maturity (\code{dat$matw}, see
+\code{\link[=check_dat]{check_dat()}}), fecundity, the mortality before spawning (\code{dat$pzbm})
+and the catch weight (\code{dat$weightF}).
+}
+\details{
+Recruitment is one fish per year, split over the seasons by
+\code{dat$spawning}. The spawning output per recruit is
+\eqn{\sum N w m f e^{-p_{zbm} Z}} at the start of each spawning season,
+averaged over the spawning seasons with the weights \code{dat$spawning}; the
+yield per recruit is the annual catch in weight. Without noise and with
+\code{dat$SR = "average"}, \code{\link[=sim_pop]{sim_pop()}} with \code{R0 = 1} converges to these
+values.
+}
+\examples{
+dat <- check_dat(stocklist$mlh, verbose = FALSE)
+## spawning potential ratio at F = 0.2
+sbr(0.2, dat) / sbr(0, dat)
+## yield per recruit curve
+fs <- seq(0, 1, 0.1)
+plot(fs, sbr(fs, dat, out = 1), type = "l", xlab = "F", ylab = "YPR")
+
 }

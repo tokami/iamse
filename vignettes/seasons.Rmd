@@ -1,0 +1,286 @@
+---
+title: "Intra-annual dynamics"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Intra-annual dynamics}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "##",
+  fig.width = 7,
+  fig.height = 4.5,
+  dev = "png",
+  dev.args = list(bg = "white")
+)
+## white background behind the plots, also in the dark mode of the website
+knitr::knit_hooks$set(plot = function(x, options) {
+  paste0("<div style='background:white; padding:0.5rem; display:inline-block;'>",
+         knitr::hook_plot_html(x, options), "</div>")
+})
+set.seed(123)
+```
+
+# Introduction
+
+Most operating models advance a fish stock one year at a time. For
+long-lived species that is usually adequate, but for short-lived species
+growth, natural mortality, fishing and spawning all change within the year,
+and an annual model can misrepresent them. **iamse** divides each year into
+`dat$ns` seasons and follows every age-season group through them.
+
+This vignette shows
+
+1. how seasons are set up and what the seasonal inputs mean,
+2. how much the time step changes the reference points of a short-lived
+   stock,
+3. seasonal natural and fishing mortality in the historical period,
+4. the timing of surveys and catch observations, and
+5. what happens in a management strategy evaluation when the reference points
+   come from an annual model but the stock follows seasonal dynamics.
+
+```{r}
+library(iamse)
+```
+
+# A short-lived stock
+
+We use a sprat-like stock: fast growth, high natural mortality and a
+maximum age of five years.
+
+```{r}
+sprat <- list(
+  Linf = 15, K = 0.6, t0 = -0.5,   ## von Bertalanffy growth (cm, 1/year)
+  amax = 5,                        ## maximum age (years)
+  M = 0.9,                         ## annual natural mortality
+  Lm50 = 9, Lm95 = 11,             ## maturity at length
+  Ls50 = 8, Ls95 = 10,             ## gear selectivity at length
+  lwa = 0.006, lwb = 3.1,          ## length-weight relationship
+  h = 0.7, R0 = 1e9,               ## Beverton-Holt steepness, recruitment
+  ny = 30, CVlen = 0.1, binwidth = 0.5
+)
+```
+
+# Setting up seasons
+
+The number of seasons is set with `ns` before `check_dat()`. With quarterly
+seasons, every age class is split into four age-season groups:
+
+```{r}
+d <- sprat
+d$ns <- 4
+dat <- check_dat(d, verbose = FALSE)
+
+dat$asmax          ## number of age-season groups: (amax + 1) * ns
+round(dat$ages, 3) ## mean age of each age class (rows) in each season
+dat$spawning       ## proportion of recruitment per season
+```
+
+Recruitment enters at the start of the first season. Natural and fishing
+mortality are given per season: `dat$M` and `dat$FM` are matrices with one
+row per year and one column per season. A scalar `M` is interpreted as
+annual and spread equally over the seasons:
+
+```{r}
+dim(dat$M)
+dat$M[1, ]
+```
+
+**Convention: season 1 is the spawning season.** The columns of `dat$M` and
+`dat$FM` count seasons since spawning. With a single spawning season in
+season 1 (the default) that is the same as the calendar season, so define
+the model year to start when the stock spawns. Survey and catch timing
+(below) are given as fractions of that year. Setting `dat$spawning` to
+another season only relabels the calendar; spawning spread over several
+seasons is not yet supported consistently.
+
+# The time step matters for reference points
+
+Reference points for different numbers of seasons, with everything else
+unchanged:
+
+```{r}
+set <- check_set()
+set$refYears <- 150      ## years simulated per reference point evaluation
+set$refYearsMSY <- 50    ## years at the end used for long-term means
+
+refs <- sapply(c(annual = 1, halfyear = 2, quarter = 4, month = 12),
+               function(ns){
+  d <- sprat
+  d$ns <- ns
+  r <- est_ref_levels(check_dat(d, verbose = FALSE), set)$ref[1, ]
+  c(Fmsy = r$Fmsy, MSY = r$MSY / 1e9, B0 = r$B0 / 1e9)
+})
+round(refs, 3)
+```
+
+The annual model puts \(F_{MSY}\) at `r round(refs["Fmsy", "annual"], 2)`,
+the quarterly model at `r round(refs["Fmsy", "quarter"], 2)` and the monthly
+model at `r round(refs["Fmsy", "month"], 2)`. In an annual model all fish of
+an age class are caught at the size they reach at the start of the year and
+die from natural mortality at once; with seasons, fish grow into the fishery
+gradually while natural mortality acts continuously. For this stock, an
+annual model overestimates how much fishing it can sustain by about
+`r round(100 * (refs["Fmsy", "annual"] / refs["Fmsy", "quarter"] - 1), -1)`%.
+The difference shrinks quickly from one to four seasons, so quarterly
+seasons are a reasonable default for short-lived species.
+
+# Seasonal natural mortality
+
+Predation often varies over the year. Here natural mortality is twice as
+high in the second half of the year, with the same annual total:
+
+```{r}
+d <- sprat
+d$ns <- 4
+datM <- check_dat(d, verbose = FALSE)
+shape <- c(1, 1, 2, 2)
+datM$M <- matrix(sprat$M * shape / sum(shape), datM$ny, 4, byrow = TRUE)
+datM$M[1, ]
+
+rbind(even = unlist(est_ref_levels(dat, set)$ref[1, ]),
+      seasonal = unlist(est_ref_levels(datM, set)$ref[1, ]))[
+  , c("Fmsy", "MSY", "Bmsy", "B0")]
+```
+
+With most natural mortality late in the year, fish survive the first
+half-year after spawning better, which raises the yield the stock can
+produce.
+
+# Seasonal fishing in the historical period
+
+The historical fishing mortality `dat$FM` can follow any seasonal pattern.
+`check_dat()` creates the fishing history of a developing fishery, peaking
+at the natural mortality of the exploited ages and spread equally over the
+seasons; here we keep its annual level and concentrate fishing in the second
+half of the year:
+
+```{r}
+d <- sprat
+d$ns <- 4
+d$catchSeasons <- 4          ## quarterly catch observations
+d$surveyTimes <- c(1/8, 5/8) ## mid-Q1 and mid-Q3 surveys
+dat <- check_dat(d, verbose = FALSE)
+
+Fannual <- rowSums(dat$FM)
+dat$FM <- outer(Fannual, c(0.1, 0.2, 0.4, 0.3))
+round(tail(dat$FM, 2), 3)
+```
+
+`init_pop()` simulates the historical period. The result has biomass, catch
+and recruitment per year and season:
+
+```{r}
+set <- check_set()
+set$errs <- list(time = get_errs(dat, set, 1:dat$ny),
+                 rep = get_errs(dat, set, 1, rep = TRUE))
+pop <- init_pop(dat, set, verbose = FALSE)
+
+dim(pop$TSB)
+yrs <- 21:30
+time <- rep(yrs, each = 4) + rep((0:3) / 4, length(yrs))
+par(mfrow = c(2, 1), mar = c(4, 4, 1, 1))
+plot(time, as.numeric(t(pop$TSB[yrs, ])) / 1e9, type = "b", pch = 16,
+     xlab = "Year", ylab = "Biomass (1e9)")
+plot(time, as.numeric(t(pop$CW[yrs, ])) / 1e9, type = "h", lwd = 4,
+     xlab = "Year", ylab = "Catch (1e9)")
+```
+
+Biomass rises after recruitment and through growth in the first half of the
+year and falls as fishing and natural mortality take over; catches follow
+the seasonal fishing pattern.
+
+# Observations: catches and surveys
+
+`dat$catchSeasons` sets whether catches are observed per season or per year,
+and `dat$surveyTimes` sets when surveys take place, as fractions of the
+year:
+
+```{r}
+str(pop$obs[c("obsC", "timeC", "obsI", "timeI")])
+```
+
+Two further settings control timing:
+
+- `dat$surveyBeforeAssessment` (one value per survey): whether a survey
+  takes place before the assessment of the same year and can be used for
+  the advice. By default the first survey is used in the same year and the
+  second only in the next.
+- `set$surveyBeforeRec`: whether a survey in the spawning season takes place
+  before or after the recruits enter.
+
+Survey indices follow \(I = q B^\beta\), with catchability `dat$q` and
+hyperstability `dat$beta` (1 by default, values below 1 mean the index
+declines less than the biomass).
+
+# Management strategy evaluation
+
+Finally, what happens if a stock with quarterly dynamics is managed with
+the \(F_{MSY}\) of an annual model? We estimate stochastic reference points
+for the quarterly operating model and compare fishing at its true
+\(F_{MSY}\) with fishing at the annual model's value.
+
+```{r}
+d <- sprat
+d$ns <- 4
+dat <- check_dat(d, verbose = FALSE)
+
+set <- check_set()
+set$nysim <- 20
+set$nrep <- 20
+set$seed <- 1
+set$noise$time$R <- c(0.6, 0.3, 1)   ## recruitment variability
+set$refYears <- 150
+set$refYearsMSY <- 50
+set$refN <- 20
+
+dat <- est_ref_levels(dat, set, ncores = 1)
+dat$ref$Blim <- 0.5 * dat$ref$Bmsy
+
+Fannual <- round(refs["Fmsy", "annual"], 2)
+c(quarterly = dat$ref$Fmsy[1], annual = Fannual)
+```
+
+`def_hcr_ref()` defines reference rules: no fishing, fishing at the
+operating model's \(F_{MSY}\), and fishing at a fixed F.
+
+```{r}
+set$hcr <- list(def_hcr_ref(set. = set),
+                def_hcr_ref(consF = "fmsy", set. = set),
+                def_hcr_ref(consF = Fannual, set. = set))
+hcr_ids(set$hcr)
+
+res <- run_mse(dat, set, verbose = FALSE)
+```
+
+```{r, fig.height = 7}
+plot_iamse(dat, set, res)
+```
+
+```{r}
+mets <- est_metrics(res, dat, set, mets = c("catch", "risk"))
+sapply(mets, function(x) x[, "mu"])
+```
+
+```{r, include = FALSE}
+mu <- sapply(mets, function(x) x[, "mu"])
+dcatch <- round(100 * (1 - mu["catch", 3] / mu["catch", "refFmsy"]))
+```
+
+The annual model's \(F_{MSY}\) produces `r dcatch`% less catch, and the
+probability of falling below \(B_{lim}\) is `r round(mu["risk", 3], 2)`
+instead of `r round(mu["risk", "refFmsy"], 2)`: on the flat top of the yield
+curve, overestimating \(F_{MSY}\) costs little catch and a lot of risk.
+
+# Current limitations
+
+- In the projection, the fishing mortality set by the TAC is spread equally
+  over the seasons; the seasonal pattern of `dat$FM` only applies to the
+  historical period. Reference points also assume equal fishing in all
+  seasons.
+- The advice of `set$assessmentTiming = k` covers seasons k to `ns` of the
+  assessment year and 1 to k - 1 of the next.
+- One spawning season, in season 1 (see the convention above).

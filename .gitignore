@@ -40,3 +40,11 @@ vignettes/*.pdf
 docs
 /doc/
 /Meta/
+
+# Compiled code (rebuilt on install)
+src/*.o
+src/*.so
+src/*.dll
+
+# Plots written by R when no device is open (tests, examples)
+Rplots.pdf

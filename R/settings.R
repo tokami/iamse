@@ -1,206 +1,100 @@
-#' check.set
+#' Check and complete the simulation settings
 #'
-#' @param set default NULL
+#' @description `check_set()` completes the settings list `set` of the
+#'   simulations with defaults: the noise of all processes and observations,
+#'   the settings of the reference point estimation, the number of
+#'   replicates and projection years and the timing of the advice. The
+#'   harvest control rules to evaluate are added to `set$hcr` afterwards.
+#'
+#' @param set List of settings; `NULL` (default) gives all defaults. Settings
+#'   that are already given are kept.
+#'
+#' @details Noise: `set$noise$time` holds the noise over time within a
+#'   replicate and `set$noise$rep` the noise between replicates (drawn once
+#'   per replicate). Each element is a vector `c(sd, rho, bias.cor)` of the
+#'   log-normal noise of [gen_noise()] (default `c(0, 0, 0)`, no noise):
+#'   `R` recruitment, `F` fishing mortality, `M` natural mortality, `H`
+#'   steepness, `R0` unfished recruitment, `Alpha`, `Beta` the parameters of
+#'   the stock-recruitment function, `Mat` maturity, `Sel` selectivity, `W`
+#'   weight, `Imp` implementation of the advice, `C` catch observations, `I`
+#'   index observations, `E` effort observations, and `CmvA`, `CmvL`,
+#'   `ImvA`, `ImvL` the multivariate noise of the catch and index
+#'   observations at age and length.
+#'
+#' Simulation:
+#' \describe{
+#'   \item{nysim, nrep}{Number of projection years (35) and replicates (50).}
+#'   \item{seed}{Seed of the simulations (`NA`: one is drawn by
+#'     [run_mse()]).}
+#'   \item{burnin}{Years simulated before the historical period, starting
+#'     from the equilibrium of the first year, to settle the stock under the
+#'     historical noise (500).}
+#'   \item{recordLast}{`0` (default) records the biomasses `TSBfinal`,
+#'     `SSBfinal`, `ESBfinal` at the start of the year, `1` at its end.}
+#'   \item{surveyBeforeRec}{Logical; whether the surveys take place before
+#'     the recruitment of a season (`FALSE`).}
+#'   \item{maxF}{Upper bound of the annual fishing mortality when solving
+#'     for the F of a TAC (5).}
+#' }
+#'
+#' Reference points, see [est_ref_levels()]:
+#' \describe{
+#'   \item{refN}{Number of stochastic replicates (1000).}
+#'   \item{refYears}{Years simulated to equilibrium (300, at least 100).}
+#'   \item{refYearsMSY}{Years at the end of these over which the yield is
+#'     averaged (100, less than `refYears`).}
+#'   \item{refMethod}{`"mean"` (default) or `"median"`, the average over
+#'     years and replicates.}
+#' }
+#'
+#' Timing of the advice:
+#' \describe{
+#'   \item{assessmentTiming}{Season in which the assessment takes place and
+#'     the advice is given (default 1). The advice covers one year from that
+#'     season: with `dat$ns = 4` and `assessmentTiming = 3`, seasons 3 and 4
+#'     of the advice year and seasons 1 and 2 of the next. Until then the
+#'     fishing mortality of the previous advice applies (in the first
+#'     projection year, the seasonal pattern of the last historical year).
+#'     Seasons are counted from the spawning season, see [check_dat()].}
+#'   \item{assessmentInterval}{Years between assessments (default 1).}
+#' }
+#'
+#' `assessmentIntYear`, `stab` and `spType` are set for backward
+#' compatibility and currently not used.
+#'
+#' @return The completed settings list `set`.
+#'
+#' @seealso [check_dat()], [gen_noise()], [run_mse()]
+#'
+#' @examples
+#' set <- check_set()
+#' set$nysim <- 20
+#' set$nrep <- 10
+#' set$noise$time$R <- c(0.6, 0.3, 1)  ## sd, rho, bias correction
 #'
 #' @export
-check.set <- function(set = NULL) {
+check_set <- function(set = NULL) {
 
     ## empty list
     if(is.null(set)) set <- list()
 
-    ## noise vectors (SD, rho, bias correction)
-    if(is.null(set$noise)){
-        set$noise <- list()
-    }
-
-    ## for noise over time
-    if(is.null(set$noise$time)){
-        set$noise$time <- list()
-    }
-    if(is.null(set$noise$time$R)){
-        set$noise$time$R <- c(0,0,0)
-    }else if(length(set$noise$time$R) != 3){
-        writeLines("'set$noise$time$R' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$F)){
-        set$noise$time$F <- c(0,0,0)
-    }else if(length(set$noise$time$F) != 3){
-        writeLines("'set$noise$time$F' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$M)){
-        set$noise$time$M <- c(0,0,0)
-    }else if(length(set$noise$time$M) != 3){
-        writeLines("'set$noise$time$M' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$H)){
-        set$noise$time$H <- c(0,0,0)
-    }else if(length(set$noise$time$H) != 3){
-        writeLines("'set$noise$time$H' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$R0)){
-        set$noise$time$R0 <- c(0,0,0)
-    }else if(length(set$noise$time$R0) != 3){
-        writeLines("'set$noise$time$R0' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$Alpha)){
-        set$noise$time$Alpha <- c(0,0,0)
-    }else if(length(set$noise$time$Alpha) != 3){
-        writeLines("'set$noise$time$Alpha' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$Beta)){
-        set$noise$time$Beta <- c(0,0,0)
-    }else if(length(set$noise$time$Beta) != 3){
-        writeLines("'set$noise$time$Beta' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$Mat)){
-        set$noise$time$Mat <- c(0,0,0)
-    }else if(length(set$noise$time$Mat) != 3){
-        writeLines("'set$noise$time$Mat' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$Sel)){
-        set$noise$time$Sel <- c(0,0,0)
-    }else if(length(set$noise$time$Sel) != 3){
-        writeLines("'set$noise$time$Sel' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$W)){
-        set$noise$time$W <- c(0,0,0)
-    }else if(length(set$noise$time$W) != 3){
-        writeLines("'set$noise$time$W' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$Imp)){
-        set$noise$time$Imp <- c(0,0,0)
-    }else if(length(set$noise$time$Imp) != 3){
-        writeLines("'set$noise$time$Imp' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$C)){
-        set$noise$time$C <- c(0,0,0)
-    }else if(length(set$noise$time$C) != 3){
-        writeLines("'set$noise$time$C' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set[['noiseI']])){
-        set$noise$time$I <- c(0,0,0)
-    }else if(length(set$noise$time$I) != 3){
-        writeLines("'set$noise$time$I' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$CmvA)){
-        set$noise$time$CmvA <- c(0,0,0)
-    }else if(length(set$noise$time$CmvA) != 3){
-        writeLines("'set$noise$time$CmvA' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor. Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$CmvL)){
-        set$noise$time$CmvL <- c(0,0,0)
-    }else if(length(set$noise$time$CmvL) != 3){
-        writeLines("'set$noise$time$CmvL' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor. Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$ImvA)){
-        set$noise$time$ImvA <- c(0,0,0)
-    }else if(length(set$noise$time$ImvA) != 3){
-        writeLines("'set$noise$time$ImvA' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor. Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$ImvL)){
-        set$noise$time$ImvL <- c(0,0,0)
-    }else if(length(set$noise$time$ImvL) != 3){
-        writeLines("'set$noise$time$ImvL' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor. Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$time$E)){
-        set$noise$time$E <- c(0,0,0)
-    }else if(length(set$noise$time$E) != 3){
-        writeLines("'set$noise$time$E' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-
-    ## noise between replicates
-    if(is.null(set$noise$rep)){
-        set$noise$rep <- list()
-    }
-    if(is.null(set$noise$rep$R)){
-        set$noise$rep$R <- c(0,0,0)
-    }else if(length(set$noise$rep$R) != 3){
-        writeLines("'set$noise$rep$R' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$F)){
-        set$noise$rep$F <- c(0,0,0)
-    }else if(length(set$noise$rep$F) != 3){
-        writeLines("'set$noise$rep$F' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$M)){
-        set$noise$rep$M <- c(0,0,0)
-    }else if(length(set$noise$rep$M) != 3){
-        writeLines("'set$noise$rep$M' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$H)){
-        set$noise$rep$H <- c(0,0,0)
-    }else if(length(set$noise$rep$H) != 3){
-        writeLines("'set$noise$rep$H' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$R0)){
-        set$noise$rep$R0 <- c(0,0,0)
-    }else if(length(set$noise$rep$R0) != 3){
-        writeLines("'set$noise$rep$R0' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$Alpha)){
-        set$noise$rep$Alpha <- c(0,0,0)
-    }else if(length(set$noise$rep$Alpha) != 3){
-        writeLines("'set$noise$rep$Alpha' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$Beta)){
-        set$noise$rep$Beta <- c(0,0,0)
-    }else if(length(set$noise$rep$Beta) != 3){
-        writeLines("'set$noise$rep$Beta' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$Mat)){
-        set$noise$rep$Mat <- c(0,0,0)
-    }else if(length(set$noise$rep$Mat) != 3){
-        writeLines("'set$noise$rep$Mat' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$Sel)){
-        set$noise$rep$Sel <- c(0,0,0)
-    }else if(length(set$noise$rep$Sel) != 3){
-        writeLines("'set$noise$rep$Sel' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$W)){
-        set$noise$rep$W <- c(0,0,0)
-    }else if(length(set$noise$rep$W) != 3){
-        writeLines("'set$noise$rep$W' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$Imp)){
-        set$noise$rep$Imp <- c(0,0,0)
-    }else if(length(set$noise$rep$Imp) != 3){
-        writeLines("'set$noise$rep$Imp' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$C)){
-        set$noise$rep$C <- c(0,0,0)
-    }else if(length(set$noise$rep$C) != 3){
-        writeLines("'set$noise$rep$C' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set[['noiseI']])){
-        set$noise$rep$I <- c(0,0,0)
-    }else if(length(set$noise$rep$I) != 3){
-        writeLines("'set$noise$rep$I' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$CmvA)){
-        set$noise$rep$CmvA <- c(0,0,0)
-    }else if(length(set$noise$rep$CmvA) != 3){
-        writeLines("'set$noise$rep$CmvA' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor. Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$CmvL)){
-        set$noise$rep$CmvL <- c(0,0,0)
-    }else if(length(set$noise$rep$CmvL) != 3){
-        writeLines("'set$noise$rep$CmvL' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor. Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$ImvA)){
-        set$noise$rep$ImvA <- c(0,0,0)
-    }else if(length(set$noise$rep$ImvA) != 3){
-        writeLines("'set$noise$rep$ImvA' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor. Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$ImvL)){
-        set$noise$rep$ImvL <- c(0,0,0)
-    }else if(length(set$noise$rep$ImvL) != 3){
-        writeLines("'set$noise$rep$ImvL' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor. Setting to c(0,0,0)!")
-    }
-    if(is.null(set$noise$rep$E)){
-        set$noise$rep$E <- c(0,0,0)
-    }else if(length(set$noise$rep$E) != 3){
-        writeLines("'set$noise$rep$E' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen.noise). Setting to c(0,0,0)!")
+    ## noise vectors c(sd, rho, bias.cor), see gen_noise(); missing or
+    ## malformed ones are no noise
+    noise.slots <- c("R", "F", "M", "H", "R0", "Alpha", "Beta", "Mat", "Sel",
+                     "W", "Imp", "C", "I", "CmvA", "CmvL", "ImvA", "ImvL", "E")
+    if(is.null(set$noise)) set$noise <- list()
+    for(type in c("time", "rep")){
+        if(is.null(set$noise[[type]])) set$noise[[type]] <- list()
+        for(slot in noise.slots){
+            val <- set$noise[[type]][[slot]]
+            if(is.null(val)){
+                set$noise[[type]][[slot]] <- c(0, 0, 0)
+            }else if(length(val) != 3 || !is.numeric(val)){
+                writeLines(paste0("'set$noise$", type, "$", slot,
+                                  "' needs to be a vector with 3 values corresponding to: sd, rho, bias.cor (see gen_noise). Setting to c(0,0,0)!"))
+                set$noise[[type]][[slot]] <- c(0, 0, 0)
+            }
+        }
     }
 
     ## maximum F for baranov solution for F given TAC
@@ -222,7 +116,8 @@ check.set <- function(set = NULL) {
     }
     if(is.null(set$refMethod)){
         set$refMethod <- "mean"
-    }else if(set$refYears < 100){
+    }else if(length(set$refMethod) != 1 ||
+             !set$refMethod %in% c("mean", "median")){
         writeLines("'set$refMethod' has to be mean or median. Setting to 'mean'.")
         set$refMethod <- "mean"
     }
@@ -237,9 +132,9 @@ check.set <- function(set = NULL) {
     if(is.null(set$assessmentIntYear)) set$assessmentIntYear <- 0
 
     ## HCR
-    if(is.null(set$hcr)) set$hcr <- NULL ## c(def.hcr.ref(),def.hcr.ref(consF = "fmsy"))
+    if(is.null(set$hcr)) set$hcr <- NULL ## c(def_hcr_ref(),def_hcr_ref(consF = "fmsy"))
     ## define constant catch rule
-    ## def.hcr.conscat()
+    ## def_hcr_conscat()
     if(is.null(set$stab)) set$stab <- FALSE
 
     ## burn in period

@@ -1,0 +1,171 @@
+test_that("the default historical F peaks at M of the exploited ages", {
+    data("stocklist", package = "iamse", envir = environment())
+    dat <- check_dat(stocklist$mlh, verbose = FALSE)
+    Ma <- as.numeric(matrix(dat$Msel[[1]], ncol = dat$ns) %*% dat$M[dat$ny, ])
+    sela <- rowMeans(matrix(dat$sel[[1]], ncol = dat$ns))
+    ## the smoothed effort shape peaks at ~1.01
+    expect_equal(max(rowSums(dat$FM)), sum(Ma * sela) / sum(sela),
+                 tolerance = 0.02)
+
+    ## the history no longer drives the stock extinct (it used to end at a
+    ## total biomass of ~1)
+    set <- zero_noise(check_set())
+    set$errs <- list(time = get_errs(dat, set, 1:dat$ny),
+                     rep = get_errs(dat, set, 1, rep = TRUE))
+    pop <- init_pop(dat, set, verbose = FALSE)
+    expect_gt(sum(pop$TSB[dat$ny, ]), 0.1 * sum(pop$TSB[1, ]))
+})
+
+test_that("stocklist does not set the survey hyperstability", {
+    data("stocklist", package = "iamse", envir = environment())
+    for(st in stocklist){
+        expect_false("beta" %in% names(st))
+        expect_equal(check_dat(st, verbose = FALSE)$beta, 1)
+    }
+})
+
+test_that("check_dat sets depletion defaults that est_depletion accepts", {
+    data("stocklist", package = "iamse", envir = environment())
+    dat <- check_dat(stocklist$mlh, verbose = FALSE)
+    expect_equal(dat$depl.quant, "Bmsy")
+    expect_equal(dat$depl.prob, 0.5)
+})
+
+test_that("get_tacs is exported and appends rows", {
+    tc <- get_tacs(id. = "a", TAC. = 1, obs. = list(obsI = list(1:3, 1:3)))
+    tc <- get_tacs(tc, id. = "a", TAC. = 2, obs. = list(obsI = list(1:3, 1:3)))
+    expect_equal(tc$TAC1, c(1, 2))
+    expect_true(all(c("sdi.est2", "sdi.sd2") %in% names(tc)))
+})
+
+test_that("def_hcr_index rejects an unsupported assessment interval", {
+    skip_if_not_installed("spict")
+    expect_error(def_hcr_index(id = "r23x", assessmentInterval = 2),
+                 "assessmentInterval")
+})
+
+test_that("a single M is the average natural mortality of the adults", {
+    data("stocklist", package = "iamse", envir = environment())
+    for(st in stocklist){
+        dat <- check_dat(st, verbose = FALSE)
+        Mg <- dat$M[1, 1] * dat$ns * as_age_season(dat$Msel[[1]])
+        expect_equal(adult_mean(Mg, dat$mat), st$M, tolerance = 1e-10)
+        ## younger fish have a higher M (Gislason)
+        expect_gt(Mg[1], st$M)
+    }
+    ## seasons: the same adult average
+    d <- stocklist$mlh; d$ns <- 4
+    dat <- check_dat(d, verbose = FALSE)
+    Mg <- dat$M[1, ][(seq_len(dat$asmax) - 1) %% 4 + 1] * 4 *
+        as_age_season(dat$Msel[[1]])
+    expect_equal(adult_mean(Mg, dat$mat), d$M, tolerance = 1e-10)
+    ## without M: Gislason M at age as it is, M is its adult average
+    d <- stocklist$mlh; d$M <- NULL
+    dat <- check_dat(d, verbose = FALSE)
+    Mg <- dat$M[1, 1] * as_age_season(dat$Msel[[1]])
+    expect_equal(Mg, get_msel(dat$Linf, dat$K, dat$mids, dat$plba,
+                             scale = FALSE)[[1]], tolerance = 1e-10)
+})
+
+test_that("pollack Fmsy agrees with a per-recruit calculation", {
+    ## with M = 0.282 for the adults, Fmsy was 0.03 when M was applied to
+    ## age 0 and scaled down for older fish
+    data("stocklist", package = "iamse", envir = environment())
+    dat <- check_dat(stocklist$mlh, verbose = FALSE)
+    r <- est_ref_levels(dat, check_set())$ref[1, ]
+    expect_gt(r$Fmsy, 0.2)
+    expect_lt(r$Fmsy, 0.5)
+})
+
+test_that("the Fmsy search extends its bound and warns when Fmsy is undefined", {
+    f <- function(x) -(x - log(30))^2            ## maximum at F = 30
+    expect_equal(exp(search_fmsy(f, fmax = 10, fmax.limit = 100)$maximum), 30,
+                 tolerance = 1e-3)
+    g <- function(x) x                           ## increases throughout
+    expect_gt(exp(search_fmsy(g, fmax = 10, fmax.limit = 100)$maximum), 95)
+})
+
+test_that("an annual F vector is spread over the seasons", {
+    data(stocklist, package = "iamse", envir = environment())
+    d <- stocklist$mlh
+    d$ns <- 2; d$ny <- 10
+    d$FM <- seq(0.1, 1, length.out = 10)
+    dat <- check_dat(d, verbose = FALSE)
+    expect_equal(dim(dat$FM), c(10, 2))
+    expect_equal(rowSums(dat$FM), d$FM)
+})
+
+test_that("weight at age follows lwb given per year with a single lwa", {
+    data(stocklist, package = "iamse", envir = environment())
+    d <- stocklist$mlh
+    d$ny <- 4
+    d$lwb <- c(3, 3, 3.1, 3.1)
+    dat <- check_dat(d, verbose = FALSE)
+    expect_false(anyNA(dat$weight))
+    expect_equal(ncol(dat$weight), 4)
+    expect_true(all(dat$weight[-1, 3] > dat$weight[-1, 1]))
+})
+
+test_that("check_par() extends with the last value and cuts longer vectors", {
+    expect_equal(iamse:::check_par(c(1, 2), 4), c(1, 2, 2, 2))
+    expect_equal(iamse:::check_par(5, 3), c(5, 5, 5))
+    ## values for projection years (add_future()) are not historical
+    expect_equal(iamse:::check_par(1:4, 3), 1:3)
+})
+
+test_that("the length-based check_dat() pads a short M matrix", {
+    data("stocklist", package = "iamse", envir = environment())
+    d <- stocklist$mlh
+    d$ns <- 2
+    d$M <- matrix(c(0.1, 0.2, 0.15, 0.25), 2, 2, byrow = TRUE)
+    dat <- check_dat(d, verbose = FALSE)
+    expect_equal(dim(dat$M), c(dat$ny, 2))
+    expect_equal(dat$M[dat$ny, ], c(0.15, 0.25))
+    d$M <- matrix(0.1, 2, 3)
+    expect_error(check_dat(d, verbose = FALSE), "dimensions")
+})
+
+test_that("observation periods longer than the history give a warning", {
+    data("stocklist", package = "iamse", envir = environment())
+    d <- stocklist$mlh
+    d$nyC <- d$ny + 5
+    expect_warning(dat <- check_dat(d, verbose = FALSE), "nyC")
+    expect_equal(dat$nyC, dat$ny)
+})
+
+test_that("check_dat() defaults maturity from Linf as fishbase_stock() does", {
+    d <- list(Linf = 60, K = 0.3, t0 = -0.2, lwa = 0.01, lwb = 3, M = 0.4)
+    dat <- check_dat(d, verbose = FALSE)
+    Lm50 <- 10^(0.8979 * log10(60) - 0.0782)
+    expect_equal(dat$Lm50, Lm50)
+    expect_equal(dat$Lm95, 1.1 * Lm50)
+    expect_true(all(is.finite(dat$mat)) && all(is.finite(dat$sel[[1]])))
+    ## selectivity follows maturity
+    expect_equal(dat$sel[[1]], dat$mat)
+    ## a given Lm50 alone gets Lm95 = 1.1 Lm50; Lm95 alone is an error
+    expect_equal(check_dat(c(d, Lm50 = 30), verbose = FALSE)$Lm95, 33)
+    expect_error(check_dat(c(d, Lm95 = 30), verbose = FALSE), "Lm50")
+    ## maturity at age given: no default
+    d2 <- c(d, list(mat = c(0, 0, 0.5, rep(1, 8))))
+    expect_null(check_dat(d2, verbose = FALSE)$Lm50)
+    ## the reference points exist
+    dat <- est_ref_levels(dat, check_set(), stochastic = FALSE)
+    expect_true(all(is.finite(unlist(dat$ref[dat$ny, ]))))
+})
+
+test_that("check_dat(NULL) is a usable generic stock", {
+    dat <- check_dat(NULL, verbose = FALSE)
+    expect_equal(c(dat$Linf, dat$K, dat$t0, dat$lwa, dat$lwb), c(100, 0.1, -0.1, 0.01, 3))
+    expect_true(all(is.finite(dat$weight)) && all(is.finite(dat$mat)) &&
+                all(is.finite(dat$sel[[1]])) && all(is.finite(dat$M)))
+    dat <- est_ref_levels(dat, check_set(), stochastic = FALSE)
+    expect_true(all(is.finite(unlist(dat$ref[dat$ny, ]))))
+    ## only Linf given: K and t0 default (failed before, K was not defined)
+    expect_equal(check_dat(list(Linf = 50), verbose = FALSE)$K, 0.1)
+    ## weight at age without growth: no length-based defaults
+    d <- check_dat(list(amax = 3, weight = c(1, 2, 3, 4), mat = c(0, 0.5, 1, 1),
+                        sel = c(0, 0.5, 1, 1), M = 0.3), verbose = FALSE)
+    expect_null(d$Linf)
+    expect_null(d$lwa)
+    expect_equal(d$weight, c(1, 2, 3, 4))
+})
