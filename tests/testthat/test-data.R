@@ -92,6 +92,27 @@ test_that("an annual F vector is spread over the seasons", {
     expect_equal(rowSums(dat$FM), d$FM)
 })
 
+test_that("an annual F vector of another length than ny is replaced", {
+    d <- test_stock()
+    d$ny <- 10
+    d$FM <- seq(0.1, 1, length.out = 12)
+    expect_output(dat <- check_dat(d, verbose = FALSE), "correct dimensions")
+    expect_equal(dim(dat$FM), c(10, 1))
+    d$FM <- NULL
+    expect_equal(dat$FM, check_dat(d, verbose = FALSE)$FM)
+})
+
+test_that("the example species have their own fishing histories", {
+    for(nm in c("anchovy", "cod", "roughy")){
+        st <- stocklist[[nm]]
+        expect_length(st$FM, st$ny)
+    }
+    expect_equal(vapply(stocklist[c("anchovy", "cod", "roughy")],
+                        function(st) st$ny, 1),
+                 c(anchovy = 15, cod = 35, roughy = 55))
+    for(nm in c("short", "medium", "long")) expect_null(stocklist[[nm]]$FM)
+})
+
 test_that("weight at age follows lwb given per year with a single lwa", {
     d <- test_stock()
     d$ny <- 4

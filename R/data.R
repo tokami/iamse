@@ -552,8 +552,10 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     }else if(is.null(dim(dat$FM)) && length(dat$FM) == ny){
         ## annual F, spread evenly over the seasons
         dat$FM <- matrix(rep(dat$FM / ns, each = ns), nrow = ny, ncol = ns, byrow = TRUE)
-    }else if(any(dim(dat$FM) != c(ny,ns))){
-        writeLines("dat$FM does not have the correct dimensions. dat$FM has to be a matrix with dimensions: number of years x the number of seasons (rows x columns). Overwriting FM with default values.")
+    }else if(is.null(dim(dat$FM)) || any(dim(dat$FM) != c(ny,ns))){
+        ## a vector of another length than ny has no dim: any(NULL != .)
+        ## would be FALSE and keep it
+        writeLines("dat$FM does not have the correct dimensions. dat$FM has to be a vector of length ny (annual F) or a matrix with dimensions: number of years x the number of seasons (rows x columns). Overwriting FM with default values.")
         tmp <- stats::predict(mod, x = seq(1970, 2019, length.out = ny))$y * Fdefault()
         dat$FM <- matrix(rep(tmp / ns, each = ns), nrow = ny, ncol = ns, byrow = TRUE)
     }
