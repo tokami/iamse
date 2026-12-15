@@ -70,8 +70,8 @@ dat <- est_ref_levels(dat, set, fmax = 5, ncores = 1)
 dat$ref$Blim <- 0.5 * dat$ref$Bmsy
 ```
 
-By default, `check_dat()` creates the fishing history of a developing
-fishery, peaking at the natural mortality of the exploited ages.
+The example cod has its own fishing history, a one-way trip in which F
+rises steadily far above \(F_{MSY}\) (see `?stocklist`).
 `est_depletion()` rescales it so that the stock ends the historical period
 at the depletion set in `dat$depl`, here below \(B_{MSY}\), which makes the
 choice of rule matter:

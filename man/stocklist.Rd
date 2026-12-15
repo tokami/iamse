@@ -35,10 +35,14 @@ The FishBase stocks hold what \code{\link[=fishbase_stock]{fishbase_stock()}} re
 attribute \code{"sources"} lists the source of each value): von Bertalanffy
 growth (\code{Linf}, \code{K}, \code{t0}), the length-weight relationship (\code{lwa},
 \code{lwb}, weight in g), the lengths at maturity (\code{Lm50}, \code{Lm95}), the
-maximum age (\code{amax}), the natural mortality of the adults (\code{M}) and the
-selectivity of the fishery, assumed equal to maturity (\code{Ls50}, \code{Ls95}).
+maximum age (\code{amax}) and the natural mortality of the adults (\code{M}).
 They are medians over the studies in FishBase, pooled over stocks and
-regions, not the parameters of a particular assessed stock. Except for
+regions, not the parameters of a particular assessed stock.
+The selectivity of the fishery (\code{Ls50}, \code{Ls95}) is not that of
+\code{\link[=fishbase_stock]{fishbase_stock()}} (equal to maturity) but a fraction of \code{Lm50} that reflects the fishery (assumptions): 0.55
+for cod, caught by trawls well before maturity; 0.85 for anchovy, caught
+by purse seines from age 1, partly immature; and 0.95 for orange roughy,
+caught by trawls on spawning aggregations; \verb{Ls95 = 1.1 Ls50}. Except for
 the growth of orange roughy: FishBase has a single growth study (Linf 70
 cm, K 0.023), so \code{Linf}, \code{K}, \code{t0}, \code{lwa} and \code{lwb} (standard length)
 are the New Zealand estimates of the 2006 East Chatham Rise assessment,
@@ -57,9 +61,28 @@ age at 50\%. Unlike in Wiedenmann et al. (2017), fish recruit at age 0
 (they used ages 1, 2 and 5), so biomass levels per recruit differ; the
 Fmsy of iamse are close to theirs (Table 3C).
 
+Fishing history: each FishBase stock has its own number of historical
+years \code{ny} and annual fishing mortality \code{FM}, defined relative to its
+deterministic \eqn{F_{MSY}} (smooth curves; values approximate):
+\itemize{
+\item \code{anchovy}, 15 years: a developing fishery, with F rising from 0.3 to
+1.6 Fmsy, then cut to 0.6 Fmsy; the stock falls to about 0.35 Bmsy
+and recovers above Bmsy in the last years;
+\item \code{cod}, 35 years: a one-way trip, with F rising steadily from 0.2 to
+2.5 Fmsy; the stock declines to about 0.4 Bmsy at the end;
+\item \code{roughy}, 55 years: from unfished, F rises to 3 Fmsy within 8 years,
+stays there for about 20 years, then is cut to 0.8 Fmsy; the stock
+declines to about 0.7 Bmsy and starts to rebuild.
+}
+
+The generic stocks keep the default history of \code{\link[=check_dat]{check_dat()}} (35
+years), so that they differ only in their life history. A history is
+an absolute F: change \code{ny} and \code{check_dat()} replaces it with the
+default; \code{\link[=est_depletion]{est_depletion()}} rescales it to another depletion.
+
 Steepness (except for orange roughy), unfished recruitment, the CV of
-length at age, the fishing history and the observations are the
-defaults of \code{\link[=check_dat]{check_dat()}}; Wiedenmann et al. (2017) used steepness 0.6 and 0.85.
+length at age and the observations are the defaults of \code{\link[=check_dat]{check_dat()}};
+Wiedenmann et al. (2017) used steepness 0.6 and 0.85.
 }
 \examples{
 names(stocklist)
