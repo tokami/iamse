@@ -1,6 +1,6 @@
 ---
 title: "Length data: iamse and an individual-based model"
-output: rmarkdown::html_vignette
+output: rmarkdown::html_document
 ---
 
 ```{r setup, include=FALSE}

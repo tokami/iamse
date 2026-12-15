@@ -1,10 +1,6 @@
 ---
 title: "Harvest control rules"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{Harvest control rules}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
+output: rmarkdown::html_document
 ---
 
 ```{r setup, include=FALSE}
@@ -32,7 +28,7 @@ A harvest control rule (HCR) turns the information available in a given
 year into catch advice. **iamse** comes with reference rules that use the
 true state of the operating model, empirical rules based on survey indices,
 and rules that fit a surplus production model (SPiCT) every year. This
-vignette
+article
 
 1. explains how HCRs are defined, named and registered,
 2. walks through the built-in rule types,
@@ -46,8 +42,7 @@ are skipped.
 # The stock
 
 We use the cod stock of the built-in example stocks (`stocklist`), as in
-`vignette("tutorial", package = "iamse")`, with a few changes for this
-vignette:
+the [tutorial](tutorial.html), with a few changes for this article:
 
 ```{r}
 library(iamse)
@@ -216,7 +211,7 @@ Fitting SPiCT in every year of every replicate is by far the slowest part
 of an MSE with these rules: with the released spict, a few seconds per
 assessment. The `iamse` branch of spict
 (`remotes::install_github("tokami/spict/spict", ref = "iamse")`) is
-appreciably faster, see `?def_hcr_spict_ices`. This vignette therefore runs
+appreciably faster, see `?def_hcr_spict_ices`. This article therefore runs
 the SPiCT rule separately, with few replicates, below.
 
 # Writing your own rule

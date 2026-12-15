@@ -172,7 +172,7 @@ round(M.age[seq(1, dat$asmax, by = dat$ns)], 2)   # in season 1, ages 0 to amax
 
 Without `dat$M`, the Gislason natural mortality is used as it is. A matrix
 `dat$M` (years × seasons) gives the adult natural mortality of each season
-and year; see [Intra-annual dynamics](seasons.html).
+and year; see [Intra-annual dynamics](https://tokami.github.io/iamse/articles/seasons.html).
 
 # Recruitment and spawning
 
@@ -206,7 +206,7 @@ round(rowSums(dat$FM)[c(1, 10, 20, 30)], 3)
 ```
 
 To condition the history on a fitted assessment instead, see
-[Conditioning on an assessment](conditioning.html), for SPiCT or SAM.
+[Conditioning on an assessment](https://tokami.github.io/iamse/articles/conditioning.html), for SPiCT or SAM.
 
 # Observations
 
@@ -231,7 +231,7 @@ Most processes can change from year to year:
 
 `add_future()` sets these processes for the projection years as well, so
 that the operating model and the reference points follow them into the
-future. See [Time-varying processes](timevarying.html).
+future. See [Time-varying processes](https://tokami.github.io/iamse/articles/timevarying.html).
 
 # Reference points
 

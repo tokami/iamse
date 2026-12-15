@@ -37,7 +37,7 @@
 #' @return The function with class `c("iamse.hcr", "hcr")` and the attributes `id` and
 #'   `type`.
 #'
-#' @seealso [get_tacs()], [run_mse()], `vignette("hcrs", package = "iamse")`
+#' @seealso [get_tacs()], [run_mse()], the article [Harvest control rules](https://tokami.github.io/iamse/articles/hcrs.html)
 #'
 #' @examples
 #' ## advise the same catch every year

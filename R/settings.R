@@ -34,6 +34,14 @@
 #'   `set$sampling <- list(CL = list(n = 200), IA = list(n = 100, theta = 20))`.
 #'   All rules of a replicate see the same samples.
 #'
+#' Compositions at length: with the length-based processes (`dat$plba`),
+#'   the catch and survey observations at length (`obsCL`, `obsIL`) are made
+#'   by default (`set$lengthComps = TRUE`). They are the largest
+#'   observations (one column per length class) and no rule of iamse uses
+#'   them; `set$lengthComps <- FALSE` leaves them out (`NULL`), which makes
+#'   [run_mse()] faster. Their noise is drawn anyway, so all other results
+#'   stay the same.
+#'
 #' Simulation:
 #' \describe{
 #'   \item{nysim, nrep}{Number of projection years (35) and replicates (50).}
@@ -166,6 +174,7 @@ check_set <- function(set = NULL) {
     if(is.null(set$recordLast)) set$recordLast <- 0
 
     if(is.null(set$surveyBeforeRec)) set$surveyBeforeRec <- FALSE
+    if(is.null(set$lengthComps)) set$lengthComps <- TRUE
 
     ## sampling of the compositions (validated here, see sample_spec())
     if(!is.null(set$sampling)){

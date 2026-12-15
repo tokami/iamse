@@ -62,6 +62,12 @@
   every survey (before, only at age and only for surveys after the
   assessment). `obsCL` has the length-class midpoints as column names, as
   `obsIL`.
+* The vignettes "Intra-annual dynamics", "Time-varying processes",
+  "Harvest control rules" and "Conditioning on an assessment" are now
+  articles of the website (same URLs), not installed with the package: they
+  took over 5 minutes of `R CMD check` and two need packages that are not
+  on CRAN (spict, stockassessment). The installed vignettes are
+  "Getting started", "MSE with iamse" and "The stock object".
 * New article "Length data: iamse and an individual-based model"
   (`vignettes/articles/length-data.Rmd`), with the IBM results of fishdynr
   precomputed by `data-raw/ibm_lfd.R`.
@@ -662,6 +668,25 @@
 
 ## Other changes
 
+* Faster, with identical results for the same seed: `init_pop()` about 4
+  times (sums and means at age with `rowsum()` instead of `by()`);
+  `run_mse()` with the empirical rules about 4 times (`get_tacs()` builds
+  its row without `data.frame()`/`rbind()`); `est_ref_levels()` 3 to 4
+  times (no multivariate normal draws for noise without a standard
+  deviation).
+* New setting `set$lengthComps` (default `TRUE`): with `FALSE`,
+  `init_pop()` and `advance_pop()` do not make the catch and survey
+  compositions at length (`obsCL`, `obsIL` are `NULL`), the largest
+  observations, which no rule of iamse uses. `run_mse()` with the
+  empirical rules is then about twice as fast; all other results are
+  the same.
+* `est_depletion()` is about 45 times faster: `init_pop()` skips the
+  observations when it returns a single number (`out.opt` 2 to 6, 30 times
+  faster), the target is found with `uniroot()` instead of minimising the
+  squared difference with `optimize()` (12 instead of 19 evaluations per
+  replicate; the F found differs from before by less than `tol`), and the
+  replicates can run in parallel (new argument `ncores`). A target outside
+  `fmin`/`fmax` gives a warning.
 * Documentation: a new article, "The stock object", describes `dat` and
   what `check_dat()` derives; "Get started" is rewritten as a short tour of
   the workflow; the README has an example figure and installs with

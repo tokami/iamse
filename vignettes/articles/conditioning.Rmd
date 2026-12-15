@@ -1,10 +1,6 @@
 ---
 title: "Conditioning on an assessment"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{Conditioning on an assessment}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
+output: rmarkdown::html_document
 ---
 
 ```{r setup, include=FALSE}
@@ -29,7 +25,7 @@ set.seed(123)
 ```
 
 ```{r, eval = !run, echo = FALSE, results = "asis"}
-cat("**This vignette needs the packages spict and RTMB, which are not",
+cat("**This article needs the packages spict and RTMB, which are not",
     "installed; the code is shown but not run.**")
 ```
 
@@ -47,7 +43,7 @@ estimation uses exact gradients.
 The same works with an age-structured SAM assessment,
 `condition_on_sam()`; see [the last section](#conditioning-on-a-sam-assessment).
 
-This vignette
+This article
 
 1. sets up a stock and a SPiCT fit,
 2. checks that the two can be aligned,

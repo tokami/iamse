@@ -45,7 +45,7 @@
 #'   future conditions of an earlier call, cut to `dat$ny + nyears` years.
 #'   Reference points in `dat` are removed: estimate them again.
 #'
-#' @seealso [est_ref_levels()], [run_mse()], `vignette("timevarying")`
+#' @seealso [est_ref_levels()], [run_mse()], the article [Time-varying processes](https://tokami.github.io/iamse/articles/timevarying.html)
 #'
 #' @examples
 #' \donttest{

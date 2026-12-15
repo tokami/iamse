@@ -37,7 +37,7 @@ est_tac <- function(obs., hcr.fun, tacs.=NULL, pars.=NULL) {
 #' Every harvest control rule returns its advice by adding a row to the data
 #' frame of its earlier advice. `get_tacs()` creates that row, with all columns
 #' the operating model and the summary functions expect, and appends it. Use it
-#' at the end of a custom HCR; see `vignette("hcrs", package = "iamse")`.
+#' at the end of a custom HCR; see the article [Harvest control rules](https://tokami.github.io/iamse/articles/hcrs.html).
 #'
 #' @param tacs. The advice table passed to the HCR (`tacs`), `NULL` in the
 #'   first advice year.
@@ -84,39 +84,43 @@ get_tacs <- function(tacs.=NULL, id.="", TAC.=NA, obs.=NULL, F.=NULL, B.=NULL) {
               stats::setNames(as.list(as.numeric(F.)), paste0("F", seq_along(F.)))
     Bs <- if(is.null(B.)) NULL else
               stats::setNames(as.list(as.numeric(B.)), paste0("B", seq_along(B.)))
-    tactmp <- data.frame(c(as.list(TAC.), Fs, Bs), check.names = FALSE)
-    tactmp <- data.frame(tactmp, id=id.,
-                         hitSC=NA,
-                         red=NA,
-                         barID=FALSE,
-                         sd=NA,
-                         conv = FALSE,               ## model convergence
-                         fmfmsy.est=NA,fmfmsy.sd=NA, ## bunch of spict estimates (point estimate + sd)
-                         bpbmsy.est=NA,bpbmsy.sd=NA,
-                         cp.est=NA,cp.sd=NA,
-                         fmsy.est=NA,fmsy.sd=NA,
-                         bmsy.est=NA,bmsy.sd=NA,
-                         sdb.est=NA,sdb.sd=NA)
-    sdi <- rep(c(NA,NA),nis)
+    ## the row as a list: data.frame() and rbind() were most of the time of
+    ## an empirical rule
+    sdi <- rep(list(NA), 2 * nis)
     names(sdi) <- paste0(rep(c("sdi.est","sdi.sd"),nis),rep(1:nis,each=2))
-    tactmp <- data.frame(c(tactmp,
-                           sdi,
-                           sdf.est=NA,sdf.sd=NA,
-                           sdc.est=NA,sdc.sd=NA,
-                           bmbmsy.est=NA,bmbmsy.sd=NA,
-                           n.est=NA,n.sd=NA,
-                           K.est=NA,K.sd=NA,
-                           m.est=NA,m.sd=NA,
-                           indBref = NA,
-                           bmID=NA, assessInt=NA,
-                           medbpbref=NA, bpbref=NA,
-                           rwF=NA))
+    na_cols <- function(nm) stats::setNames(rep(list(NA), length(nm)), nm)
+    tactmp <- c(as.list(TAC.), Fs, Bs,
+                list(id = id., hitSC = NA, red = NA, barID = FALSE, sd = NA,
+                     conv = FALSE),            ## model convergence
+                ## spict estimates (point estimate + sd)
+                na_cols(c("fmfmsy.est","fmfmsy.sd","bpbmsy.est","bpbmsy.sd",
+                          "cp.est","cp.sd","fmsy.est","fmsy.sd",
+                          "bmsy.est","bmsy.sd","sdb.est","sdb.sd")),
+                sdi,
+                na_cols(c("sdf.est","sdf.sd","sdc.est","sdc.sd",
+                          "bmbmsy.est","bmbmsy.sd","n.est","n.sd","K.est","K.sd",
+                          "m.est","m.sd","indBref","bmID","assessInt",
+                          "medbpbref","bpbref","rwF")))
+    attr(tactmp, "row.names") <- 1L
+    class(tactmp) <- "data.frame"
     if(is.null(tacs.)){
         tacs. <- tactmp
     }else{
-        tacs. <- rbind(tacs., tactmp)
+        tacs. <- rbind_tacs(tacs., tactmp)
     }
     return(tacs.)
+}
+
+## append a row to the advice table: columnwise if the columns agree (much
+## faster than rbind.data.frame), otherwise rbind() (columns added by a rule)
+rbind_tacs <- function(a, b){
+    if(!is.data.frame(a) || !identical(names(a), names(b)) ||
+       any(vapply(a, function(x) is.factor(x) || !is.atomic(x), logical(1))))
+        return(rbind(a, b))
+    out <- Map(c, a, b)
+    attr(out, "row.names") <- .set_row_names(nrow(a) + 1L)
+    class(out) <- "data.frame"
+    out
 }
 
 
@@ -466,7 +470,7 @@ def_hcr_conscat <- function(id = "conscat",
 #'   `set$hcr <- list(def_hcr_index(id = "r23"), def_hcr_index(id = "r12",
 #'   x = 1, y = 2))`.
 #'
-#' @seealso `vignette("hcrs", package = "iamse")`
+#' @seealso The article [Harvest control rules](https://tokami.github.io/iamse/articles/hcrs.html)
 #'
 #' @examples
 #' \dontrun{

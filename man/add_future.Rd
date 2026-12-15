@@ -87,5 +87,5 @@ dat$ref$Fmsy[c(dat$ny, dat$ny + 10)]
 
 }
 \seealso{
-\code{\link[=est_ref_levels]{est_ref_levels()}}, \code{\link[=run_mse]{run_mse()}}, \code{vignette("timevarying")}
+\code{\link[=est_ref_levels]{est_ref_levels()}}, \code{\link[=run_mse]{run_mse()}}, the article \href{https://tokami.github.io/iamse/articles/timevarying.html}{Time-varying processes}
 }

@@ -150,6 +150,6 @@ the replicates. A period can be appended to any metric, e.g.
 - [MSE with iamse](tutorial.html): the full workflow, with stochastic
   reference points, more rules and the trade-off plots.
 - [The stock object](stock.html): your own stock in `dat`.
-- [Intra-annual dynamics](seasons.html) and
-  [Time-varying processes](timevarying.html): the operating model.
-- [Harvest control rules](hcrs.html): the built-in rules and your own.
+- [Intra-annual dynamics](https://tokami.github.io/iamse/articles/seasons.html) and
+  [Time-varying processes](https://tokami.github.io/iamse/articles/timevarying.html): the operating model.
+- [Harvest control rules](https://tokami.github.io/iamse/articles/hcrs.html): the built-in rules and your own.

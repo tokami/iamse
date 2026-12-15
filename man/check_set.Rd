@@ -46,6 +46,14 @@ of fish sampled per length class or age, e.g.
 \code{set$sampling <- list(CL = list(n = 200), IA = list(n = 100, theta = 20))}.
 All rules of a replicate see the same samples.
 
+Compositions at length: with the length-based processes (\code{dat$plba}),
+the catch and survey observations at length (\code{obsCL}, \code{obsIL}) are made
+by default (\code{set$lengthComps = TRUE}). They are the largest
+observations (one column per length class) and no rule of iamse uses
+them; \code{set$lengthComps <- FALSE} leaves them out (\code{NULL}), which makes
+\code{\link[=run_mse]{run_mse()}} faster. Their noise is drawn anyway, so all other results
+stay the same.
+
 Simulation:
 \describe{
 \item{nysim, nrep}{Number of projection years (35) and replicates (50).}

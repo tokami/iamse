@@ -353,9 +353,14 @@ gen_noise <- function(n,
                 amax <- dat$amax + 1
             }
         }
+      ## no noise: all ones, after the draws MASS::mvrnorm() would make, so
+      ## that the random stream (and every later draw) stays the same
+      if(sd == 0){
+          stats::rnorm(amax * n)
+          return(matrix(1, n, amax))
+      }
       ## covariance matrix
-      Sigma <- matrix(NA_real_, amax, amax)
-      for (i in 1:amax) for (j in 1:amax) Sigma[i, j] <- rho^abs(i - j) * sd^2
+      Sigma <- rho^abs(outer(seq_len(amax), seq_len(amax), "-")) * sd^2
 
       ## mean vector for lognormal bias correction
       mu <- rep(0, amax)
@@ -695,9 +700,11 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
 #' `nrep` stochastic replicates, and summarises the resulting depletion
 #' distribution according to the chosen `method`.
 #'
-#' Optionally, an optimisation step can be performed to identify the fishing
-#' mortality that leads to a target depletion level, controlled by the
-#' convergence tolerance `tol` and the flag `do.opt`.
+#' With `do.opt = TRUE`, the scaling of the historical F at which the summary
+#' of the depletion equals the target `dat$depl` is found with [uniroot()] on
+#' the log scale of F, between `fmin` and `fmax` (a warning if the target
+#' lies outside). The noise of the replicates is drawn once, so all
+#' evaluations see the same noise.
 #'
 #' @param dat Data object as returned by [check_dat()], containing life-history
 #'   and stock information for the operating model.
@@ -721,13 +728,14 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
 #' @param B0K Logical; if `TRUE`, treat the carrying capacity \eqn{K} as
 #'   equivalent to unfished biomass \eqn{B_0} when computing depletion. If
 #'   `FALSE` (default), \eqn{B_0} is used explicitly if available.
-#' @param tol Numeric tolerance used in any optimisation or root-finding
-#'   procedures (e.g. when solving for the fishing mortality associated with a
-#'   target depletion level). Default is `0.0001`.
+#' @param tol Tolerance of [uniroot()] on the log scale of F. Default is
+#'   `0.0001`.
 #' @param do.opt Logical; if `TRUE` (default), perform optimisation to identify
 #'   fishing mortality values corresponding to target depletion levels. If
 #'   `FALSE`, the function only evaluates depletion over the grid defined by
 #'   `fmin` and `fmax` without attempting to optimise.
+#' @param ncores Number of cores for the replicates ([parallel::mclapply()],
+#'   serial on Windows). Default is `1`. The results do not depend on it.
 #'
 #' @return `dat` with the historical fishing mortality `dat$FM` rescaled
 #'   so that the stock reaches the target depletion.
@@ -736,7 +744,7 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
 est_depletion <- function(dat, set=NULL, fmin = 0.0001,
                           fmax = 100, nrep = 100, verbose = TRUE,
                           method = "percentile", B0K = FALSE,
-                          tol = 0.0001, do.opt = TRUE) {
+                          tol = 0.0001, do.opt = TRUE, ncores = 1) {
 
     if(!any(names(dat) == "ref")) stop("Reference points are missing in dat. Use est_ref_levels() to estimate reference points.")
 
@@ -775,43 +783,52 @@ est_depletion <- function(dat, set=NULL, fmin = 0.0001,
 
     frel <- dat$FM/max(dat$FM)
 
-    fn <- function(logfabs, frel, depl, depl.prob, nrep, dat,
-                   set, errs, outopt, optFn=1){
+    ## the depletion of every replicate for the scaling log(fabs) of F; the
+    ## noise is drawn above, so the function is deterministic and the
+    ## replicates can run in parallel
+    deplf <- function(logfabs){
         datx <- dat
-        setx <- set
-        f_pat <- frel * exp(logfabs) / dat$ns
-        datx$FM <- f_pat
-        dreal <- sapply(1:nrep, function(x){
-            setx$errs <- list(time = errs$time[[x]],
-                              rep = errs$rep[[x]])
+        datx$FM <- frel * exp(logfabs) / dat$ns
+        unlist(parallel::mclapply(seq_len(nrep), function(x){
+            setx <- set
+            setx$errs <- list(time = errs$time[[x]], rep = errs$rep[[x]])
             init_pop(datx, setx, out.opt = outopt)
-        })
+        }, mc.cores = mc_cores(ncores)))
+    }
+    summ <- function(dreal){
         if(method == "mean"){
-            drealQ <- mean(dreal)
+            mean(dreal)
         }else if(method == "median"){
-            drealQ <- stats::quantile(dreal, probs = 0.5)
+            stats::quantile(dreal, probs = 0.5)
         }else if(method == "percentile"){
-            drealQ <- stats::quantile(dreal, probs = depl.prob)
+            stats::quantile(dreal, probs = depl.prob)
         }
-        if(optFn==1) return((drealQ - depl)^2)
-        if(optFn==2) return(drealQ)
-        if(optFn==3) return(dreal)
     }
 
-
     if(do.opt){
-        opt <- stats::optimize(fn, c(log(fmin),log(fmax)), frel = frel, depl = depl,
-                               depl.prob = depl.prob,
-                               nrep = nrep, dat = dat, set=set, errs=errs,
-                               outopt = outopt, optFn = 1, tol = tol)
-        fabs <- exp(opt$minimum)
+        ## depletion decreases with F: the root of its summary minus the
+        ## target, on the log scale of F (fewer evaluations than minimising
+        ## the squared difference); outside [fmin, fmax], the nearer bound
+        fn <- function(logfabs) as.numeric(summ(deplf(logfabs))) - depl
+        lo <- log(fmin); up <- log(fmax)
+        flo <- fn(lo); fup <- fn(up)
+        if(flo <= 0){
+            logfabs <- lo
+            warning("The target depletion is not reached even at fmin = ", fmin, ".")
+        }else if(fup >= 0){
+            logfabs <- up
+            warning("The target depletion is not reached even at fmax = ", fmax, ".")
+        }else{
+            logfabs <- stats::uniroot(fn, c(lo, up), f.lower = flo, f.upper = fup,
+                                      tol = tol)$root
+        }
+        fabs <- exp(logfabs)
     }else{
         fabs <- max(apply(dat$FM,1,sum))
     }
     fvals <- frel * fabs / ns
-    tmp <- fn(log(fabs), frel, depl, depl.prob, nrep, dat, set, errs, outopt=outopt, optFn = 2)
-    dreal <- round(tmp,5)
-    tmp <- fn(log(fabs), frel, depl, depl.prob, nrep, dat, set, errs, outopt=outopt, optFn = 3)
+    tmp <- deplf(log(fabs))
+    dreal <- round(summ(tmp), 5)
     risk <- round(mean(tmp * dat$ref[[depl.quant]][ny] < blim) * 100,1)
     fmsyfac <- round(fabs / dat$ref$Fmsy[ny],2)
 
@@ -2140,6 +2157,17 @@ len_cov_factor <- function(plba, f, g){
     res[!is.finite(res)] <- 1
     res
 }
+
+#' Are compositions at length observed?
+#'
+#' @description The catch and survey observations at length (`obsCL`,
+#'   `obsIL`) need the length-based processes (`dat$plba`) and are made
+#'   unless `set$lengthComps` is `FALSE` (see [check_set()]).
+#' @param dat data list
+#' @param set settings list
+#' @return logical
+#' @keywords internal
+length_comps <- function(dat, set) !is.null(dat$plba) && !isFALSE(set$lengthComps)
 
 #' @rdname len_averages
 logistic_len <- function(L, L50, L95){

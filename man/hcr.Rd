@@ -80,5 +80,5 @@ halfFmsy <- hcr(function(obs, tacs = NULL, pars = NULL)
 
 }
 \seealso{
-\code{\link[=get_tacs]{get_tacs()}}, \code{\link[=run_mse]{run_mse()}}, \code{vignette("hcrs", package = "iamse")}
+\code{\link[=get_tacs]{get_tacs()}}, \code{\link[=run_mse]{run_mse()}}, the article \href{https://tokami.github.io/iamse/articles/hcrs.html}{Harvest control rules}
 }

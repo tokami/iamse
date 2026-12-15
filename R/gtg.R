@@ -15,7 +15,7 @@
 ## (n_gtg()). The groups are equally likely (the quantiles of the normal
 ## distribution of Linf), so each receives 1 / ngtg of the recruits and no
 ## function needs the proportions. Processes that act per element (mortality,
-## catch, biomass sums, observations by(., as2a, sum), catch at length
+## catch, biomass sums, observations sum_at_age(), catch at length
 ## N %*% plba) need no change; only ageing, recruitment and the equilibrium
 ## age distributions (the plus group) work group by group.
 
@@ -115,4 +115,32 @@ gtg_mean <- function(x, asmax){
     ng <- length(x) %/% asmax
     if(ng <= 1) return(x)
     rowMeans(matrix(x, asmax, ng))
+}
+
+
+#' Sums and means at age
+#'
+#' @description `sum_at_age()` sums a quantity of the age-season groups
+#'   (stacked over growth-type groups, see [age_naas()]) by age,
+#'   `mean_at_age()` averages it; a matrix with one row per age-season group
+#'   is summed over its columns too. They replace `by(x, as2a, sum)` and
+#'   `by(x, as2a, mean)`, which were most of the time of [init_pop()] and
+#'   [advance_pop()].
+#'
+#' @param x numeric vector or matrix, one element (row) per element of
+#'   `as2a`.
+#' @param as2a age of each age-season group (`dat$as2a`), `1:amax`.
+#'
+#' @return numeric vector, one value per age.
+#'
+#' @keywords internal
+sum_at_age <- function(x, as2a){
+    x <- matrix(as.numeric(x), nrow = length(as2a))
+    unname(rowSums(rowsum(x, as2a, reorder = TRUE)))
+}
+
+#' @rdname sum_at_age
+#' @keywords internal
+mean_at_age <- function(x, as2a){
+    unname(as.numeric(rowsum(as.numeric(x), as2a, reorder = TRUE))) / tabulate(as2a)
 }
