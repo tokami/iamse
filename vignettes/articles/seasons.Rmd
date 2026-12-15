@@ -1,10 +1,6 @@
 ---
 title: "Intra-annual dynamics"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{Intra-annual dynamics}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
+output: rmarkdown::html_document
 ---
 
 ```{r setup, include=FALSE}
@@ -32,7 +28,7 @@ growth, natural mortality, fishing and spawning all change within the year,
 and an annual model can misrepresent them. **iamse** divides each year into
 `dat$ns` seasons and follows every age-season group through them.
 
-This vignette shows
+This article shows
 
 1. how seasons are set up and what the seasonal inputs mean,
 2. how much the time step changes the reference points of a short-lived

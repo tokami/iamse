@@ -2,6 +2,78 @@
 
 ## Breaking changes
 
+* `stocklist` is rebuilt (`data-raw/stocklist.R`): European anchovy
+  (`anchovy`), Atlantic cod (`cod`) and orange roughy (`roughy`) from FishBase
+  with `fishbase_stock()` (orange roughy with the growth, length-weight
+  relationship, natural mortality and steepness of the New Zealand
+  assessment), and the generic short-, medium- and long-lived
+  stocks of Wiedenmann et al. (2017) (`short`, `medium`, `long`). The former
+  `flh`, `mlh` (pollack) and `slh` are gone; examples and vignettes use
+  `stocklist$cod`.
+* `get_leslie_r()` solves the Euler-Lotka equation with the slope of the
+  stock-recruitment function at the origin, the spawning output of
+  `get_ssb0()` (fecundity, `pzbm`) and the plus group. It used to evaluate
+  the stock-recruitment function at a spawning output of 1, ignore fecundity
+  and have no plus group, so its `r` and generation time change.
+* The survey biomass index uses the stock weight when the survey has a
+  selectivity of its own (`dat$selI` differs from the fishery's); with the
+  fishery's selectivity (the default) it still uses the catch weight.
+* spict is a suggested package: only the SPiCT rules, `condition_on_spict()`
+  and `get_spict_targets()` need it. `def_hcr_conscat()` and `def_hcr_index()`
+  no longer do.
+* `est_metrics()` is rewritten. A metric is a quantity with an optional
+  period, `<quantity>_<period>`: the quantities `catch`, `relcatch`, `cmsy`,
+  `aavc`, `aavb`, `risk`, `risk2`, `risk3` (ICES risk types 1-3), `riskssb`,
+  `bbmsy`, `ffmsy`, `trecov`, `t2risk`, `conv` over `all` (default),
+  `firstN`, `lastN`, `yN`, `amax`, `st` or `lt` projection years, e.g.
+  `"catch_first5"`, `"risk3_last10"`. The former names (`avRelCatch`,
+  `PBBlim`, `CMSY`, `AAVCnew`, ...) are dropped with a message. The rules
+  `"noF"` and `"refFmsy"` are no longer special: a rule without catch has a
+  catch of 0, and `relcatch` is relative to `ref.hcr` (default
+  `"refFmsy"`). Reference points are taken by year, from the replicate's
+  own `refs` where stored. New arguments `level`, `interval = "range"` (the
+  spread over the replicates instead of the confidence interval),
+  `ref.hcr`, `risk.limit`; new methods `print()` and `as.data.frame()`.
+  Missing reference points (e.g. `Blim`) are an error that names them.
+* `est_cons_mets()` samples the same replicates for all rules and passes
+  further arguments to `est_metrics()`.
+* `set$burnin` defaults to `NA`: no burn-in when the stock starts at its
+  exact equilibrium for the initial F (all stock-recruitment functions with a
+  closed-form equilibrium), 500 years otherwise (hockey-stick, bent
+  hyperbola). The results are the same, the history is faster.
+  `condition_on_spict()`/`condition_on_sam()` follow the same rule.
+* `fishbase_stock()` takes the maximum age (and so M) from the observed
+  longevity in the wild first, then the growth studies, then the modelled
+  estimate of FishBase (sprat: 6 instead of 21 years), and reports sources
+  that differ by a factor of 2 or more.
+* Growth-type groups (`dat$ngtg`, Hordyk et al. 2016): the recruits are
+  split into equally likely groups that differ in Linf, and every process at
+  length (weight, maturity, selectivity, fecundity, Gislason M) is evaluated
+  at the group's own length at age, for life. Length-selective fishing then
+  removes the fast growers (Lee's phenomenon), the catch length composition
+  comes from the groups' own lengths, and the reference points include the
+  effect. All vectors at age are stacked over the groups; `ngtg = 1`
+  (default) is the model as before. Implemented in all four engines
+  (`init_pop()`/`advance_pop()`, `sim_pop()`, `sim_hist()`, the equilibria).
+* `set$sampling` samples `n` fish per year from the catch and survey
+  compositions at length and age (multinomial or Dirichlet-multinomial),
+  with the same samples for all rules of a replicate.
+* Survey compositions at age and length are recorded in the projection for
+  every survey (before, only at age and only for surveys after the
+  assessment). `obsCL` has the length-class midpoints as column names, as
+  `obsIL`.
+* The vignettes "Intra-annual dynamics", "Time-varying processes",
+  "Harvest control rules" and "Conditioning on an assessment" are now
+  articles of the website (same URLs), not installed with the package: they
+  took over 5 minutes of `R CMD check` and two need packages that are not
+  on CRAN (spict, stockassessment). The installed vignettes are
+  "Getting started", "MSE with iamse" and "The stock object".
+* New article "Length data: iamse and an individual-based model"
+  (`vignettes/articles/length-data.Rmd`), with the IBM results of fishdynr
+  precomputed by `data-raw/ibm_lfd.R`.
+* `plot_iamse_tradeoff()` plots `c("catch", "risk")` by default and labels
+  the axes with the metric's description.
+
 * All functions are renamed to snake_case, e.g. check_dat(), run_mse(),
   init_pop(), advance_pop(), sim_pop(), plot_iamse_cw(); there are no aliases
   for the old names. Arguments and the elements of dat and set keep their
@@ -596,6 +668,25 @@
 
 ## Other changes
 
+* Faster, with identical results for the same seed: `init_pop()` about 4
+  times (sums and means at age with `rowsum()` instead of `by()`);
+  `run_mse()` with the empirical rules about 4 times (`get_tacs()` builds
+  its row without `data.frame()`/`rbind()`); `est_ref_levels()` 3 to 4
+  times (no multivariate normal draws for noise without a standard
+  deviation).
+* New setting `set$lengthComps` (default `TRUE`): with `FALSE`,
+  `init_pop()` and `advance_pop()` do not make the catch and survey
+  compositions at length (`obsCL`, `obsIL` are `NULL`), the largest
+  observations, which no rule of iamse uses. `run_mse()` with the
+  empirical rules is then about twice as fast; all other results are
+  the same.
+* `est_depletion()` is about 45 times faster: `init_pop()` skips the
+  observations when it returns a single number (`out.opt` 2 to 6, 30 times
+  faster), the target is found with `uniroot()` instead of minimising the
+  squared difference with `optimize()` (12 instead of 19 evaluations per
+  replicate; the F found differs from before by less than `tol`), and the
+  replicates can run in parallel (new argument `ncores`). A target outside
+  `fmin`/`fmax` gives a warning.
 * Documentation: a new article, "The stock object", describes `dat` and
   what `check_dat()` derives; "Get started" is rewritten as a short tour of
   the workflow; the README has an example figure and installs with

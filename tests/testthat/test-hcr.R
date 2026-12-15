@@ -83,8 +83,7 @@ test_that("def_hcr_spict() gives its own advice with the released spict", {
     skip_if_not_installed("mgcv")
     ## it fell back in every assessment: set.bref() is not in the released
     ## spict, and get.TAC() rejected the default breakpoint c(0, NA)
-    data("stocklist", package = "iamse", envir = environment())
-    d <- stocklist$mlh; d$ny <- 30; d$CVlen <- 0.1
+    d <- test_stock(); d$ny <- 30; d$CVlen <- 0.1
     dat <- check_dat(d, verbose = FALSE)
     set <- check_set(); set$seed <- 1
     set$noise$time$I <- c(0.2, 0, 1); set$noise$time$C <- c(0.05, 0, 1)
@@ -102,8 +101,7 @@ test_that("def_hcr_spict() gives its own advice with the released spict", {
 ## escapement rules ---------------------------------------------------------
 
 esc.setup <- function(ns = 1){
-    data(stocklist, package = "iamse", envir = environment())
-    d <- stocklist$mlh
+    d <- test_stock()
     d$ny <- 20; d$ns <- ns
     dat <- check_dat(d, verbose = FALSE)
     set <- check_set()

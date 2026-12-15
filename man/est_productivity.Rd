@@ -69,7 +69,7 @@ distinct combination (\code{\link[=tv_combos]{tv_combos()}}), as in \code{\link[
 \examples{
 \donttest{
 data(stocklist)
-dat <- check_dat(stocklist$mlh, verbose = FALSE)
+dat <- check_dat(stocklist$cod, verbose = FALSE)
 pr <- est_productivity(dat, nf = 30, plot = FALSE)
 pr$blim
 }

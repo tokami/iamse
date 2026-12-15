@@ -99,7 +99,7 @@ year.
 \examples{
 \donttest{
 data(stocklist)
-dat <- check_dat(stocklist$mlh, verbose = FALSE)
+dat <- check_dat(stocklist$cod, verbose = FALSE)
 dat <- est_ref_levels(dat)
 dat$ref[1, ]
 }

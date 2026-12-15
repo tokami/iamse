@@ -14,7 +14,8 @@ est_depletion(
   method = "percentile",
   B0K = FALSE,
   tol = 1e-04,
-  do.opt = TRUE
+  do.opt = TRUE,
+  ncores = 1
 )
 }
 \arguments{
@@ -48,14 +49,16 @@ available depending on the internal implementation.}
 equivalent to unfished biomass \eqn{B_0} when computing depletion. If
 \code{FALSE} (default), \eqn{B_0} is used explicitly if available.}
 
-\item{tol}{Numeric tolerance used in any optimisation or root-finding
-procedures (e.g. when solving for the fishing mortality associated with a
-target depletion level). Default is \code{0.0001}.}
+\item{tol}{Tolerance of \code{\link[=uniroot]{uniroot()}} on the log scale of F. Default is
+\code{0.0001}.}
 
 \item{do.opt}{Logical; if \code{TRUE} (default), perform optimisation to identify
 fishing mortality values corresponding to target depletion levels. If
 \code{FALSE}, the function only evaluates depletion over the grid defined by
 \code{fmin} and \code{fmax} without attempting to optimise.}
+
+\item{ncores}{Number of cores for the replicates (\code{\link[parallel:mclapply]{parallel::mclapply()}},
+serial on Windows). Default is \code{1}. The results do not depend on it.}
 }
 \value{
 \code{dat} with the historical fishing mortality \code{dat$FM} rescaled
@@ -70,7 +73,9 @@ a grid of fishing mortality values between \code{fmin} and \code{fmax}, using
 distribution according to the chosen \code{method}.
 }
 \details{
-Optionally, an optimisation step can be performed to identify the fishing
-mortality that leads to a target depletion level, controlled by the
-convergence tolerance \code{tol} and the flag \code{do.opt}.
+With \code{do.opt = TRUE}, the scaling of the historical F at which the summary
+of the depletion equals the target \code{dat$depl} is found with \code{\link[=uniroot]{uniroot()}} on
+the log scale of F, between \code{fmin} and \code{fmax} (a warning if the target
+lies outside). The noise of the replicates is drawn once, so all
+evaluations see the same noise.
 }

@@ -3,36 +3,83 @@
 \docType{data}
 \name{stocklist}
 \alias{stocklist}
-\title{Example stock list for iamse}
+\title{Example stocks}
 \format{
-A named list of three stocks, each a list of parameters:
+A named list of six stocks, each a list of inputs of
+\code{\link[=check_dat]{check_dat()}}:
 \describe{
-\item{flh}{fast life history}
-\item{mlh}{medium life history (pollack, \emph{Pollachius pollachius})}
-\item{slh}{slow life history}
+\item{\code{anchovy}}{European anchovy, \emph{Engraulis encrasicolus}: fast
+growth, a maximum age of 5 years and a high natural mortality.}
+\item{\code{cod}}{Atlantic cod, \emph{Gadus morhua}: an intermediate life
+history. Used in the examples, vignettes and tests.}
+\item{\code{roughy}}{Orange roughy, \emph{Hoplostethus atlanticus}: very slow
+growth, late maturity, a maximum age above 100 years and a very low
+natural mortality.}
+\item{\code{short}, \code{medium}, \code{long}}{The short-, medium- and long-lived
+stocks of Wiedenmann et al. (2017, Table 3B).}
 }
-The parameters read by \code{\link[=check_dat]{check_dat()}} are \code{Linf} and \code{K} (von Bertalanffy
-growth, cm and 1/year), \code{amax} (maximum age), \code{M} (natural mortality),
-\code{Lm50}, \code{Lm95} (length at 50\% and 95\% maturity, also used for gear
-selectivity, as no \code{Ls50}/\code{Ls95} are given), \code{lwa}, \code{lwb} (length-weight
-relationship), \code{h} (steepness), \code{pzbm}, \code{q}, \code{ny}, \code{binwidth} and \code{CVlen}.
-\code{R0} is not given and defaults to \code{1e6} (\code{logR0}). The other components,
-including duplicates such as \code{linf}, \code{k} and \code{a0}, are kept from the source
-of the table and are not used by iamse.
-
-\code{M} is the average natural mortality of the adults; \code{\link[=check_dat]{check_dat()}} scales
-Gislason's size-dependent natural mortality to it, so younger fish have a
-higher M.
-
-The maturity lengths \code{Lm50}, \code{Lm95} of \code{slh} (52.7 and 57.4 cm) exceeded
-its \code{Linf} (28.7 cm), so no fish ever matured; they have been replaced by
-the table's \code{L50}, \code{L95} (16.3 and 20.7 cm).
 }
 \usage{
 data(stocklist)
 }
 \description{
-Life-history parameters of three example stocks, for use with
-\code{\link[=check_dat]{check_dat()}}: \code{dat <- check_dat(stocklist$mlh)}.
+Six example stocks, for use with \code{\link[=check_dat]{check_dat()}}:
+\code{dat <- check_dat(stocklist$cod)}. Three real species at the extremes of
+the fast-slow continuum, parameterised from FishBase with
+\code{\link[=fishbase_stock]{fishbase_stock()}}, and three generic stocks that differ only in their
+life history (Wiedenmann et al. 2017). The script that builds them is
+\code{data-raw/stocklist.R} in the source of the package.
+}
+\details{
+The FishBase stocks hold what \code{\link[=fishbase_stock]{fishbase_stock()}} returned (the
+attribute \code{"sources"} lists the source of each value): von Bertalanffy
+growth (\code{Linf}, \code{K}, \code{t0}), the length-weight relationship (\code{lwa},
+\code{lwb}, weight in g), the lengths at maturity (\code{Lm50}, \code{Lm95}), the
+maximum age (\code{amax}), the natural mortality of the adults (\code{M}) and the
+selectivity of the fishery, assumed equal to maturity (\code{Ls50}, \code{Ls95}).
+They are medians over the studies in FishBase, pooled over stocks and
+regions, not the parameters of a particular assessed stock. Except for
+the growth of orange roughy: FishBase has a single growth study (Linf 70
+cm, K 0.023), so \code{Linf}, \code{K}, \code{t0}, \code{lwa} and \code{lwb} (standard length)
+are the New Zealand estimates of the 2006 East Chatham Rise assessment,
+both sexes (Ministry of Fisheries 2008, Table 1): 37.78 cm, 0.059 per
+year, -0.491 years, 0.08 and 2.75. Its natural mortality (\code{M = 0.045})
+and steepness (\code{h = 0.75}) are from the same table.
+
+The generic stocks have an asymptotic length of 90 cm (\code{t0 = 0}), a
+length-weight relationship of \eqn{0.003 L^3} g and a natural
+mortality \code{M} of 0.4, 0.2 and 0.1, the same at all ages (\code{Msel = 1}).
+The other parameters follow from \code{M}: growth rate \eqn{K = M / 1.5},
+age at 50\% maturity \eqn{1.4 / M} (1.75, 3.5 and 7 years), maximum age
+7, 12 and 20 years (plus group). Maturity \code{mat} and the fishery
+selectivity \code{sel} are given at age, logistic with slope 1 and the same
+age at 50\%. Unlike in Wiedenmann et al. (2017), fish recruit at age 0
+(they used ages 1, 2 and 5), so biomass levels per recruit differ; the
+Fmsy of iamse are close to theirs (Table 3C).
+
+Steepness (except for orange roughy), unfished recruitment, the CV of
+length at age, the fishing history and the observations are the
+defaults of \code{\link[=check_dat]{check_dat()}}; Wiedenmann et al. (2017) used steepness 0.6 and 0.85.
+}
+\examples{
+names(stocklist)
+attr(stocklist$cod, "sources")
+dat <- check_dat(stocklist$cod, verbose = FALSE)
+
+}
+\references{
+Wiedenmann, J., Wilberg, M., Sylvia, A., Miller, T. (2017). An evaluation
+of acceptable biological catch (ABC) harvest control rules designed to
+limit overfishing. Canadian Journal of Fisheries and Aquatic Sciences 74,
+1028-1040. \doi{10.1139/cjfas-2016-0381}
+
+Froese, R., Pauly, D. (eds.) FishBase. www.fishbase.org.
+
+Ministry of Fisheries (2008). Orange roughy (ORH). In: Report from the
+Fishery Assessment Plenary, May 2008: stock assessments and yield
+estimates. Ministry of Fisheries, Wellington, New Zealand.
+}
+\seealso{
+\code{\link[=fishbase_stock]{fishbase_stock()}}, \code{\link[=check_dat]{check_dat()}}
 }
 \keyword{datasets}

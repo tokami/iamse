@@ -68,7 +68,7 @@
 #' @examples
 #' \donttest{
 #' data(stocklist)
-#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' dat <- check_dat(stocklist$cod, verbose = FALSE)
 #' dat <- est_ref_levels(dat)
 #' dat$ref[1, ]
 #' }
@@ -341,7 +341,7 @@ ref_dat <- function(dat, get.final = FALSE){
 #'   of `FM`.
 #'
 #' @examples
-#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' dat <- check_dat(stocklist$cod, verbose = FALSE)
 #' ## spawning potential ratio at F = 0.2
 #' sbr(0.2, dat) / sbr(0, dat)
 #' ## yield per recruit curve
@@ -383,7 +383,7 @@ sbr <- function(FM, dat, out = 0, year = NULL) {
             if(spawning[s] > 0)
                 phi <- phi + spawning[s] *
                     sum(N * weight * mat * exp(-pzbm * ZAA))
-            N[indage0] <- spawning[s]
+            N <- rec_naas(N, spawning[s], asmax, indage0)
             yield <- yield + sum(FAA / ZAA * N * (1 - exp(-ZAA)) * weightF)
             N <- age_naas(N * exp(-ZAA), asmax, indage0)
         }

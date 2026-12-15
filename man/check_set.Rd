@@ -33,14 +33,37 @@ index observations, \code{E} effort observations, and \code{CmvA}, \code{CmvL},
 \code{ImvA}, \code{ImvL} the multivariate noise of the catch and index
 observations at age and length.
 
+Sampling of the compositions: by default the catch and survey
+observations at length and age (\code{obsCL}, \code{obsCA}, \code{obsIL}, \code{obsIA}) are
+the expected numbers with the log-normal noise above. \code{set$sampling}
+samples fish from them instead: a list with elements \code{CL}, \code{CA}, \code{IL},
+\code{IA} (catch and survey at length and age), each \code{list(n, theta)} with
+\code{n} fish per year (per survey) and, optionally, \code{theta} the precision
+of a Dirichlet-multinomial sample (default \code{Inf}: multinomial; smaller
+values give overdispersed samples, an effective sample size of roughly
+\eqn{(n + n\theta)/(n + \theta)}). The observation is then the number
+of fish sampled per length class or age, e.g.
+\code{set$sampling <- list(CL = list(n = 200), IA = list(n = 100, theta = 20))}.
+All rules of a replicate see the same samples.
+
+Compositions at length: with the length-based processes (\code{dat$plba}),
+the catch and survey observations at length (\code{obsCL}, \code{obsIL}) are made
+by default (\code{set$lengthComps = TRUE}). They are the largest
+observations (one column per length class) and no rule of iamse uses
+them; \code{set$lengthComps <- FALSE} leaves them out (\code{NULL}), which makes
+\code{\link[=run_mse]{run_mse()}} faster. Their noise is drawn anyway, so all other results
+stay the same.
+
 Simulation:
 \describe{
 \item{nysim, nrep}{Number of projection years (35) and replicates (50).}
 \item{seed}{Seed of the simulations (\code{NA}: one is drawn by
 \code{\link[=run_mse]{run_mse()}}).}
-\item{burnin}{Years simulated before the historical period, starting
-from the equilibrium of the first year, to settle the stock under the
-historical noise (500).}
+\item{burnin}{Years simulated before the historical period under the
+conditions of the first year. \code{NA} (default): none if the stock starts
+at its exact equilibrium for the initial F (stock-recruitment functions
+with a closed-form equilibrium), 500 otherwise (hockey-stick, bent
+hyperbola, which start from the unfished stock).}
 \item{recordLast}{\code{0} (default) records the biomasses \code{TSBfinal},
 \code{SSBfinal}, \code{ESBfinal} at the start of the year, \code{1} at its end.}
 \item{surveyBeforeRec}{Logical; whether the surveys take place before

@@ -14,8 +14,7 @@ test_that("projection quantities before the assessment are not NA", {
 })
 
 test_that("the index rule uses the new survey values and aligns several surveys", {
-    skip_if_not_installed("spict")
-    skip_if_not_installed("mgcv")   ## spict::check.inp() needs it
+
     s <- small.setup(nrep = 1, nysim = 4)
     s$set$noise$time$I <- c(0.2, 0, 1)
     s$set$hcr <- def_hcr_index(id = "r23")
@@ -35,8 +34,7 @@ test_that("the index rule uses the new survey values and aligns several surveys"
 })
 
 test_that("the index rule flags the lower stability bound", {
-    skip_if_not_installed("spict")
-    skip_if_not_installed("mgcv")   ## spict::check.inp() needs it
+
     rule <- def_hcr_index(id = "r23low")
     obs <- list(obsC = 100 + sin(1:10), timeC = 1:10,
                 obsI = list(c(rep(10, 8), 1, 1)), timeI = list(1:10 + 0.5))

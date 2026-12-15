@@ -100,5 +100,5 @@ state of the operating model, used here only for the precautionary buffer.
 
 }
 \seealso{
-\code{vignette("hcrs", package = "iamse")}
+The article \href{https://tokami.github.io/iamse/articles/hcrs.html}{Harvest control rules}
 }

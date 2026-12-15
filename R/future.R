@@ -45,12 +45,12 @@
 #'   future conditions of an earlier call, cut to `dat$ny + nyears` years.
 #'   Reference points in `dat` are removed: estimate them again.
 #'
-#' @seealso [est_ref_levels()], [run_mse()], `vignette("timevarying")`
+#' @seealso [est_ref_levels()], [run_mse()], the article [Time-varying processes](https://tokami.github.io/iamse/articles/timevarying.html)
 #'
 #' @examples
 #' \donttest{
 #' data(stocklist)
-#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' dat <- check_dat(stocklist$cod, verbose = FALSE)
 #' ## natural mortality increases by 50% over 10 projection years
 #' dat <- add_future(dat, nyears = 10, Mfac = seq(1.05, 1.5, length.out = 10))
 #' set <- check_set()
@@ -73,6 +73,12 @@ add_future <- function(dat, nyears, M = NULL, Mfac = NULL, Msel = NULL,
     ns <- dat$ns
     asmax <- dat$asmax
     amax <- dat$amax + 1
+    ## with growth-type groups the vectors at age are stacked over the
+    ## groups; the values of one group are used for all
+    nasg <- length(dat$as2a)
+    ng <- nasg %/% asmax
+    stack <- function(el) if(is.numeric(el) && length(el) == asmax && ng > 1)
+                              rep(el, ng) else el
     nyc <- ny + nyears
     fut <- ny + seq_len(nyears)
 
@@ -93,11 +99,12 @@ add_future <- function(dat, nyears, M = NULL, Mfac = NULL, Msel = NULL,
         ## read a matrix by season)
         x <- lapply(x, function(el) if(is.matrix(el) && nrow(el) == amax &&
                                        ncol(el) == ns) as.numeric(t(el)) else el)
+        x <- lapply(x, stack)
         if(!(length(x) %in% c(1, nyears)))
             stop("'", nm, "' has to be a single pattern or a list with one per future year (",
                  nyears, ").")
         for(el in x){
-            if(!is.numeric(el) || length(el) != asmax)
+            if(!is.numeric(el) || length(el) != nasg)
                 stop("The elements of '", nm, "' have to be an age x season matrix ",
                      "or a vector with one value per age-season group (", asmax,
                      "), as the elements of dat$", nm, ".")
@@ -119,16 +126,19 @@ add_future <- function(dat, nyears, M = NULL, Mfac = NULL, Msel = NULL,
     last.weight <- function(w) if(is.matrix(w)) w[, min(ny, ncol(w))] else w
     ## a weight input for the future years, as a matrix
     fut.weight <- function(w, nm){
+        if(is.matrix(w) && nrow(w) == asmax && ng > 1)
+            w <- w[rep(seq_len(asmax), ng), , drop = FALSE]
+        w <- stack(w)
         if(is.matrix(w)){
-            if(nrow(w) != asmax || !(ncol(w) %in% c(1, nyears)))
+            if(nrow(w) != nasg || !(ncol(w) %in% c(1, nyears)))
                 stop("'", nm, "' has to be a vector with one value per age-season group (",
                      asmax, ") or a matrix with one column per future year.")
             return(w[, rep_len(seq_len(ncol(w)), nyears), drop = FALSE])
         }
-        if(length(w) != asmax)
+        if(length(w) != nasg)
             stop("'", nm, "' has to be a vector with one value per age-season group (",
                  asmax, ") or a matrix with one column per future year.")
-        matrix(w, asmax, nyears)
+        matrix(w, nasg, nyears)
     }
 
     ## natural mortality
@@ -170,8 +180,8 @@ add_future <- function(dat, nyears, M = NULL, Mfac = NULL, Msel = NULL,
     ## weight at age
     if(!is.null(Wfac)){
         wf <- per.year(Wfac, "Wfac")
-        weight <- sweep(matrix(last.weight(dat$weight), asmax, nyears), 2, wf, "*")
-        weightF <- sweep(matrix(last.weight(dat$weightF), asmax, nyears), 2, wf, "*")
+        weight <- sweep(matrix(last.weight(dat$weight), nasg, nyears), 2, wf, "*")
+        weightF <- sweep(matrix(last.weight(dat$weightF), nasg, nyears), 2, wf, "*")
     }
     if(!is.null(weight))
         dat$weight <- cbind(hist.weight(dat$weight), fut.weight(weight, "weight"))

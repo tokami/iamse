@@ -1,7 +1,7 @@
 ## A SAM fit to the observations of a simulated stock with a known history
 
 sam.setup <- function(){
-    d0 <- stocklist$mlh
+    d0 <- test_stock()
     d0$ny <- 30
     dat <- check_dat(d0, verbose = FALSE)
     set <- check_set()

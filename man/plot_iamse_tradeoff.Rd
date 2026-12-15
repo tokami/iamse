@@ -6,7 +6,7 @@
 \usage{
 plot_iamse_tradeoff(
   mets,
-  metrics = c("avRelCatch", "PBBlim"),
+  metrics = c("catch", "risk"),
   hcrs = NA,
   plot.legend = NULL,
   point.labels = NULL,
@@ -37,7 +37,7 @@ The object must include columns with the names specified in \code{metrics}.}
 
 \item{metrics}{Character vector of length two specifying the names of the
 metrics to plot on the x- and y-axes, respectively. Default is
-\code{c("avRelCatch", "PBBlim")}. See \code{\link[=est_metrics]{est_metrics()}} for available metric
+\code{c("catch", "risk")}. See \code{\link[=est_metrics]{est_metrics()}} for available metric
 names.}
 
 \item{hcrs}{Optional character vector or numeric indices specifying which

@@ -39,7 +39,7 @@ and can be filled in by the HCR afterwards.
 Every harvest control rule returns its advice by adding a row to the data
 frame of its earlier advice. \code{get_tacs()} creates that row, with all columns
 the operating model and the summary functions expect, and appends it. Use it
-at the end of a custom HCR; see \code{vignette("hcrs", package = "iamse")}.
+at the end of a custom HCR; see the article \href{https://tokami.github.io/iamse/articles/hcrs.html}{Harvest control rules}.
 }
 \examples{
 ## a rule that always advises the same catch

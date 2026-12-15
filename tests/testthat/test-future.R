@@ -1,6 +1,5 @@
 fut.setup <- function(ns = 1, ny = 20){
-    data("stocklist", package = "iamse", envir = environment())
-    d <- stocklist$mlh
+    d <- test_stock()
     d$ny <- ny; d$ns <- ns
     dat <- check_dat(d, verbose = FALSE)
     set <- check_set()

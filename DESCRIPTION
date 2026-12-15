@@ -1,8 +1,8 @@
 Package: iamse
 Type: Package
 Title: Intra-Annual Management Strategy Evaluation (IAMSE)
-Version: 0.2.3
-Date: 2026-12-14
+Version: 0.2.5
+Date: 2026-12-15
 Authors@R:
     c(person("Tobias", "Mildenberger",
            email = "t.k.mildenberger@gmail.com",
@@ -19,8 +19,7 @@ Imports:
     future,
     future.apply,
     parallel,
-    MASS,
-    spict
+    MASS
 LinkingTo:
     Rcpp
 Suggests:
@@ -29,6 +28,7 @@ Suggests:
     rfishbase,
     rmarkdown,
     RTMB,
+    spict,
     stockassessment,
     testthat (>= 3.0.0)
 Remotes:

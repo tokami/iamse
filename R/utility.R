@@ -108,8 +108,6 @@ combine_res_mse <- function(x){
 }
 
 
-
-
 #' Converged replicates of an MSE
 #'
 #' @description `get_converged()` keeps the replicates in which the
@@ -176,9 +174,6 @@ get_converged <- function(mse, convyears = "all", convhcrs = "all", out = 0, ver
         if(is.null(dim(indlist2))) indlist2 <- matrix(indlist2, ncol = 1)
 
         ## ## across hcrs and scens
-        ## tmp <- lapply(indlist, function(x) do.call(cbind,x[convhcrs]))
-        ## tmp2 <- do.call(cbind, tmp)
-        ## print(5*length(which(apply(tmp2, 1, all))))
         inds <- which(apply(indlist2,1,all))
 
         if(verbose)
@@ -358,9 +353,14 @@ gen_noise <- function(n,
                 amax <- dat$amax + 1
             }
         }
+      ## no noise: all ones, after the draws MASS::mvrnorm() would make, so
+      ## that the random stream (and every later draw) stays the same
+      if(sd == 0){
+          stats::rnorm(amax * n)
+          return(matrix(1, n, amax))
+      }
       ## covariance matrix
-      Sigma <- matrix(NA_real_, amax, amax)
-      for (i in 1:amax) for (j in 1:amax) Sigma[i, j] <- rho^abs(i - j) * sd^2
+      Sigma <- rho^abs(outer(seq_len(amax), seq_len(amax), "-")) * sd^2
 
       ## mean vector for lognormal bias correction
       mu <- rep(0, amax)
@@ -545,6 +545,9 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
         }
     }
     eE <- errs.in$eE[x]
+    ## seeds of the samples of the compositions (set$sampling); drawn last and
+    ## only with sampling, so that the other noise does not change
+    eS <- errs.in[["eS"]][x]
 
     if(is.null(eF) || all(is.na(eF))) eF <- gen_noise(n, noise$F[1], noise$F[2],
                                                       bias.cor = noise$F[3],
@@ -628,6 +631,9 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
     if(is.null(eE) || all(is.na(eE))) eE <- gen_noise(n, noise$E[1], noise$E[2],
                                                       bias.cor = noise$E[3],
                                                       hist = tail(hist.errs$eE,1))
+    if(!rep && use_sampling(set) && (is.null(eS) || all(is.na(eS))))
+        eS <- sample.int(2147483646L, n, replace = TRUE)
+    if(rep || !use_sampling(set)) eS <- NULL
 
 
     if(!is.null(hist) && "errs" %in% names(hist) && !rep){
@@ -658,6 +664,7 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
             errs$eImvL[[i]] = rbind(hist.errs$eImvL[[i]], eImvL[[i]])
         }
         errs$eE <- c(hist.errs$eE, eE)
+        errs[["eS"]] <- c(hist.errs[["eS"]], eS)
     }else{
         errs <- list(eF = eF,
                      eR = eR,
@@ -677,11 +684,11 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
                      eImvA = eImvA,
                      eImvL = eImvL,
                      eE = eE)
+        errs[["eS"]] <- eS
     }
 
     return(errs)
 }
-
 
 
 #' Estimate depletion under alternative fishing mortalities
@@ -693,9 +700,11 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
 #' `nrep` stochastic replicates, and summarises the resulting depletion
 #' distribution according to the chosen `method`.
 #'
-#' Optionally, an optimisation step can be performed to identify the fishing
-#' mortality that leads to a target depletion level, controlled by the
-#' convergence tolerance `tol` and the flag `do.opt`.
+#' With `do.opt = TRUE`, the scaling of the historical F at which the summary
+#' of the depletion equals the target `dat$depl` is found with [uniroot()] on
+#' the log scale of F, between `fmin` and `fmax` (a warning if the target
+#' lies outside). The noise of the replicates is drawn once, so all
+#' evaluations see the same noise.
 #'
 #' @param dat Data object as returned by [check_dat()], containing life-history
 #'   and stock information for the operating model.
@@ -719,13 +728,14 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
 #' @param B0K Logical; if `TRUE`, treat the carrying capacity \eqn{K} as
 #'   equivalent to unfished biomass \eqn{B_0} when computing depletion. If
 #'   `FALSE` (default), \eqn{B_0} is used explicitly if available.
-#' @param tol Numeric tolerance used in any optimisation or root-finding
-#'   procedures (e.g. when solving for the fishing mortality associated with a
-#'   target depletion level). Default is `0.0001`.
+#' @param tol Tolerance of [uniroot()] on the log scale of F. Default is
+#'   `0.0001`.
 #' @param do.opt Logical; if `TRUE` (default), perform optimisation to identify
 #'   fishing mortality values corresponding to target depletion levels. If
 #'   `FALSE`, the function only evaluates depletion over the grid defined by
 #'   `fmin` and `fmax` without attempting to optimise.
+#' @param ncores Number of cores for the replicates ([parallel::mclapply()],
+#'   serial on Windows). Default is `1`. The results do not depend on it.
 #'
 #' @return `dat` with the historical fishing mortality `dat$FM` rescaled
 #'   so that the stock reaches the target depletion.
@@ -734,7 +744,7 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
 est_depletion <- function(dat, set=NULL, fmin = 0.0001,
                           fmax = 100, nrep = 100, verbose = TRUE,
                           method = "percentile", B0K = FALSE,
-                          tol = 0.0001, do.opt = TRUE) {
+                          tol = 0.0001, do.opt = TRUE, ncores = 1) {
 
     if(!any(names(dat) == "ref")) stop("Reference points are missing in dat. Use est_ref_levels() to estimate reference points.")
 
@@ -773,46 +783,52 @@ est_depletion <- function(dat, set=NULL, fmin = 0.0001,
 
     frel <- dat$FM/max(dat$FM)
 
-    fn <- function(logfabs, frel, depl, depl.prob, nrep, dat,
-                   set, errs, outopt, optFn=1){
+    ## the depletion of every replicate for the scaling log(fabs) of F; the
+    ## noise is drawn above, so the function is deterministic and the
+    ## replicates can run in parallel
+    deplf <- function(logfabs){
         datx <- dat
-        setx <- set
-        f_pat <- frel * exp(logfabs) / dat$ns
-        datx$FM <- f_pat
-        dreal <- sapply(1:nrep, function(x){
-            setx$errs <- list(time = errs$time[[x]],
-                              rep = errs$rep[[x]])
+        datx$FM <- frel * exp(logfabs) / dat$ns
+        unlist(parallel::mclapply(seq_len(nrep), function(x){
+            setx <- set
+            setx$errs <- list(time = errs$time[[x]], rep = errs$rep[[x]])
             init_pop(datx, setx, out.opt = outopt)
-        })
+        }, mc.cores = mc_cores(ncores)))
+    }
+    summ <- function(dreal){
         if(method == "mean"){
-            drealQ <- mean(dreal)
+            mean(dreal)
         }else if(method == "median"){
-            drealQ <- stats::quantile(dreal, probs = 0.5)
+            stats::quantile(dreal, probs = 0.5)
         }else if(method == "percentile"){
-            drealQ <- stats::quantile(dreal, probs = depl.prob)
+            stats::quantile(dreal, probs = depl.prob)
         }
-        if(optFn==1) return((drealQ - depl)^2)
-        if(optFn==2) return(drealQ)
-        if(optFn==3) return(dreal)
     }
 
-
-    ## opt <- nlminb(log(5), fn, lower = log(fmin), upper = log(fmax), frel = frel, depl = depl,
-    ##               depl.prob = depl.prob,
-    ##               nrep = nrep, dat = dat, set=set, errs=errs, outopt = outopt, optFn = 1)
     if(do.opt){
-        opt <- stats::optimize(fn, c(log(fmin),log(fmax)), frel = frel, depl = depl,
-                               depl.prob = depl.prob,
-                               nrep = nrep, dat = dat, set=set, errs=errs,
-                               outopt = outopt, optFn = 1, tol = tol)
-        fabs <- exp(opt$minimum)
+        ## depletion decreases with F: the root of its summary minus the
+        ## target, on the log scale of F (fewer evaluations than minimising
+        ## the squared difference); outside [fmin, fmax], the nearer bound
+        fn <- function(logfabs) as.numeric(summ(deplf(logfabs))) - depl
+        lo <- log(fmin); up <- log(fmax)
+        flo <- fn(lo); fup <- fn(up)
+        if(flo <= 0){
+            logfabs <- lo
+            warning("The target depletion is not reached even at fmin = ", fmin, ".")
+        }else if(fup >= 0){
+            logfabs <- up
+            warning("The target depletion is not reached even at fmax = ", fmax, ".")
+        }else{
+            logfabs <- stats::uniroot(fn, c(lo, up), f.lower = flo, f.upper = fup,
+                                      tol = tol)$root
+        }
+        fabs <- exp(logfabs)
     }else{
         fabs <- max(apply(dat$FM,1,sum))
     }
     fvals <- frel * fabs / ns
-    tmp <- fn(log(fabs), frel, depl, depl.prob, nrep, dat, set, errs, outopt=outopt, optFn = 2)
-    dreal <- round(tmp,5)
-    tmp <- fn(log(fabs), frel, depl, depl.prob, nrep, dat, set, errs, outopt=outopt, optFn = 3)
+    tmp <- deplf(log(fabs))
+    dreal <- round(summ(tmp), 5)
     risk <- round(mean(tmp * dat$ref[[depl.quant]][ny] < blim) * 100,1)
     fmsyfac <- round(fabs / dat$ref$Fmsy[ny],2)
 
@@ -827,7 +843,6 @@ est_depletion <- function(dat, set=NULL, fmin = 0.0001,
 
     return(dat)
 }
-
 
 
 #' Estimate production curves
@@ -873,7 +888,7 @@ est_depletion <- function(dat, set=NULL, fmin = 0.0001,
 #' @examples
 #' \donttest{
 #' data(stocklist)
-#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' dat <- check_dat(stocklist$cod, verbose = FALSE)
 #' pr <- est_productivity(dat, nf = 30, plot = FALSE)
 #' pr$blim
 #' }
@@ -951,7 +966,6 @@ est_productivity <- function(dat, set = NULL, stochastic = TRUE,
 }
 
 
-
 #' Patterns of historical fishing mortality
 #'
 #' @description `f_pat()` returns a stylised history of the annual fishing
@@ -991,7 +1005,6 @@ f_pat <- function(fmax, fscen = 1) {
            })
     return(fs)
 }
-
 
 
 #' Baranov catch equation
@@ -1117,14 +1130,11 @@ pred_catch <- function(logFM,
                            R0 = R0, method = SR, bp = bp,
                            beta = recBeta, gamma = recGamma)
             rec[rec<0] <- 1e-10
-            NAAtmp[indage0] <- rec * spawning[s] * eR
+            NAAtmp <- rec_naas(NAAtmp, rec * spawning[s] * eR, asmax, indage0)
         }
         Ctmp <- Ctmp + sum(baranov(FAA, MAA, NAAtmp) * weightF)
         ## Aging
-        NAAtmp <- NAAtmp * exp(-Ztmp)
-        NAAtmp[asmax] <- NAAtmp[asmax] + NAAtmp[asmax-1]
-        for(as in (asmax-1):2) NAAtmp[as] <- NAAtmp[as-1]
-        NAAtmp[indage0] <- 0
+        NAAtmp <- age_naas(NAAtmp * exp(-Ztmp), asmax, indage0)
     }
 
     ## total biomass at the end of the period (escapement)
@@ -1136,7 +1146,6 @@ pred_catch <- function(logFM,
         return((TAC - res)^2)
     }
 }
-
 
 
 #' Solve for fishing mortality corresponding to a target TAC
@@ -1257,7 +1266,6 @@ get_f <- function(TAC,
                   lower = -10, upper = upper,
                   control = list(rel.tol = 1e-3))
 
-    ##    print(paste0("obj: ",round(opt$objective,2), "- fm: ",round(exp(opt$par),3)))
     return(exp(opt$par))
 }
 
@@ -1282,13 +1290,7 @@ get_sel <- function(L50, L95, mids, plba) {
     sel <- vector("list", n)
     for(i in 1:n){
         selL <- (1 /(1 + exp(-log(19)*(mids - L50[i])/(L95[i] - L50[i]))))
-        ## dims <- dim(plba)
-        ## selA <- matrix(NA, ncol = dims[3], nrow = dims[1])
-        ## for(j in 1:dim(plba)[3]){
-        ##     selA[,j] <- apply(t(plba[,,j]) * selL, 2, sum)
-        ## }
         selA <- apply(t(plba) * selL, 2, sum)
-        ##        selA[1] <- 1e-9 # it should be zero for age 0
         sel[[i]] <- selA
     }
     return(sel)
@@ -1313,13 +1315,7 @@ get_mat <- function(Lm50, Lm95, mids, plba) {
     ## maturity at length
     matL <- (1 /(1 + exp(-log(19)*(mids - Lm50)/(Lm95 - Lm50))))
     ## maturity at age
-    ## dims <- dim(plba)
-    ## matA <- matrix(NA, ncol = dims[3], nrow = dims[1])
-    ## for(i in 1:dim(plba)[3]){
-    ##     matA[,i] <- apply(t(plba[,,i]) * matL, 2, sum)
-    ## }
     matA <- apply(t(plba) * matL, 2, sum)
-    ##   matA <- c(1e-9,matA[-1])
     return(matA)
 }
 
@@ -1391,18 +1387,15 @@ get_msel <- function(Linf, K, mids, plba, a = 0.55, b = 1.61, c = 1.44,
     }
     n <- max(c(length(a),length(b),length(c)))
     sel <- vector("list", n)
+    ## Linf may be one value per row of plba (growth-type groups); it enters
+    ## as a factor Linf^c of the group
     for(i in 1:n){
-        selL <- exp(a[i] - b[i] * log(mids) + c[i] * log(Linf) + log(K))
+        selL <- exp(a[i] - b[i] * log(mids) + log(K))
         if(!useBelow10) {
-            selL[mids < 10] <- exp(a[i] - b[i] * log(10) + c[i] * log(Linf) + log(K))
+            selL[mids < 10] <- exp(a[i] - b[i] * log(10) + log(K))
         }
 
-        ## dims <- dim(plba)
-        ## selA <- matrix(NA, ncol = dims[3], nrow = dims[1])
-        ## for(j in 1:dim(plba)[3]){
-        ##     selA[,j] <- apply(t(plba[,,j]) * selL, 2, sum)
-        ## }
-        selA <- apply(t(plba) * selL, 2, sum)
+        selA <- apply(t(plba) * selL, 2, sum) * Linf^c[i]
         if(scale){
             maxM <- max(selA)
         }else{
@@ -1412,8 +1405,6 @@ get_msel <- function(Linf, K, mids, plba, a = 0.55, b = 1.61, c = 1.44,
     }
     return(sel)
 }
-
-
 
 
 #' Calculate spawning stock biomass at F = 0 (SSB0)
@@ -1468,18 +1459,14 @@ get_ssb0 <- function (M, mat, weight, fecun = 1,
     ZAA <-  M + FM
 
     NAAS <- init_dist_r(M, FM=FM, ns, asmax, indage0, spawning, R0)
-    ##    print(NAAS)
 
     ## SSB0 season dependent: the season loop of the operating model from
     ## season 1 to the start of `season`, including the recruits of the
     ## earlier spawning seasons of the year (without them an unfished stock
     ## with several spawning seasons settled slightly above R0)
     for(k in seq_len(season - 1)){
-        NAAS[indage0] <- R0 * spawning[k]
-        NAAS <- NAAS * exp(-ZAA)
-        NAAS[asmax] <- NAAS[asmax] + NAAS[asmax-1]
-        for(as in (asmax-1):2) NAAS[as] <- NAAS[as-1]
-        NAAS[indage0] <- 0
+        NAAS <- rec_naas(NAAS, R0 * spawning[k], asmax, indage0)
+        NAAS <- age_naas(NAAS * exp(-ZAA), asmax, indage0)
     }
 
     ## SSB0: discounted by the mortality before spawning, like every
@@ -1538,9 +1525,6 @@ rec_func <- function(h, SSBPR0, SSB,  R0 = 1e6, method = "bevholt", bp = 0,
         beta <- (5*h-1) / (4*h*R0)
         rec <- SSB / (alpha + beta * SSB)
     }else if(method == "ricker"){
-        ## beta <- log(5 * h) / (0.8 * R0)
-        ## alpha <- exp(beta * R0)/SSBPR0
-        ## rec <- alpha * SSB * exp(-beta * SSB)
         rec <- bp * SSB * exp(-beta * SSB)
     }else if(method == "average"){
         rec <- rep(R0, length(SSB))
@@ -1554,7 +1538,6 @@ rec_func <- function(h, SSBPR0, SSB,  R0 = 1e6, method = "bevholt", bp = 0,
 
     return (rec)
 }
-
 
 
 #' Equilibrium age-season distribution of a population
@@ -1599,6 +1582,15 @@ init_dist_r <- function(M, FM=NULL, ns, asmax, indage0, spawning, R0=1){
     if(is.null(FM)){
         FM <- 0
     }
+    ## growth-type groups: each group with 1 / ngtg of the recruits
+    ng <- length(M) %/% asmax
+    if(ng > 1){
+        FM <- rep_len(FM, length(M))
+        return(unlist(lapply(seq_len(ng), function(g){
+            i <- (g - 1) * asmax + seq_len(asmax)
+            init_dist_r(M[i], FM[i], ns, asmax, indage0, spawning, R0 / ng)
+        })))
+    }
 
     NAA2 <- NAA <- matrix(0, asmax, ns)
     NAA[indage0,] <- R0 * spawning
@@ -1640,82 +1632,93 @@ check_par <- function(x, n){
 }
 
 
-##' Intrinsic growth rate and generation time from a Leslie matrix
+##' Intrinsic growth rate and generation time
 ##'
 ##' @description `get_leslie_r()` estimates the intrinsic rate of
-##'     population increase \eqn{r} (the log of the dominant eigenvalue of
-##'     an annual Leslie matrix) and the generation time (the mean age of
-##'     the spawners in the unfished stock), with the natural mortality of
-##'     the last historical year. Useful e.g. as priors of a surplus
-##'     production model.
+##'     population increase \eqn{r} and the generation time of the stock,
+##'     with the natural mortality of the last historical year. Useful e.g.
+##'     as priors of a surplus production model.
 ##'
 ##' @param dat Data list, see [check_dat()].
 ##'
-##' @details Adapted from the package SPMpriors of Henning Winker.
+##' @details \eqn{r} is the growth rate of the unfished stock at a low
+##'     spawning output, where recruitment is the slope \eqn{\alpha} of the
+##'     stock-recruitment function at the origin times the spawning output
+##'     (for the Beverton-Holt function \eqn{\alpha = 4h / ((1 - h)
+##'     SSBPR_0)}). It solves the Euler-Lotka equation
+##'     \deqn{1 = \alpha \sum_a e^{-r a} l_a f_a}
+##'     over the age-season groups, with \eqn{l_a} the unfished survival of
+##'     a recruit to the age \eqn{a} of the group at the start of the year
+##'     and \eqn{f_a} its spawning output (weight, spawning maturity,
+##'     fecundity, discounted by `pzbm`), the same per-recruit quantities as
+##'     in [get_ssb0()]; the plus group sums over all ages it holds. This is
+##'     the dominant eigenvalue of an annual Leslie matrix with a plus group,
+##'     \eqn{\lambda = e^r}. At \eqn{r = 0} the equation is \eqn{\alpha
+##'     SSBPR_0 = 1}: a Beverton-Holt stock with steepness 0.2 does not grow.
+##'
+##'     The generation time is the mean age of the spawners of the unfished
+##'     stock (weighted by spawning output). Adapted from the package
+##'     SPMpriors of Henning Winker.
+##'
+##'     A stock-recruitment function without a finite slope at the origin
+##'     (`"average"`) has no intrinsic growth rate: `r` is `NA`.
 ##'
 ##' @return A list with `r`, the intrinsic growth rate (per year), and `gt`,
 ##'     the generation time (years).
 ##'
+##' @examples
+##' dat <- check_dat(stocklist$cod, verbose = FALSE)
+##' get_leslie_r(dat)
+##'
 ##' @export
 get_leslie_r <- function(dat){
 
-    MAA <- dat$M[nrow(dat$M),] * dat$Msel[[1]]
-    FM <- 0
     ns <- dat$ns
     asmax <- dat$asmax
-    indage0 <- dat$indage0
-    spawning <- dat$spawning
-    R0 <- dat$R0
-    weight <- dat$weight
-    mat <- spawn_mat(dat)
-    fecun <- dat$fecun
-    season <- 1
-
-    ## mean spawner weight at age, discounted by the mortality before
-    ## spawning (unfished)
+    MAA <- dat$M[nrow(dat$M), ] * dat$Msel[[1]]
     pzbm <- if(is.null(dat$pzbm)) 0 else dat$pzbm
-    swt <- weight * mat * exp(-pzbm * MAA)
 
-    ZAA <- MAA + FM
-    NAAS <- init_dist_r(MAA, FM = FM, ns, asmax, indage0, spawning, R0)
-    while(season > 1){
-        NAAS <- NAAS * exp(-ZAA)
-        NAAS[asmax] <- NAAS[asmax] + NAAS[asmax - 1]
-        for(as in (asmax - 1):2) NAAS[as] <- NAAS[as - 1]
-        season <- season - 1
+    ## unfished numbers per recruit at the start of the year, and the
+    ## spawning output of an individual (as in get_ssb0())
+    nper <- init_dist_r(MAA, FM = 0, ns, asmax, dat$indage0, dat$spawning, 1)
+    spo <- dat$weight * spawn_mat(dat) * fecun_of(dat) * exp(-pzbm * MAA)
+    if(is.matrix(spo)) spo <- spo[, ncol(spo)]
+    ssbpr0 <- sum(nper * spo)
+
+    ## age of the groups at spawning (time since birth); with growth-type
+    ## groups the vectors are stacked over the groups
+    ng <- n_gtg(MAA, asmax)
+    age <- rep((seq_len(asmax) - 1 + pzbm) / ns, ng)
+    ## the plus group (of each growth-type group): individuals of all ages
+    ## >= age[asmax], surviving exp(-ns * MAA[asmax]) per year
+    plusi <- seq_len(ng) * asmax
+    pplus <- exp(-ns * MAA[plusi])
+
+    ## recruits per spawning output at low stock size (at the scale of the
+    ## stock: breakpoints are absolute)
+    R0 <- dat$R0[length(dat$R0)]
+    S <- 1e-10 * ssbpr0 * R0
+    alpha <- rec_func(dat$h[length(dat$h)], ssbpr0, S, R0, dat$SR, dat$bp,
+                      dat$recBeta, dat$recGamma, dat$recAlpha) / S
+    if(identical(dat$SR, "average") || !is.finite(alpha) || alpha <= 0)
+        return(list(r = NA_real_,
+                    gt = sum(age * nper * spo) / ssbpr0))
+
+    el <- function(r){
+        disc <- exp(-r * age)
+        disc[plusi] <- disc[plusi] * (1 - pplus) / (1 - pplus * exp(-r))
+        alpha * sum(disc * nper * spo) - 1
     }
-    NAAS[1] <- R0
-    NAAS <- NAAS / R0
+    lower <- max(log(max(pplus)), -10) + 1e-8
+    upper <- 1
+    while(el(upper) > 0 && upper < 100) upper <- upper * 2
+    r <- stats::uniroot(el, c(lower, upper), tol = 1e-12)$root
 
-    ##  compute unfished Spawning biomass per recruit (SBR0)
-    ssb0 <- get_ssb0(MAA,
-                     mat, weight, fecun,
-                     asmax, ns, spawning,
-                     R0, indage0, season, pzbm = pzbm)
-    ssbpr0 <- ssb0 / R0
-    ## ssbpr0 <- sum(NAAS * weight * mat) ## same
-
-    R <- rec_func(dat$h, ssbpr0, 1, dat$R0, dat$SR, dat$bp,
-                 dat$recBeta, dat$recGamma, dat$recAlpha)
-
-    ## Make Leslie matrix
-    lm <- mat.or.vec(dat$amax+1, dat$amax+1)
-    lm[1,] <- R * as.numeric(by(swt, dat$as2a, mean))
-
-    ## fill rest of Matrix with Survival
-    maa.annual <- as.numeric(by(MAA, dat$as2a, sum))
-    for(i in 2:dat$amax){
-        lm[i,(i-1)] <- exp(-maa.annual[i-1])
-    }
-
-    ## Net reproductive rate
-    nrr <- sum(NAAS * swt)
-
-    ## Intrinsic rate of population increase and generation time
-    res <- list(r = log(as.numeric(eigen(lm)$values[1])),
-                gt = sum(as.vector(t(dat$ages)) * NAAS * swt) / nrr)
-
-    return(res)
+    ## generation time: mean age of the spawners; the plus group at its mean
+    ## age, age[asmax] + pplus / (1 - pplus)
+    agep <- age
+    agep[plusi] <- age[plusi] + pplus / (1 - pplus)
+    list(r = r, gt = sum(agep * nper * spo) / ssbpr0)
 }
 
 
@@ -1862,7 +1865,7 @@ eq_rec <- function(NAAS1, ZAA, weight, mat, pzbm, spawning, asmax, indage0, ns,
             R <- R + spawning[s] * Rs
         }
         ## one season with recruitment 1, as in the season loop
-        N[indage0] <- spawning[s]
+        N <- rec_naas(N, spawning[s], asmax, indage0)
         N <- N * exp(-ZAA)
         N <- age_naas(N, asmax, indage0)
     }
@@ -1933,8 +1936,12 @@ as_age_season <- function(x){
 NULL
 
 #' @rdname at_age
-at_age_vec <- function(x, amax, ns, name = "x"){
+at_age_vec <- function(x, amax, ns, name = "x", ngtg = 1){
     asmax <- amax * ns
+    ## one growth-type group's values are the same for all groups
+    if(ngtg > 1 && (is.numeric(x) || is.logical(x)) && !is.matrix(x) &&
+       length(x) == asmax * ngtg) return(as.numeric(x))
+    if(ngtg > 1) return(rep(at_age_vec(x, amax, ns, name), ngtg))
     if(is.matrix(x)){
         if(nrow(x) == amax && ncol(x) == ns) return(as.numeric(t(x)))
         if(length(x) == asmax && min(dim(x)) == 1) return(as.numeric(x))
@@ -1953,19 +1960,25 @@ at_age_vec <- function(x, amax, ns, name = "x"){
 }
 
 #' @rdname at_age
-at_age_list <- function(x, amax, ns, name = "x"){
+at_age_list <- function(x, amax, ns, name = "x", ngtg = 1){
     if(!is.list(x)) x <- list(x)
-    lapply(x, at_age_vec, amax = amax, ns = ns, name = name)
+    lapply(x, at_age_vec, amax = amax, ns = ns, name = name, ngtg = ngtg)
 }
 
 #' @rdname at_age
-at_age_weight <- function(x, amax, ns, name = "x"){
+at_age_weight <- function(x, amax, ns, name = "x", ngtg = 1){
     asmax <- amax * ns
-    if(is.matrix(x) && nrow(x) == asmax && !(nrow(x) == amax && ncol(x) == ns)){
+    if(is.matrix(x) && nrow(x) == asmax * ngtg &&
+       !(nrow(x) == amax && ncol(x) == ns)){
         storage.mode(x) <- "double"
         return(x)
     }
-    at_age_vec(x, amax, ns, name)
+    if(ngtg > 1 && is.matrix(x) && nrow(x) == asmax &&
+       !(nrow(x) == amax && ncol(x) == ns)){
+        storage.mode(x) <- "double"
+        return(x[rep(seq_len(asmax), ngtg), , drop = FALSE])
+    }
+    at_age_vec(x, amax, ns, name, ngtg)
 }
 
 
@@ -1987,7 +2000,6 @@ adult_mean <- function(x, mat){
         w <- rep(1, length(x))
     sum(w * x) / sum(w)
 }
-
 
 
 #' Number of years with operating model conditions
@@ -2082,6 +2094,9 @@ fec_vec <- function(fecun, as2a){
     if(length(fecun) == 1) return(rep(fecun, asmax))
     if(length(fecun) == asmax) return(fecun)
     if(length(fecun) == amax) return(fecun[as2a])
+    ## one growth-type group's values, the same for all groups
+    if(length(fecun) > amax && asmax %% length(fecun) == 0)
+        return(rep(fecun, asmax / length(fecun)))
     stop("Fecundity (dat$fecun) has to be a single value, one value per age ",
          "(", amax, ") or one per age-season group (", asmax, ").")
 }
@@ -2143,6 +2158,17 @@ len_cov_factor <- function(plba, f, g){
     res
 }
 
+#' Are compositions at length observed?
+#'
+#' @description The catch and survey observations at length (`obsCL`,
+#'   `obsIL`) need the length-based processes (`dat$plba`) and are made
+#'   unless `set$lengthComps` is `FALSE` (see [check_set()]).
+#' @param dat data list
+#' @param set settings list
+#' @return logical
+#' @keywords internal
+length_comps <- function(dat, set) !is.null(dat$plba) && !isFALSE(set$lengthComps)
+
 #' @rdname len_averages
 logistic_len <- function(L, L50, L95){
     1 / (1 + exp(-log(19) * (L - L50) / (L95 - L50)))
@@ -2178,4 +2204,38 @@ ref_years_msy <- function(set){
 #' @keywords internal
 mc_cores <- function(ncores){
     if(.Platform$OS.type == "windows") 1L else as.integer(max(1, ncores))
+}
+
+
+#' Weight at age in a survey biomass index
+#'
+#' @description The mean weight of the fish of each age-season group that a
+#'   survey catches. With the selectivity of the fishery (the default of
+#'   `dat$selI`), that is the weight of the caught fish `weightF`, which
+#'   accounts for the selection within the group (\eqn{E[s w] / E[s]}, see
+#'   [check_dat()]). A survey selectivity of its own is given at age, with
+#'   nothing known within a group, so the survey catches the group's mean
+#'   weight `weight`.
+#'
+#' @param selI Survey selectivity, one value per age-season group.
+#' @param sel Fishery selectivity of the year (without noise).
+#' @param weight,weightF Stock and catch weight of the year.
+#' @return `weightF` or `weight`.
+#' @keywords internal
+survey_weight <- function(selI, sel, weight, weightF){
+    if(isTRUE(all.equal(as.numeric(selI), as.numeric(sel)))) weightF else weight
+}
+
+
+
+## Years of burn-in: a given number, or (NA) none if the start is the exact
+## equilibrium of the first year and 500 if it is not (no closed-form
+## equilibrium recruitment: eq_rec() returned NULL). Used by init_pop() and
+## sim_hist(), which must agree.
+burnin_years <- function(burnin, no.eq){
+    if(is.null(burnin) || length(burnin) != 1 || is.na(burnin))
+        return(if(no.eq) 500L else 0L)
+    if(!is.numeric(burnin) || burnin < 0)
+        stop("set$burnin has to be NA or a non-negative number.")
+    as.integer(round(burnin))
 }

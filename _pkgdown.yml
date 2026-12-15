@@ -44,13 +44,14 @@ articles:
   navbar: Operating model
   contents:
   - stock
-  - seasons
-  - timevarying
-  - conditioning
+  - articles/seasons
+  - articles/timevarying
+  - articles/conditioning
+  - articles/length-data
 - title: Management
   navbar: Management
   contents:
-  - hcrs
+  - articles/hcrs
 
 reference:
 - title: Package
@@ -103,6 +104,7 @@ reference:
   contents:
   - est_metrics
   - est_cons_mets
+  - as.data.frame.met
   - get_converged
 - title: Plotting
 - subtitle: MSE results

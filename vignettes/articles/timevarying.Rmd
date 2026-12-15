@@ -1,10 +1,6 @@
 ---
 title: "Time-varying processes"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{Time-varying processes}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
+output: rmarkdown::html_document
 ---
 
 ```{r setup, include=FALSE}
@@ -45,7 +41,7 @@ per historical year:
 The same inputs can be given for the projection years with
 `add_future()`.
 
-This vignette shows
+This article shows
 
 1. how to set up a stock with time-varying processes,
 2. how the reference points and the production curve follow them,
@@ -70,7 +66,7 @@ Fishing mortality increases over the years.
 
 ```{r}
 data(stocklist)
-d <- stocklist$mlh
+d <- stocklist$cod
 ny <- 45
 d$ny <- ny
 d$Ls50 <- ifelse(seq_len(ny) <= 20, 30, 38)

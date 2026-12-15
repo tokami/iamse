@@ -11,8 +11,8 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // init_dist
-NumericVector init_dist(NumericVector MAA, NumericVector FAA, double R0, NumericVector spawning, int indage0);
-RcppExport SEXP _iamse_init_dist(SEXP MAASEXP, SEXP FAASEXP, SEXP R0SEXP, SEXP spawningSEXP, SEXP indage0SEXP) {
+NumericVector init_dist(NumericVector MAA, NumericVector FAA, double R0, NumericVector spawning, int indage0, int nas);
+RcppExport SEXP _iamse_init_dist(SEXP MAASEXP, SEXP FAASEXP, SEXP R0SEXP, SEXP spawningSEXP, SEXP indage0SEXP, SEXP nasSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -21,13 +21,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type R0(R0SEXP);
     Rcpp::traits::input_parameter< NumericVector >::type spawning(spawningSEXP);
     Rcpp::traits::input_parameter< int >::type indage0(indage0SEXP);
-    rcpp_result_gen = Rcpp::wrap(init_dist(MAA, FAA, R0, spawning, indage0));
+    Rcpp::traits::input_parameter< int >::type nas(nasSEXP);
+    rcpp_result_gen = Rcpp::wrap(init_dist(MAA, FAA, R0, spawning, indage0, nas));
     return rcpp_result_gen;
 END_RCPP
 }
 // eq_rec_cpp
-double eq_rec_cpp(NumericVector MAA, NumericVector FAA, NumericVector mat, NumericVector weight, double pzbm, NumericVector spawning, int indage0, std::string SR, double R0, double h, double bp, double recBeta, double recGamma);
-RcppExport SEXP _iamse_eq_rec_cpp(SEXP MAASEXP, SEXP FAASEXP, SEXP matSEXP, SEXP weightSEXP, SEXP pzbmSEXP, SEXP spawningSEXP, SEXP indage0SEXP, SEXP SRSEXP, SEXP R0SEXP, SEXP hSEXP, SEXP bpSEXP, SEXP recBetaSEXP, SEXP recGammaSEXP) {
+double eq_rec_cpp(NumericVector MAA, NumericVector FAA, NumericVector mat, NumericVector weight, double pzbm, NumericVector spawning, int indage0, std::string SR, double R0, double h, double bp, double recBeta, double recGamma, int nas);
+RcppExport SEXP _iamse_eq_rec_cpp(SEXP MAASEXP, SEXP FAASEXP, SEXP matSEXP, SEXP weightSEXP, SEXP pzbmSEXP, SEXP spawningSEXP, SEXP indage0SEXP, SEXP SRSEXP, SEXP R0SEXP, SEXP hSEXP, SEXP bpSEXP, SEXP recBetaSEXP, SEXP recGammaSEXP, SEXP nasSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -44,7 +45,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type bp(bpSEXP);
     Rcpp::traits::input_parameter< double >::type recBeta(recBetaSEXP);
     Rcpp::traits::input_parameter< double >::type recGamma(recGammaSEXP);
-    rcpp_result_gen = Rcpp::wrap(eq_rec_cpp(MAA, FAA, mat, weight, pzbm, spawning, indage0, SR, R0, h, bp, recBeta, recGamma));
+    Rcpp::traits::input_parameter< int >::type nas(nasSEXP);
+    rcpp_result_gen = Rcpp::wrap(eq_rec_cpp(MAA, FAA, mat, weight, pzbm, spawning, indage0, SR, R0, h, bp, recBeta, recGamma, nas));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -64,8 +66,8 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_iamse_init_dist", (DL_FUNC) &_iamse_init_dist, 5},
-    {"_iamse_eq_rec_cpp", (DL_FUNC) &_iamse_eq_rec_cpp, 13},
+    {"_iamse_init_dist", (DL_FUNC) &_iamse_init_dist, 6},
+    {"_iamse_eq_rec_cpp", (DL_FUNC) &_iamse_eq_rec_cpp, 14},
     {"_iamse_sim_pop", (DL_FUNC) &_iamse_sim_pop, 4},
     {NULL, NULL, 0}
 };

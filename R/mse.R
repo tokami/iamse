@@ -134,190 +134,69 @@ run_mse <- function(dat, set,
     dat$s1vec <- seq(1, ntall, ns)
 
 
-    ## parallel loop
-    if(ncores > 1){
-
-        cl <- parallel::makeCluster(ncores)
-
-        tryCatch({
-            future::plan(cluster, workers = cl)
-
-            ## The HCRs travel with the future as objects (set$hcr). Objects
-            ## that a custom HCR looks up by name at run time can be named in
-            ## 'globals'. clusterExport() is not enough for those: future
-            ## resets a worker's global environment before every future, so
-            ## they travel with the future itself and are re-assigned inside
-            ## it (see below).
-            expnames <- unique(as.character(globals))
-            expnames <- expnames[vapply(expnames, function(x)
-                is.character(x) && exists(x, envir = .GlobalEnv),
-                logical(1))]
-            expobjs <- mget(expnames, envir = .GlobalEnv)
-
-            seeds <- lapply(1:nrep, function(i) {
-                set.seed(set$seed + i)
-                .Random.seed
-            })
-
-            ## res <- parallel::mclapply(as.list(1:nrep), function(x){
-            res <- future.apply::future_lapply(1:nrep, function(x){
-
-                ## objects named in 'globals'
-                if(length(expobjs)) list2env(expobjs, envir = globalenv())
-
-                if(verbose) writeLines(paste0("Running replicate: ", x))
-
-                ## set seed
-                ## if(is.numeric(set$seed)) set.seed(set$seed + x)
-
-                setx <- set
-                datx <- dat
-                ## errors
-                if(fhist.flag){
-                    datx$FM <- matrix(fest[x,]/datx$ns,
-                                      datx$ny, datx$ns)
-                    setx$errs <- list()
-                    setx$errs$time <- errs$time[[x]]
-                    setx$errs$rep <- errs$rep[[x]]
-                }
-
-                ## pop list with errors
-                pop <- init_pop(datx, setx)
-                ## the noise of the projection, drawn once: all rules of the
-                ## replicate see the same noise (common random numbers)
-                setx$errs <- draw_proj_errs(datx, setx, pop, nysim)
-                ## add reference levels
-                pop$refs <- refs
-                popList <- vector("list", nhcrs)
-                for(i in 1:nhcrs){
-                    popList[[i]] <- pop
-                }
-
-                repList <- vector("list", nhcrs)
-                popListx <- popList
-
-                ## setx$errs <- list()
-                ## setx$errs$time <- get_errs(datx, setx, (ny+1):(ny+nysim), pop)
-                ## setx$errs$rep <- pop$errs$rep
-
-                ## loop
-                for(i in 1:nhcrs){
-                    hcri <- hcrs[[i]]
-                    poptmp <- popListx[[i]]
-                    poptmp$tacs <- NULL
-                    for(y in 1:nysim){
-                        poptmp <- advance_pop(dat = datx,
-                                             hist = poptmp,
-                                             set = setx,
-                                             hcr = hcri,
-                                             year = y,
-                                             verbose = verbose)
-                    }
-                    popListx[[i]] <- poptmp
-                    gc()
-                }
-                ## repList[[x]] <- popListx
-                return(popListx)
-            }, future.seed = seeds)
-            ## }, mc.cores = ncores) ## for mclapply
-
-        }, error = function(e) {
-            stop("An error occurred: ", conditionMessage(e))
-        }, finally = {
-            parallel::stopCluster(cl)
+    ## one replicate: the history, then every rule over the projection with
+    ## the same noise (common random numbers). The seed is set by the caller.
+    run_rep <- function(x){
+        if(verbose) writeLines(paste0("Running replicate: ", x))
+        setx <- set
+        datx <- dat
+        if(fhist.flag){
+            datx$FM <- matrix(fest[x, ] / datx$ns, datx$ny, datx$ns)
+            setx$errs <- list(time = errs$time[[x]], rep = errs$rep[[x]])
+        }
+        pop <- init_pop(datx, setx)
+        ## the noise of the projection, drawn once for all rules
+        setx$errs <- draw_proj_errs(datx, setx, pop, nysim)
+        pop$refs <- refs
+        pop$tacs <- NULL
+        lapply(hcrs, function(hcri){
+            popi <- pop
+            for(y in 1:nysim)
+                popi <- advance_pop(dat = datx, hist = popi, set = setx,
+                                    hcr = hcri, year = y, verbose = verbose)
+            popi
         })
+    }
 
+    if(ncores > 1){
+        cl <- parallel::makeCluster(ncores)
+        on.exit(parallel::stopCluster(cl), add = TRUE)
+        future::plan(cluster, workers = cl)
+
+        ## The HCRs travel with the future as objects (set$hcr). Objects
+        ## that a custom HCR looks up by name at run time can be named in
+        ## 'globals'. clusterExport() is not enough for those: future
+        ## resets a worker's global environment before every future, so
+        ## they travel with the future itself and are re-assigned inside it.
+        expnames <- unique(as.character(globals))
+        expnames <- expnames[vapply(expnames, function(x)
+            is.character(x) && exists(x, envir = .GlobalEnv), logical(1))]
+        expobjs <- mget(expnames, envir = .GlobalEnv)
+
+        ## the seeds of a serial run, so that both give the same results
+        seeds <- lapply(1:nrep, function(i){
+            set.seed(set$seed + i)
+            .Random.seed
+        })
+        res <- future.apply::future_lapply(1:nrep, function(x){
+            if(length(expobjs)) list2env(expobjs, envir = globalenv())
+            run_rep(x)
+        }, future.seed = seeds)
     }else{
-
-        res <- vector("list", nrep)
-        for(x in 1:nrep){
-
-            if(verbose) writeLines(paste0("Running replicate: ", x))
-
-            ## set seed
+        res <- lapply(1:nrep, function(x){
             set.seed(set$seed + x)
-
-            setx <- set
-            datx <- dat
-            ## errors
-            if(fhist.flag){
-                datx$FM <- matrix(fest[x,]/datx$ns,
-                                  datx$ny, datx$ns)
-                setx$errs <- list()
-                setx$errs$time <- errs$time[[x]]
-                setx$errs$rep <- errs$rep[[x]]
-            }
-
-
-            ## pop list with errors
-            pop <- init_pop(datx, setx)
-            ## the noise of the projection, drawn once: all rules of the
-            ## replicate see the same noise (common random numbers)
-            setx$errs <- draw_proj_errs(datx, setx, pop, nysim)
-            ## add reference levels
-            pop$refs <- refs
-            popList <- vector("list", nhcrs)
-            for(i in 1:nhcrs){
-                popList[[i]] <- pop
-            }
-
-            repList <- vector("list", nhcrs)
-            popListx <- popList
-
-            ## setx$errs <- list()
-            ## setx$errs$time <- get_errs(datx, setx, (ny+1):(ny+nysim), popList[[i]])
-            ## setx$errs$rep <- pop$errs$rep
-
-            ## loop
-            for(i in 1:nhcrs){
-                hcri <- hcrs[[i]]
-                poptmp <- popListx[[i]]
-                poptmp$tacs <- NULL
-                for(y in 1:nysim){
-                    ## print(paste0("x: ",x ," - hcr: ", hcrs[i], " - i: ", i, " - y: ", y))
-                    poptmp <- advance_pop(dat = datx,
-                                         hist = poptmp,
-                                         set = setx,
-                                         hcr = hcri,
-                                         year = y,
-                                         verbose = verbose)
-                }
-                popListx[[i]] <- poptmp
-                gc()
-            }
-            ## repList[[x]] <- popListx
-            res[[x]] <- popListx
-        }
+            run_rep(x)
+        })
     }
 
-    ## ## for testing
-    ## return(res)
+    if(any(lengths(res) != nhcrs))
+        stop("Replicate ", which(lengths(res) != nhcrs)[1],
+             " does not have a result for every rule.")
 
-
-    ## Debugging printing
-    if(any(sapply(res, length) != nhcrs)){
-        ind <- which(sapply(res, length) != nhcrs)[1]
-        writeLines(paste0("Info about failed replicate ",ind,": length = ",
-                          length(res[[ind]]), " value = ", res[[ind]], " names = ",
-                          names(res[[ind]]),
-                          " length(res) = ", length(res)))
-        writeLines("Warning messages: ")
-        warnings()
-        stop(paste0("Replicate ",ind," does not have the correct length."))
-    }
-
-    ## sort res of reps for each ms together
-    resList <- vector("list", nhcrs)
-
-    res2 <- lapply(1:nhcrs, function(x){
-        tmp <- vector("list",nrep)
-        for(i in 1:nrep){
-            tmp[[i]] <- res[[i]][[x]]
-        }
-           names(tmp) <- 1:nrep
-           resList[[x]] <- tmp
-       })
-       names(res2) <- names(hcrs)
+    ## one list per rule, with the replicates named 1:nrep
+    res2 <- lapply(seq_len(nhcrs), function(i)
+        stats::setNames(lapply(res, `[[`, i), seq_len(nrep)))
+    names(res2) <- names(hcrs)
 
     class(res2) <- c(class(res2), "iamse")
     attr(res2, "seed") <- set$seed

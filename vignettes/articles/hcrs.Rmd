@@ -1,10 +1,6 @@
 ---
 title: "Harvest control rules"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{Harvest control rules}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
+output: rmarkdown::html_document
 ---
 
 ```{r setup, include=FALSE}
@@ -32,28 +28,27 @@ A harvest control rule (HCR) turns the information available in a given
 year into catch advice. **iamse** comes with reference rules that use the
 true state of the operating model, empirical rules based on survey indices,
 and rules that fit a surplus production model (SPiCT) every year. This
-vignette
+article
 
 1. explains how HCRs are defined, named and registered,
 2. walks through the built-in rule types,
 3. shows how to write your own rule, and
 4. compares the rules in a small MSE.
 
-The index-based and SPiCT-based rules need the **spict** package
+The SPiCT-based rules need the **spict** package
 (`remotes::install_github("DTUAqua/spict/spict")`); without it, their chunks
 are skipped.
 
 # The stock
 
-We use the pollack stock from the built-in life-history table, as in
-`vignette("tutorial", package = "iamse")`, with a few changes for this
-vignette:
+We use the cod stock of the built-in example stocks (`stocklist`), as in
+the [tutorial](tutorial.html), with a few changes for this article:
 
 ```{r}
 library(iamse)
 data("stocklist")
 
-dat0 <- stocklist$mlh
+dat0 <- stocklist$cod
 dat0$CVlen <- 0.1
 dat0$nyE <- dat0$ny        ## observe fishing effort (used by the SPiCT rule)
 dat0$depl <- 0.6           ## final historical biomass: 0.6 * Bmsy ...
@@ -157,7 +152,7 @@ depends on the spawners left behind.
 `def_hcr_conscat()` keeps the mean catch of the last `clyears` years before
 the first assessment, or a given `constantC`:
 
-```{r, eval = has.spict}
+```{r}
 conscat <- def_hcr_conscat(set. = set)
 ```
 
@@ -182,7 +177,7 @@ is the previous advice (`clType = "TAC"`) or the mean of the last `clyears`
 observed catches (`clType = "observed"`). With several surveys, the ratio
 is the mean of the ratios of the individual surveys.
 
-```{r, eval = has.spict}
+```{r}
 r23 <- def_hcr_index(id = "r23", x = 2, y = 3)
 ```
 
@@ -216,7 +211,7 @@ Fitting SPiCT in every year of every replicate is by far the slowest part
 of an MSE with these rules: with the released spict, a few seconds per
 assessment. The `iamse` branch of spict
 (`remotes::install_github("tokami/spict/spict", ref = "iamse")`) is
-appreciably faster, see `?def_hcr_spict_ices`. This vignette therefore runs
+appreciably faster, see `?def_hcr_spict_ices`. This article therefore runs
 the SPiCT rule separately, with few replicates, below.
 
 # Writing your own rule
@@ -240,8 +235,7 @@ observations only would use `obs` instead of `pars`.
 # Comparing the rules
 
 ```{r}
-set$hcr <- list(noF, refFmsy, refFmsy0.8, hockeystick, escape)
-if(has.spict) set$hcr <- c(set$hcr, list(conscat, r23))
+set$hcr <- list(noF, refFmsy, refFmsy0.8, hockeystick, escape, conscat, r23)
 
 res <- run_mse(dat, set, verbose = FALSE)
 ```

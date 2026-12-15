@@ -32,6 +32,16 @@
 #' @keywords internal
 init_dist_ad <- function(M, FM, idw, asmax, indage0, ns, R0 = 1){
     ZAA <- M + FM
+    ## growth-type groups: each with 1 / ngtg of the recruits; c() with an
+    ## advector first (AD-safe)
+    ng <- length(ZAA) %/% asmax
+    if(ng > 1){
+        Ms <- rep_len(M, length(ZAA)); Fs <- FM + 0 * ZAA
+        return(do.call("c", lapply(seq_len(ng), function(g){
+            i <- (g - 1) * asmax + seq_len(asmax)
+            init_dist_ad(Ms[i], Fs[i], idw, asmax, indage0, ns, R0 / ng)
+        })))
+    }
     ## mortality below the recruitment age-season group is masked out so that
     ## the cumulative sum starts at indage0
     pad <- as.numeric(seq_len(asmax) >= indage0)
@@ -117,9 +127,9 @@ prep_hist <- function(dat, set, errs){
     as2s <- dat$as2s
 
     weight <- dat$weight
-    if(!inherits(weight, "matrix")) weight <- matrix(weight, asmax, ny)
+    if(!inherits(weight, "matrix")) weight <- matrix(weight, length(weight), ny)
     weightF <- dat$weightF
-    if(!inherits(weightF, "matrix")) weightF <- matrix(weightF, asmax, ny)
+    if(!inherits(weightF, "matrix")) weightF <- matrix(weightF, length(weightF), ny)
 
     R0 <- check_par(dat$R0, ny)
     h <- check_par(dat$h, ny)
@@ -208,7 +218,7 @@ prep_hist <- function(dat, set, errs){
     list(ny = ny, ns = ns, asmax = asmax, indage0 = indage0,
          spawning = dat$spawning, pzbm = dat$pzbm, SR = dat$SR,
          bp = dat$bp, recGamma = dat$recGamma,
-         burnin = if(is.null(set$burnin)) 0 else set$burnin,
+         burnin = if(is.null(set$burnin)) NA else set$burnin,
          MAA = MAA, sely = sely, maty = maty, matfy = matfy,
          weighty = weighty, weightFy = weightFy,
          hy = hy, R0y = R0y, alphay = alphay, betay = betay, eRy = eRy,
@@ -273,10 +283,11 @@ sim_hist <- function(pre, FM, eR = NULL){
                   bi$weight, bi$mat, pzbm, spawning, asmax, indage0, ns,
                   pre$SR, bi$h, bi$ssbpr0, bi$R0, pre$bp, bi$beta, bi$alpha,
                   bi$eR)
+    nburnin <- burnin_years(pre$burnin, is.null(Req))
     if(is.null(Req)) Req <- bi$R0 * bi$eR
     NAAS <- init_dist_ad(bi$M, Fbi, pre$idw, asmax, indage0, ns, Req)
-    if(is.numeric(pre$burnin) && pre$burnin > 0){
-        for(y in 1:pre$burnin){
+    if(nburnin > 0){
+        for(y in 1:nburnin){
             for(s in 1:ns){
                 if(spawning[s] > 0){
                     ssbi <- sum(NAAS * bi$weight * bi$mat * exp(-pzbm * Zbi))
@@ -288,7 +299,7 @@ sim_hist <- function(pre, FM, eR = NULL){
                     ## init_pop() clamps negative recruitment (can occur when
                     ## noise pushes steepness above 1)
                     if(pre$clamp) recbi <- max(recbi, 1e-10)
-                    NAAS[indage0] <- recbi
+                    NAAS <- rec_naas(NAAS, recbi, asmax, indage0)
                 }
                 NAAS <- NAAS * exp(-Zbi)
                 NAAS <- age_naas(NAAS, asmax, indage0)
@@ -323,7 +334,7 @@ sim_hist <- function(pre, FM, eR = NULL){
                             alpha = pre$alphay[y]) * eRy[y]
                 if(pre$clamp) reci <- max(reci, 1e-10)
                 recy <- recy + reci
-                NAAS[indage0] <- reci
+                NAAS <- rec_naas(NAAS, reci, asmax, indage0)
             }
             cwy <- cwy + sum(baranov(FAA, MAA, NAAS) * weightFy)
             NAAS <- NAAS * exp(-ZAA)
@@ -346,28 +357,6 @@ sim_hist <- function(pre, FM, eR = NULL){
 }
 
 
-#' @name age_naas
-#'
-#' @title Advance numbers-at-age by one season
-#'
-#' @description Continuous ageing step of the operating model: every
-#'   age-season group moves up one group, the last two are pooled into the
-#'   plus group and the recruitment group is emptied. Identical to the
-#'   in-place loop in [init_pop()] but written as a single concatenation so
-#'   that it can be taped by `RTMB` and stays cheap in tape size.
-#'
-#' @param NAAS numbers per age-season group
-#' @param asmax number of age-season groups
-#' @param indage0 index of the recruitment age-season group
-#'
-#' @return Vector of length `asmax`.
-#'
-#' @keywords internal
-age_naas <- function(NAAS, asmax, indage0){
-    out <- c(NAAS[1], NAAS[1:(asmax-2)], NAAS[asmax] + NAAS[asmax-1])
-    out[indage0] <- 0
-    out
-}
 
 
 #' @name annual_mean
@@ -495,6 +484,9 @@ check_spict_dat <- function(dat, set = NULL, fit, verbose = TRUE){
 #'
 #' @export
 get_spict_targets <- function(fit, dat, set = NULL, verbose = TRUE){
+    if(!requireNamespace("spict", quietly = TRUE))
+        stop("get_spict_targets() needs the package 'spict'. Install it from ",
+             "GitHub: DTUAqua/spict/spict.", call. = FALSE)
 
     ali <- check_spict_dat(dat, set, fit, verbose = verbose)
 

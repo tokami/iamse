@@ -47,16 +47,17 @@ library(iamse)
 ## Load example life history information
 data("stocklist")
 
-## Check the main life history table
-head(stocklist$mlh)
+## Atlantic cod, parameterised from FishBase
+str(stocklist$cod, give.attr = FALSE)
 ```
 
-We start from the built-in multi-species life-history table `stocklist$mlh`.
+We start from the Atlantic cod of the built-in example stocks, `stocklist$cod`
+(see `?stocklist`).
 For this demo, we add a simple assumption about length variation and then
 prepare the data with `check_dat()`.
 
 ```{r}
-dat0 <- stocklist$mlh
+dat0 <- stocklist$cod
 
 ## Assume a coefficient of variation in length
 dat0$CVlen <- 0.1
@@ -224,7 +225,7 @@ mets <- est_metrics(
   mets = c("catch", "risk", "aavc")
 )
 
-head(mets)
+mets
 ```
 
 We can then visualize trade-offs between pairs of metrics using

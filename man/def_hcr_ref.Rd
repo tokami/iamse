@@ -22,8 +22,8 @@ positive number for a constant annual fishing mortality
 (\code{"refFmsy_<value>"}); \code{consF} is then ignored.}
 
 \item{id}{Identifier of the rule; by default derived from \code{consF} and
-\code{fracFmsy} as above. \code{\link[=est_metrics]{est_metrics()}} treats the rules \code{"noF"} and
-\code{"refFmsy"} as the references for some metrics.}
+\code{fracFmsy} as above. The metric \code{relcatch} of \code{\link[=est_metrics]{est_metrics()}} is
+relative to the rule \code{"refFmsy"} by default.}
 
 \item{set.}{Settings list as returned by \code{\link[=check_set]{check_set()}}; its
 \code{assessmentInterval} gives the number of years covered by one advice.}

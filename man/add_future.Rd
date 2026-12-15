@@ -77,7 +77,7 @@ rules estimate their own.
 \examples{
 \donttest{
 data(stocklist)
-dat <- check_dat(stocklist$mlh, verbose = FALSE)
+dat <- check_dat(stocklist$cod, verbose = FALSE)
 ## natural mortality increases by 50\% over 10 projection years
 dat <- add_future(dat, nyears = 10, Mfac = seq(1.05, 1.5, length.out = 10))
 set <- check_set()
@@ -87,5 +87,5 @@ dat$ref$Fmsy[c(dat$ny, dat$ny + 10)]
 
 }
 \seealso{
-\code{\link[=est_ref_levels]{est_ref_levels()}}, \code{\link[=run_mse]{run_mse()}}, \code{vignette("timevarying")}
+\code{\link[=est_ref_levels]{est_ref_levels()}}, \code{\link[=run_mse]{run_mse()}}, the article \href{https://tokami.github.io/iamse/articles/timevarying.html}{Time-varying processes}
 }
