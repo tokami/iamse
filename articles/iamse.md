@@ -100,7 +100,7 @@ deterministic ones are enough.
 dat <- est_ref_levels(dat, set, stochastic = FALSE)
 dat$ref[dat$ny, c("Fmsy", "MSY", "Bmsy", "B0")]
 ##         Fmsy      MSY    Bmsy      B0
-## 35 0.9149632 78404.73 1077097 1987238
+## 35 0.2063049 76661.86 1040909 1987238
 dat$ref$Blim <- 0.2 * dat$ref$B0   # a limit, for the risk
 ```
 
@@ -137,10 +137,10 @@ plot_iamse(dat, set, res)
 est_metrics(res, dat, set, mets = c("catch", "risk", "aavc"))
 ## Performance metrics of 2 rule(s): estimate [lower, upper]
 ## 
-##                       refFmsy                  r23
-## catch    91300 [80800, 99500] 56600 [49100, 64000]
-## risk  0.0233 [0.00318, 0.152]         0 [0, 0.114]
-## aavc     0.184 [0.169, 0.199]  0.153 [0.147, 0.16]
+##                    refFmsy                  r23
+## catch 45700 [39500, 51200] 27600 [21900, 33800]
+## risk  0.253 [0.132, 0.431] 0.753 [0.577, 0.873]
+## aavc   0.117 [0.11, 0.126]  0.215 [0.19, 0.253]
 ```
 
 The catch, the risk of falling below `Blim` and the average annual

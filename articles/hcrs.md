@@ -50,10 +50,9 @@ dat <- est_ref_levels(dat, set, fmax = 5, ncores = 1)
 dat$ref$Blim <- 0.5 * dat$ref$Bmsy
 ```
 
-By default,
-[`check_dat()`](https://tokami.github.io/iamse/reference/check_dat.md)
-creates the fishing history of a developing fishery, peaking at the
-natural mortality of the exploited ages.
+The example cod has its own fishing history, a one-way trip in which F
+rises steadily far above \\F\_{MSY}\\ (see
+[`?stocklist`](https://tokami.github.io/iamse/reference/stocklist.md)).
 [`est_depletion()`](https://tokami.github.io/iamse/reference/est_depletion.md)
 rescales it so that the stock ends the historical period at the
 depletion set in `dat$depl`, here below \\B\_{MSY}\\, which makes the
@@ -62,7 +61,7 @@ choice of rule matter:
 ``` r
 
 dat <- est_depletion(dat, set, nrep = 5)
-## [1] "Target depletion level as 50% quantile of 0.6 Bmsy -- Realised depletion level at 0.6 Bmsy with absolute F equal to 1.603 (2 * Fmsy). This corresponds to a risk of 40% (P(B[last] < B[lim])."
+## [1] "Target depletion level as 50% quantile of 0.6 Bmsy -- Realised depletion level at 0.59999 Bmsy with absolute F equal to 0.319 (1.62 * Fmsy). This corresponds to a risk of 40% (P(B[last] < B[lim])."
 fhist <- max(rowSums(dat$FM)) / dat$ref$Fmsy[1]
 ```
 
@@ -261,14 +260,14 @@ plot_iamse(dat, set, res)
 
 mets <- est_metrics(res, dat, set, mets = c("catch", "risk", "aavc"))
 round(sapply(mets, function(x) x[, "mu"]), 3)
-##         noF   refFmsy refFmsy_0.8 hockeystick escape_bmsy_capFmsy   conscat
-## catch 0.000 60529.630   55582.382   60529.630           47187.916 56680.799
-## risk  0.045     0.070       0.070       0.070               0.045     0.150
-## aavc  0.000     0.142       0.135       0.142               0.693     0.048
+##        noF   refFmsy refFmsy_0.8 hockeystick escape_bmsy_capFmsy   conscat
+## catch 0.00 63904.480   56382.822   63904.480           46406.071 82533.837
+## risk  0.03     0.055       0.055       0.055               0.030     0.330
+## aavc  0.00     0.110       0.102       0.110               0.608     0.069
 ##             r23
-## catch 68173.868
-## risk      0.175
-## aavc      0.176
+## catch 74903.439
+## risk      0.210
+## aavc      0.157
 ```
 
 ``` r
@@ -280,8 +279,8 @@ plot_iamse_tradeoff(mets, c("catch", "aavc"))
 
 ![](hcrs_files/figure-html/unnamed-chunk-13-1.png)
 
-The stock starts at \\0.6\\B\_{MSY}\\ after years of fishing at up to 2
-times \\F\_{MSY}\\. The reference rules rebuild the stock; the
+The stock starts at \\0.6\\B\_{MSY}\\ after years of fishing at up to
+1.6 times \\F\_{MSY}\\. The reference rules rebuild the stock; the
 hockey-stick rule fishes at \\F\_{MSY}\\ once the biomass is above
 \\0.5\\B\_{MSY}\\, so here it is close to `refFmsy`. The constant-catch
 rule keeps the historical catch, below the catch at \\F\_{MSY}\\ once
@@ -301,12 +300,12 @@ The advice of every rule and replicate is in `tacs`. For the index rule,
 
 head(res[["r23"]][[1]]$tacs[, c("TAC1", "hitSC", "n.est")])
 ##        TAC1 hitSC     n.est
-## 1 100988.05     2 1.3485696
-## 2 112876.66     0 1.1177229
-## 3 100528.75     0 0.8906071
-## 4  88408.49     0 0.8794349
-## 5  82253.89     0 0.9303845
-## 6  65803.11     1 0.6605477
+## 1 112396.78     0 0.9709327
+## 2  89917.43     1 0.7836994
+## 3  71933.94     1 0.6468024
+## 4  57547.15     1 0.6768409
+## 5  47694.05     0 0.8287820
+## 6  39186.48     0 0.8216220
 ```
 
 ## Running the SPiCT rule
@@ -337,24 +336,24 @@ tabs <- lapply(resS[["spict-ICES"]], function(r){
 lapply(tabs, function(x) transform(x, TAC1 = round(TAC1),
                                    bbmsy.true = round(bbmsy.true, 2)))
 ## $`1`
-##    TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true
-## 1 74252 spict-ICES TRUE       1.35       0.63       1.00
-## 2 73618 spict-ICES TRUE       1.09       0.71       0.84
-## 3 97748 spict-ICES TRUE       0.80       0.99       0.72
-## 4 88705 spict-ICES TRUE       1.04       0.84       0.73
-## 5 69523 spict-ICES TRUE       1.29       0.66       0.56
+##     TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true
+## 1 100940 spict-ICES TRUE       1.18       0.84       1.04
+## 2  82980 spict-ICES TRUE       1.25       0.71       0.82
+## 3  85679 spict-ICES TRUE       1.03       0.83       0.66
+## 4  53601 spict-ICES TRUE       1.42       0.48       0.65
+## 5  29327 spict-ICES TRUE       1.39       0.36       0.48
 ## 
 ## $`2`
-##    TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true
-## 1 18220 spict-ICES TRUE       1.96       0.33       0.98
-## 2 40291 spict-ICES TRUE       0.57       0.83       0.82
-## 3 63657 spict-ICES TRUE       0.70       1.06       1.35
-## 4 84738 spict-ICES TRUE       0.71       1.26       1.12
-## 5 82383 spict-ICES TRUE       0.88       1.14       1.00
+##    TAC1         id  conv fmfmsy.est bpbmsy.est bbmsy.true
+## 1 55676 spict-ICES  TRUE       1.61       0.65       1.07
+## 2 57770    conscat FALSE         NA         NA       0.87
+## 3 55960    conscat FALSE         NA         NA       1.42
+## 4 88004 spict-ICES  TRUE       0.61       1.42       1.11
+## 5 87247    conscat FALSE         NA         NA       0.97
 ```
 
 Rows with `id` `conscat` and `conv = FALSE` are years in which the
-assessment was rejected and the fallback gave the advice; here 0 of 10
+assessment was rejected and the fallback gave the advice; here 3 of 10
 assessments. With few years of data the assessed stock status can be far
 from the truth, compare `bpbmsy.est` with `bbmsy.true`. Rejection rate
 and bias of the assessment are performance characteristics of a

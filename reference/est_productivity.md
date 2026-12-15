@@ -106,6 +106,6 @@ data(stocklist)
 dat <- check_dat(stocklist$cod, verbose = FALSE)
 pr <- est_productivity(dat, nf = 30, plot = FALSE)
 pr$blim
-#> [1] 379054.6
+#> [1] 551945.5
 # }
 ```

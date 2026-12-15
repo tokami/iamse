@@ -140,15 +140,15 @@ article:</p>
 <span></span>
 <span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_ref_levels.html">est_ref_levels</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">set</span>, fmax <span class="op">=</span> <span class="fl">5</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">Blim</span> <span class="op">&lt;-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">Bmsy</span></span></code></pre></div>
-<p>By default, <code><a href="../reference/check_dat.html">check_dat()</a></code> creates the fishing history of a
-developing fishery, peaking at the natural mortality of the exploited
-ages. <code><a href="../reference/est_depletion.html">est_depletion()</a></code> rescales it so that the stock ends
-the historical period at the depletion set in <code>dat$depl</code>,
-here below <span class="math inline">\(B_{MSY}\)</span>, which makes the
-choice of rule matter:</p>
+<p>The example cod has its own fishing history, a one-way trip in which
+F rises steadily far above <span class="math inline">\(F_{MSY}\)</span>
+(see <code><a href="../reference/stocklist.html">?stocklist</a></code>). <code><a href="../reference/est_depletion.html">est_depletion()</a></code> rescales it
+so that the stock ends the historical period at the depletion set in
+<code>dat$depl</code>, here below <span class="math inline">\(B_{MSY}\)</span>, which makes the choice of rule
+matter:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_depletion.html">est_depletion</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">set</span>, nrep <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
-<span><span class="co">## [1] "Target depletion level as 50% quantile of 0.6 Bmsy -- Realised depletion level at 0.6 Bmsy with absolute F equal to 1.603 (2 * Fmsy). This corresponds to a risk of 40% (P(B[last] &lt; B[lim])."</span></span>
+<span><span class="co">## [1] "Target depletion level as 50% quantile of 0.6 Bmsy -- Realised depletion level at 0.59999 Bmsy with absolute F equal to 0.319 (1.62 * Fmsy). This corresponds to a risk of 40% (P(B[last] &lt; B[lim])."</span></span>
 <span><span class="va">fhist</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">FM</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">Fmsy</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -322,14 +322,14 @@ only would use <code>obs</code> instead of <code>pars</code>.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mets</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_metrics.html">est_metrics</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">dat</span>, <span class="va">set</span>, mets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"catch"</span>, <span class="st">"risk"</span>, <span class="st">"aavc"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">mets</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span>, <span class="st">"mu"</span><span class="op">]</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">##         noF   refFmsy refFmsy_0.8 hockeystick escape_bmsy_capFmsy   conscat</span></span>
-<span><span class="co">## catch 0.000 60529.630   55582.382   60529.630           47187.916 56680.799</span></span>
-<span><span class="co">## risk  0.045     0.070       0.070       0.070               0.045     0.150</span></span>
-<span><span class="co">## aavc  0.000     0.142       0.135       0.142               0.693     0.048</span></span>
+<span><span class="co">##        noF   refFmsy refFmsy_0.8 hockeystick escape_bmsy_capFmsy   conscat</span></span>
+<span><span class="co">## catch 0.00 63904.480   56382.822   63904.480           46406.071 82533.837</span></span>
+<span><span class="co">## risk  0.03     0.055       0.055       0.055               0.030     0.330</span></span>
+<span><span class="co">## aavc  0.00     0.110       0.102       0.110               0.608     0.069</span></span>
 <span><span class="co">##             r23</span></span>
-<span><span class="co">## catch 68173.868</span></span>
-<span><span class="co">## risk      0.175</span></span>
-<span><span class="co">## aavc      0.176</span></span></code></pre></div>
+<span><span class="co">## catch 74903.439</span></span>
+<span><span class="co">## risk      0.210</span></span>
+<span><span class="co">## aavc      0.157</span></span></code></pre></div>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/plot_iamse_tradeoff.html">plot_iamse_tradeoff</a></span><span class="op">(</span><span class="va">mets</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"catch"</span>, <span class="st">"risk"</span><span class="op">)</span>, plot.legend <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -340,7 +340,7 @@ only would use <code>obs</code> instead of <code>pars</code>.</p>
 </div>
 </div>
 <p>The stock starts at <span class="math inline">\(0.6\,B_{MSY}\)</span>
-after years of fishing at up to 2 times <span class="math inline">\(F_{MSY}\)</span>. The reference rules rebuild the
+after years of fishing at up to 1.6 times <span class="math inline">\(F_{MSY}\)</span>. The reference rules rebuild the
 stock; the hockey-stick rule fishes at <span class="math inline">\(F_{MSY}\)</span> once the biomass is above <span class="math inline">\(0.5\,B_{MSY}\)</span>, so here it is close to
 <code>refFmsy</code>. The constant-catch rule keeps the historical
 catch, below the catch at <span class="math inline">\(F_{MSY}\)</span>
@@ -359,12 +359,12 @@ the index rule, <code>n.est</code> is the index ratio and
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res</span><span class="op">[[</span><span class="st">"r23"</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">tacs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"TAC1"</span>, <span class="st">"hitSC"</span>, <span class="st">"n.est"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">##        TAC1 hitSC     n.est</span></span>
-<span><span class="co">## 1 100988.05     2 1.3485696</span></span>
-<span><span class="co">## 2 112876.66     0 1.1177229</span></span>
-<span><span class="co">## 3 100528.75     0 0.8906071</span></span>
-<span><span class="co">## 4  88408.49     0 0.8794349</span></span>
-<span><span class="co">## 5  82253.89     0 0.9303845</span></span>
-<span><span class="co">## 6  65803.11     1 0.6605477</span></span></code></pre></div>
+<span><span class="co">## 1 112396.78     0 0.9709327</span></span>
+<span><span class="co">## 2  89917.43     1 0.7836994</span></span>
+<span><span class="co">## 3  71933.94     1 0.6468024</span></span>
+<span><span class="co">## 4  57547.15     1 0.6768409</span></span>
+<span><span class="co">## 5  47694.05     0 0.8287820</span></span>
+<span><span class="co">## 6  39186.48     0 0.8216220</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="running-the-spict-rule">Running the SPiCT rule<a class="anchor" aria-label="anchor" href="#running-the-spict-rule"></a>
@@ -390,23 +390,23 @@ operating model at the end of the last data year:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">tabs</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/transform.html" class="external-link">transform</a></span><span class="op">(</span><span class="va">x</span>, TAC1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">TAC1</span><span class="op">)</span>,</span>
 <span>                                   bbmsy.true <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">bbmsy.true</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">## $`1`</span></span>
-<span><span class="co">##    TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true</span></span>
-<span><span class="co">## 1 74252 spict-ICES TRUE       1.35       0.63       1.00</span></span>
-<span><span class="co">## 2 73618 spict-ICES TRUE       1.09       0.71       0.84</span></span>
-<span><span class="co">## 3 97748 spict-ICES TRUE       0.80       0.99       0.72</span></span>
-<span><span class="co">## 4 88705 spict-ICES TRUE       1.04       0.84       0.73</span></span>
-<span><span class="co">## 5 69523 spict-ICES TRUE       1.29       0.66       0.56</span></span>
+<span><span class="co">##     TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true</span></span>
+<span><span class="co">## 1 100940 spict-ICES TRUE       1.18       0.84       1.04</span></span>
+<span><span class="co">## 2  82980 spict-ICES TRUE       1.25       0.71       0.82</span></span>
+<span><span class="co">## 3  85679 spict-ICES TRUE       1.03       0.83       0.66</span></span>
+<span><span class="co">## 4  53601 spict-ICES TRUE       1.42       0.48       0.65</span></span>
+<span><span class="co">## 5  29327 spict-ICES TRUE       1.39       0.36       0.48</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $`2`</span></span>
-<span><span class="co">##    TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true</span></span>
-<span><span class="co">## 1 18220 spict-ICES TRUE       1.96       0.33       0.98</span></span>
-<span><span class="co">## 2 40291 spict-ICES TRUE       0.57       0.83       0.82</span></span>
-<span><span class="co">## 3 63657 spict-ICES TRUE       0.70       1.06       1.35</span></span>
-<span><span class="co">## 4 84738 spict-ICES TRUE       0.71       1.26       1.12</span></span>
-<span><span class="co">## 5 82383 spict-ICES TRUE       0.88       1.14       1.00</span></span></code></pre></div>
+<span><span class="co">##    TAC1         id  conv fmfmsy.est bpbmsy.est bbmsy.true</span></span>
+<span><span class="co">## 1 55676 spict-ICES  TRUE       1.61       0.65       1.07</span></span>
+<span><span class="co">## 2 57770    conscat FALSE         NA         NA       0.87</span></span>
+<span><span class="co">## 3 55960    conscat FALSE         NA         NA       1.42</span></span>
+<span><span class="co">## 4 88004 spict-ICES  TRUE       0.61       1.42       1.11</span></span>
+<span><span class="co">## 5 87247    conscat FALSE         NA         NA       0.97</span></span></code></pre></div>
 <p>Rows with <code>id</code> <code>conscat</code> and
 <code>conv = FALSE</code> are years in which the assessment was rejected
-and the fallback gave the advice; here 0 of 10 assessments. With few
+and the fallback gave the advice; here 3 of 10 assessments. With few
 years of data the assessed stock status can be far from the truth,
 compare <code>bpbmsy.est</code> with <code>bbmsy.true</code>. Rejection
 rate and bias of the assessment are performance characteristics of a

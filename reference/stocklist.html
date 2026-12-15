@@ -110,10 +110,14 @@ stocks of Wiedenmann et al. (2017, Table 3B).</p></dd>
 attribute <code>"sources"</code> lists the source of each value): von Bertalanffy
 growth (<code>Linf</code>, <code>K</code>, <code>t0</code>), the length-weight relationship (<code>lwa</code>,
 <code>lwb</code>, weight in g), the lengths at maturity (<code>Lm50</code>, <code>Lm95</code>), the
-maximum age (<code>amax</code>), the natural mortality of the adults (<code>M</code>) and the
-selectivity of the fishery, assumed equal to maturity (<code>Ls50</code>, <code>Ls95</code>).
+maximum age (<code>amax</code>) and the natural mortality of the adults (<code>M</code>).
 They are medians over the studies in FishBase, pooled over stocks and
-regions, not the parameters of a particular assessed stock. Except for
+regions, not the parameters of a particular assessed stock.
+The selectivity of the fishery (<code>Ls50</code>, <code>Ls95</code>) is not that of
+<code><a href="fishbase_stock.html">fishbase_stock()</a></code> (equal to maturity) but a fraction of <code>Lm50</code> that reflects the fishery (assumptions): 0.55
+for cod, caught by trawls well before maturity; 0.85 for anchovy, caught
+by purse seines from age 1, partly immature; and 0.95 for orange roughy,
+caught by trawls on spawning aggregations; <code>Ls95 = 1.1 Ls50</code>. Except for
 the growth of orange roughy: FishBase has a single growth study (Linf 70
 cm, K 0.023), so <code>Linf</code>, <code>K</code>, <code>t0</code>, <code>lwa</code> and <code>lwb</code> (standard length)
 are the New Zealand estimates of the 2006 East Chatham Rise assessment,
@@ -130,9 +134,23 @@ selectivity <code>sel</code> are given at age, logistic with slope 1 and the sam
 age at 50%. Unlike in Wiedenmann et al. (2017), fish recruit at age 0
 (they used ages 1, 2 and 5), so biomass levels per recruit differ; the
 Fmsy of iamse are close to theirs (Table 3C).</p>
+<p>Fishing history: each FishBase stock has its own number of historical
+years <code>ny</code> and annual fishing mortality <code>FM</code>, defined relative to its
+deterministic \(F_{MSY}\) (smooth curves; values approximate):</p><ul><li><p><code>anchovy</code>, 15 years: a developing fishery, with F rising from 0.3 to
+1.6 Fmsy, then cut to 0.6 Fmsy; the stock falls to about 0.35 Bmsy
+and recovers above Bmsy in the last years;</p></li>
+<li><p><code>cod</code>, 35 years: a one-way trip, with F rising steadily from 0.2 to
+2.5 Fmsy; the stock declines to about 0.4 Bmsy at the end;</p></li>
+<li><p><code>roughy</code>, 55 years: from unfished, F rises to 3 Fmsy within 8 years,
+stays there for about 20 years, then is cut to 0.8 Fmsy; the stock
+declines to about 0.7 Bmsy and starts to rebuild.</p></li>
+</ul><p>The generic stocks keep the default history of <code><a href="check_dat.html">check_dat()</a></code> (35
+years), so that they differ only in their life history. A history is
+an absolute F: change <code>ny</code> and <code><a href="check_dat.html">check_dat()</a></code> replaces it with the
+default; <code><a href="est_depletion.html">est_depletion()</a></code> rescales it to another depletion.</p>
 <p>Steepness (except for orange roughy), unfished recruitment, the CV of
-length at age, the fishing history and the observations are the
-defaults of <code><a href="check_dat.html">check_dat()</a></code>; Wiedenmann et al. (2017) used steepness 0.6 and 0.85.</p>
+length at age and the observations are the defaults of <code><a href="check_dat.html">check_dat()</a></code>;
+Wiedenmann et al. (2017) used steepness 0.6 and 0.85.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -155,18 +173,18 @@ estimates. Ministry of Fisheries, Wellington, New Zealand.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">stocklist</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "anchovy" "cod"     "roughy"  "short"   "medium"  "long"   </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">stocklist</span><span class="op">$</span><span class="va">cod</span>, <span class="st">"sources"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    parameter        value                        source</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       Linf 110.00000000  median of 103 growth studies</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2          K   0.16300000  median of 103 growth studies</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3         t0  -0.32500000   median of 34 growth studies</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4        lwa   0.00676083             FishBase estimate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5        lwb   3.07999992             FishBase estimate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6       Lm50  70.62999725 median of 46 maturity studies</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7       Lm95  77.69299698          assumption: 1.1 Lm50</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8       amax  25.00000000             FishBase max. age</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9          M   0.25679963  Then et al. (2015), max. age</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10      Ls50  70.62999725            assumption: = Lm50</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11      Ls95  77.69299698            assumption: = Lm95</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    parameter        value                         source</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       Linf 110.00000000   median of 103 growth studies</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2          K   0.16300000   median of 103 growth studies</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3         t0  -0.32500000    median of 34 growth studies</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4        lwa   0.00676083              FishBase estimate</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5        lwb   3.07999992              FishBase estimate</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6       Lm50  70.62999725  median of 46 maturity studies</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7       Lm95  77.69299698           assumption: 1.1 Lm50</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8       amax  25.00000000 FishBase longevity in the wild</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9          M   0.25679963   Then et al. (2015), max. age</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10      Ls50  38.80000000          assumption: 0.55 Lm50</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11      Ls95  42.70000000           assumption: 1.1 Ls50</span>
 <span class="r-in"><span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="check_dat.html">check_dat</a></span><span class="op">(</span><span class="va">stocklist</span><span class="op">$</span><span class="va">cod</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

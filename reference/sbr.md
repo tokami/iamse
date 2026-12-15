@@ -62,7 +62,7 @@ recruit is the annual catch in weight. Without noise and with
 dat <- check_dat(stocklist$cod, verbose = FALSE)
 ## spawning potential ratio at F = 0.2
 sbr(0.2, dat) / sbr(0, dat)
-#> [1] 0.5631928
+#> [1] 0.2896847
 ## yield per recruit curve
 fs <- seq(0, 1, 0.1)
 plot(fs, sbr(fs, dat, out = 1), type = "l", xlab = "F", ylab = "YPR")

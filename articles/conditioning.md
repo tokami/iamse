@@ -70,7 +70,7 @@ dat <- est_ref_levels(dat, set, fmax = 5, ncores = 1,
 dat$ref$Blim <- 0.2 * dat$ref$B0
 dat$ref[1, c("Fmsy", "MSY", "Bmsy", "ESBmsy", "B0")]
 ##        Fmsy      MSY     Bmsy   ESBmsy      B0
-## 1 0.8456379 77806.78 406351.6 47809.81 1013778
+## 1 0.2020883 77087.86 382358.5 239350.9 1013778
 ```
 
 ## A SPiCT fit
@@ -128,12 +128,12 @@ mortality (`ffmsy`) and the predicted catch relative to MSY (`cmsy`):
 tg <- get_spict_targets(fit, dat, set, verbose = FALSE)
 str(tg[c("bbmsy", "ffmsy", "cmsy", "years", "MSY", "Fmsy")])
 ## List of 6
-##  $ bbmsy: num [1:35] 1.65 1.67 1.58 1.4 1.36 ...
-##  $ ffmsy: num [1:35] 0.342 0.4 0.485 0.549 0.654 ...
-##  $ cmsy : num [1:35] 0.525 0.685 0.796 0.794 0.938 ...
+##  $ bbmsy: num [1:35] 1.25 1.33 1.31 1.34 1.43 ...
+##  $ ffmsy: num [1:35] 0.364 0.427 0.491 0.51 0.647 ...
+##  $ cmsy : num [1:35] 0.427 0.562 0.652 0.665 0.911 ...
 ##  $ years: num [1:35] 1 2 3 4 5 6 7 8 9 10 ...
-##  $ MSY  : num 122681
-##  $ Fmsy : num 0.564
+##  $ MSY  : num 106638
+##  $ Fmsy : num 0.29
 ```
 
 ## Conditioning
@@ -150,11 +150,11 @@ res1
 ##   replicates      : 1 (all converged)
 ##   historic years  : 35 (1-35 of 35 assessment years)
 ##   method / target : rw / bbmsy
-##   F random walk sd: 0.148
-##   fitted   log rmse : ESB/ESBmsy             0.0639
-##   unfitted log rmse : C/MSY                  0.486
-##   Bmsy / unfished : 0.102 (operating model) vs 0.493 (assessment)
-##   F/Fmsy last year: 1.05 (operating model) vs 1.06 (assessment)
+##   F random walk sd: 0.166
+##   fitted   log rmse : ESB/ESBmsy             0.055
+##   unfitted log rmse : C/MSY                  0.275
+##   Bmsy / unfished : 0.292 (operating model) vs 0.414 (assessment)
+##   F/Fmsy last year: 0.934 (operating model) vs 1.08 (assessment)
 ```
 
 ``` r
@@ -183,11 +183,11 @@ res
 ##   replicates      : 5 (all converged)
 ##   historic years  : 35 (1-35 of 35 assessment years)
 ##   method / target : rw / bbmsy
-##   F random walk sd: 0.148
-##   fitted   log rmse : ESB/ESBmsy             0.0849
-##   unfitted log rmse : C/MSY                  0.613
-##   Bmsy / unfished : 0.102 (operating model) vs 0.493 (assessment)
-##   F/Fmsy last year: 1.26 (operating model) vs 1.06 (assessment)
+##   F random walk sd: 0.166
+##   fitted   log rmse : ESB/ESBmsy             0.0785
+##   unfitted log rmse : C/MSY                  0.369
+##   Bmsy / unfished : 0.292 (operating model) vs 0.414 (assessment)
+##   F/Fmsy last year: 1.24 (operating model) vs 1.08 (assessment)
 plot_iamse_conditioning(res)
 ```
 
@@ -213,7 +213,7 @@ of the assessment:
 
 res$bmsy.frac
 ##        om     spict 
-## 0.1017106 0.4930682
+## 0.2923556 0.4140646
 ```
 
 When these differ a lot, the two models disagree about where
@@ -236,8 +236,8 @@ known:
 bb.true <- pop$ESBfinal / dat$ref$ESBmsy[1]
 round(rbind(true = bb.true, spict = tg$bbmsy)[, c(1, 10, 22, 30, 35)], 2)
 ##       [,1] [,2] [,3] [,4] [,5]
-## true  4.42 2.25 0.51 0.78 1.24
-## spict 1.65 1.20 0.44 0.41 0.75
+## true  2.73 2.55 0.70 0.56 0.95
+## spict 1.25 1.20 0.39 0.39 0.61
 ```
 
 The production curve of SPiCT, with a prior on its shape parameter \\n\\
@@ -262,12 +262,12 @@ resSS
 ##   replicates      : 1 (all converged)
 ##   historic years  : 35 (1-35 of 35 assessment years)
 ##   method / target : scale / shape
-##   F random walk sd: 0.148
-##   fitted   log rmse : ESB/ESBmsy, shape only 0.236
-##   level offset      : 2.09 (operating model / assessment, not fitted)
-##   unfitted log rmse : C/MSY                  0.451
-##   Bmsy / unfished : 0.102 (operating model) vs 0.493 (assessment)
-##   F/Fmsy last year: 0.765 (operating model) vs 1.06 (assessment)
+##   F random walk sd: 0.166
+##   fitted   log rmse : ESB/ESBmsy, shape only 0.125
+##   level offset      : 1.49 (operating model / assessment, not fitted)
+##   unfitted log rmse : C/MSY                  0.264
+##   Bmsy / unfished : 0.292 (operating model) vs 0.414 (assessment)
+##   F/Fmsy last year: 0.897 (operating model) vs 1.08 (assessment)
 ```
 
 ``` r
@@ -275,7 +275,7 @@ resSS
 ratio <- function(f) exp(mean(log(f / Ftrue)))  ## geometric mean F / Ftrue
 c(bbmsy.rw = ratio(res1$FM[1, ]), shape.scale = ratio(resSS$FM[1, ]))
 ##    bbmsy.rw shape.scale 
-##   1.4269844   0.8165115
+##    1.283349    1.024299
 
 matplot(1:dat$ny, t(res$FM), type = "l", lty = 1, col = "grey70",
         xlab = "Year", ylab = "Fishing mortality",
@@ -290,8 +290,8 @@ legend("topleft", c("target bbmsy (replicates)", "target shape, method scale",
 ![](conditioning_files/figure-html/unnamed-chunk-14-1.png)
 
 For this stock, the default (`target = "bbmsy"`, `method = "rw"`)
-recovers the true fishing mortality well (geometric mean ratio 1.43),
-while the shape fit underestimates it (0.82). Which option works better
+recovers the true fishing mortality well (geometric mean ratio 1.28),
+while the shape fit underestimates it (1.02). Which option works better
 depends on the stock and the assessment; with a real assessment the
 truth is unknown, so check `bmsy.frac` and the catch panel, and compare
 the options. In a real application the gap in \\B\_{MSY}/B_0\\ can also
@@ -309,10 +309,10 @@ again afterwards, from `res$dat`:
 
 resR <- condition_on_spict(dat, set, fit, nrep = 1, rescale.R0 = TRUE,
                            verbose = FALSE)
-## dat$R0 scaled by 1.577 so that the operating model's MSY matches the assessment's. Reference levels have to be re-estimated (est_ref_levels()); fishing mortality and all relative quantities are unchanged.
+## dat$R0 scaled by 1.383 so that the operating model's MSY matches the assessment's. Reference levels have to be re-estimated (est_ref_levels()); fishing mortality and all relative quantities are unchanged.
 c(R0 = dat$R0, R0.rescaled = resR$dat$R0)
 ##          R0 R0.rescaled 
-##     1000000     1576737
+##     1000000     1383325
 ```
 
 ## MSE on the conditioned operating model
@@ -411,12 +411,12 @@ resS
 ##   replicates        : 1 (all converged)
 ##   historic years    : 35 (1-35 of 35 assessment years)
 ##   method / sel      : rw / year
-##   F random walk sd  : 0.131
-##   fitted   log rmse : SSB, shape 0.0348
-##                       recruitment, shape 0.0672
-##   R0 scaled by      : 0.6779
-##   unfitted log rmse : catch 0.163
-##   F last year       : 0.974 (operating model) vs 0.976 (assessment, largest F at age)
+##   F random walk sd  : 0.142
+##   fitted   log rmse : SSB, shape 0.0255
+##                       recruitment, shape 0.0699
+##   R0 scaled by      : 0.7194
+##   unfitted log rmse : catch 0.0874
+##   F last year       : 0.237 (operating model) vs 0.238 (assessment, largest F at age)
 ```
 
 ``` r
@@ -432,7 +432,7 @@ truth of this simulation:
 ``` r
 
 round(exp(mean(log(resS$FM[1, ] / Ftrue))), 2)   ## geometric mean F / Ftrue
-## [1] 1.11
+## [1] 1.16
 ```
 
 `resS$dat` has SAM’s selectivity and the rescaled `R0`, so the reference
