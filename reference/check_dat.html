@@ -23,7 +23,7 @@ est_ref_levels(), and again after changing dat."><meta property="og:image" conte
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,7 @@ est_ref_levels(), and again after changing dat."><meta property="og:image" conte
     <li><a class="dropdown-item" href="../articles/seasons.html">Intra-annual dynamics</a></li>
     <li><a class="dropdown-item" href="../articles/timevarying.html">Time-varying processes</a></li>
     <li><a class="dropdown-item" href="../articles/conditioning.html">Conditioning on an assessment</a></li>
+    <li><a class="dropdown-item" href="../articles/length-data.html">Length data: iamse and an individual-based model</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Management</h6></li>
     <li><a class="dropdown-item" href="../articles/hcrs.html">Harvest control rules</a></li>
@@ -207,9 +208,11 @@ maturity, is the biomass-weighted maturity \(E[w m] / E[w]\), so that
 <code>weight * matw</code> is the mean spawning biomass of a fish of the group.
 All spawning biomasses use <code>matw</code>; <code>mat</code> stays the proportion mature
 (used for the observations and to scale <code>M</code>). Without length-based
-maturity, <code>matw</code> is <code>mat</code>. The survey biomass index uses <code>weightF</code>,
-i.e. it is exact if the survey has the selectivity of the fishery (the
-default of <code>selI</code>).</p>
+maturity, <code>matw</code> is <code>mat</code>. The survey biomass index uses <code>weightF</code>
+if the survey has the selectivity of the fishery of the year (the
+default of <code>selI</code>), and <code>weight</code> if it has a selectivity of its own:
+<code>selI</code> is at age, so the survey is assumed not to select within an
+age-season group.</p>
 <p>Fecundity: <code>dat$fecun</code> is the relative fecundity per unit of mature
 biomass (default 1), a single value, one value per age (0 to <code>amax</code>) or per
 age-season group (<code>amax * ns</code>). The spawning output that drives
@@ -227,10 +230,10 @@ stocks.</p></div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu">check_dat</span><span class="op">(</span><span class="va">stocklist</span><span class="op">$</span><span class="va">mlh</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu">check_dat</span><span class="op">(</span><span class="va">stocklist</span><span class="op">$</span><span class="va">cod</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>ny <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">ny</span>, ns <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">ns</span>, amax <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">amax</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ny   ns amax </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   50    1    8 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   35    1   25 </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

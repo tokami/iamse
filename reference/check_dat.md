@@ -155,8 +155,10 @@ biomass-weighted maturity \\E\[w m\] / E\[w\]\\, so that `weight * matw`
 is the mean spawning biomass of a fish of the group. All spawning
 biomasses use `matw`; `mat` stays the proportion mature (used for the
 observations and to scale `M`). Without length-based maturity, `matw` is
-`mat`. The survey biomass index uses `weightF`, i.e. it is exact if the
-survey has the selectivity of the fishery (the default of `selI`).
+`mat`. The survey biomass index uses `weightF` if the survey has the
+selectivity of the fishery of the year (the default of `selI`), and
+`weight` if it has a selectivity of its own: `selI` is at age, so the
+survey is assumed not to select within an age-season group.
 
 Fecundity: `dat$fecun` is the relative fecundity per unit of mature
 biomass (default 1), a single value, one value per age (0 to `amax`) or
@@ -177,8 +179,8 @@ example stocks.
 ## Examples
 
 ``` r
-dat <- check_dat(stocklist$mlh, verbose = FALSE)
+dat <- check_dat(stocklist$cod, verbose = FALSE)
 c(ny = dat$ny, ns = dat$ns, amax = dat$amax)
 #>   ny   ns amax 
-#>   50    1    8 
+#>   35    1   25 
 ```

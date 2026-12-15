@@ -11,7 +11,7 @@ vs. risk of falling below a biomass limit).
 ``` r
 plot_iamse_tradeoff(
   mets,
-  metrics = c("avRelCatch", "PBBlim"),
+  metrics = c("catch", "risk"),
   hcrs = NA,
   plot.legend = NULL,
   point.labels = NULL,
@@ -50,7 +50,7 @@ plot_iamse_tradeoff(
 
   Character vector of length two specifying the names of the metrics to
   plot on the x- and y-axes, respectively. Default is
-  `c("avRelCatch", "PBBlim")`. See
+  `c("catch", "risk")`. See
   [`est_metrics()`](https://tokami.github.io/iamse/reference/est_metrics.md)
   for available metric names.
 

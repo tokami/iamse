@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,6 +51,7 @@
     <li><a class="dropdown-item" href="../articles/seasons.html">Intra-annual dynamics</a></li>
     <li><a class="dropdown-item" href="../articles/timevarying.html">Time-varying processes</a></li>
     <li><a class="dropdown-item" href="../articles/conditioning.html">Conditioning on an assessment</a></li>
+    <li><a class="dropdown-item" href="../articles/length-data.html">Length data: iamse and an individual-based model</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Management</h6></li>
     <li><a class="dropdown-item" href="../articles/hcrs.html">Harvest control rules</a></li>
@@ -105,7 +106,7 @@ estimated. The operating model is taped with RTMB, so the estimation
 uses exact gradients.</p>
 <p>The same works with an age-structured SAM assessment,
 <code><a href="../reference/condition_on_sam.html">condition_on_sam()</a></code>; see <a href="#conditioning-on-a-sam-assessment">the last section</a>.</p>
-<p>This vignette</p>
+<p>This article</p>
 <ol style="list-style-type: decimal">
 <li>sets up a stock and a SPiCT fit,</li>
 <li>checks that the two can be aligned,</li>
@@ -127,7 +128,7 @@ replicate,</li>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"stocklist"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">dat0</span> <span class="op">&lt;-</span> <span class="va">stocklist</span><span class="op">$</span><span class="va">mlh</span></span>
+<span><span class="va">dat0</span> <span class="op">&lt;-</span> <span class="va">stocklist</span><span class="op">$</span><span class="va">cod</span></span>
 <span><span class="va">dat0</span><span class="op">$</span><span class="va">CVlen</span> <span class="op">&lt;-</span> <span class="fl">0.1</span></span>
 <span><span class="va">dat0</span><span class="op">$</span><span class="va">ny</span> <span class="op">&lt;-</span> <span class="fl">35</span></span>
 <span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/check_dat.html">check_dat</a></span><span class="op">(</span><span class="va">dat0</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -151,8 +152,8 @@ its own reference points, including <span class="math inline">\(ESB_{MSY}\)</spa
 <span>                                 get.final <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">Blim</span> <span class="op">&lt;-</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">B0</span></span>
 <span><span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">[</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Fmsy"</span>, <span class="st">"MSY"</span>, <span class="st">"Bmsy"</span>, <span class="st">"ESBmsy"</span>, <span class="st">"B0"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">##        Fmsy      MSY     Bmsy   ESBmsy       B0</span></span>
-<span><span class="co">## 1 0.3344218 1276.306 4232.281 2682.109 15904.53</span></span></code></pre></div>
+<span><span class="co">##        Fmsy      MSY     Bmsy   ESBmsy      B0</span></span>
+<span><span class="co">## 1 0.8456379 77806.78 406351.6 47809.81 1013778</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="a-spict-fit">A SPiCT fit<a class="anchor" aria-label="anchor" href="#a-spict-fit"></a>
@@ -203,12 +204,12 @@ fitted to: the relative biomass at the end of each year
 <code class="sourceCode R"><span><span class="va">tg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_spict_targets.html">get_spict_targets</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">dat</span>, <span class="va">set</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">tg</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bbmsy"</span>, <span class="st">"ffmsy"</span>, <span class="st">"cmsy"</span>, <span class="st">"years"</span>, <span class="st">"MSY"</span>, <span class="st">"Fmsy"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">## List of 6</span></span>
-<span><span class="co">##  $ bbmsy: num [1:35] 1.75 1.79 1.75 1.69 1.61 ...</span></span>
-<span><span class="co">##  $ ffmsy: num [1:35] 0.331 0.395 0.477 0.529 0.661 ...</span></span>
-<span><span class="co">##  $ cmsy : num [1:35] 0.573 0.701 0.846 0.905 1.096 ...</span></span>
+<span><span class="co">##  $ bbmsy: num [1:35] 1.65 1.67 1.58 1.4 1.36 ...</span></span>
+<span><span class="co">##  $ ffmsy: num [1:35] 0.342 0.4 0.485 0.549 0.654 ...</span></span>
+<span><span class="co">##  $ cmsy : num [1:35] 0.525 0.685 0.796 0.794 0.938 ...</span></span>
 <span><span class="co">##  $ years: num [1:35] 1 2 3 4 5 6 7 8 9 10 ...</span></span>
-<span><span class="co">##  $ MSY  : num 1514</span></span>
-<span><span class="co">##  $ Fmsy : num 0.268</span></span></code></pre></div>
+<span><span class="co">##  $ MSY  : num 122681</span></span>
+<span><span class="co">##  $ Fmsy : num 0.564</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="conditioning">Conditioning<a class="anchor" aria-label="anchor" href="#conditioning"></a>
@@ -223,11 +224,11 @@ whether a stock can be conditioned at all:</p>
 <span><span class="co">##   replicates      : 1 (all converged)</span></span>
 <span><span class="co">##   historic years  : 35 (1-35 of 35 assessment years)</span></span>
 <span><span class="co">##   method / target : rw / bbmsy</span></span>
-<span><span class="co">##   F random walk sd: 0.133</span></span>
-<span><span class="co">##   fitted   log rmse : ESB/ESBmsy             0.0191</span></span>
-<span><span class="co">##   unfitted log rmse : C/MSY                  0.183</span></span>
-<span><span class="co">##   Bmsy / unfished : 0.195 (operating model) vs 0.416 (assessment)</span></span>
-<span><span class="co">##   F/Fmsy last year: 1.16 (operating model) vs 0.924 (assessment)</span></span></code></pre></div>
+<span><span class="co">##   F random walk sd: 0.148</span></span>
+<span><span class="co">##   fitted   log rmse : ESB/ESBmsy             0.0639</span></span>
+<span><span class="co">##   unfitted log rmse : C/MSY                  0.486</span></span>
+<span><span class="co">##   Bmsy / unfished : 0.102 (operating model) vs 0.493 (assessment)</span></span>
+<span><span class="co">##   F/Fmsy last year: 1.05 (operating model) vs 1.06 (assessment)</span></span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_iamse_conditioning.html">plot_iamse_conditioning</a></span><span class="op">(</span><span class="va">res1</span><span class="op">)</span></span></code></pre></div>
 <div style="background:white; padding:0.5rem; display:inline-block;">
@@ -252,11 +253,11 @@ conditional on it:</p>
 <span><span class="co">##   replicates      : 5 (all converged)</span></span>
 <span><span class="co">##   historic years  : 35 (1-35 of 35 assessment years)</span></span>
 <span><span class="co">##   method / target : rw / bbmsy</span></span>
-<span><span class="co">##   F random walk sd: 0.133</span></span>
-<span><span class="co">##   fitted   log rmse : ESB/ESBmsy             0.0427</span></span>
-<span><span class="co">##   unfitted log rmse : C/MSY                  0.347</span></span>
-<span><span class="co">##   Bmsy / unfished : 0.195 (operating model) vs 0.416 (assessment)</span></span>
-<span><span class="co">##   F/Fmsy last year: 1.32 (operating model) vs 0.924 (assessment)</span></span>
+<span><span class="co">##   F random walk sd: 0.148</span></span>
+<span><span class="co">##   fitted   log rmse : ESB/ESBmsy             0.0849</span></span>
+<span><span class="co">##   unfitted log rmse : C/MSY                  0.613</span></span>
+<span><span class="co">##   Bmsy / unfished : 0.102 (operating model) vs 0.493 (assessment)</span></span>
+<span><span class="co">##   F/Fmsy last year: 1.26 (operating model) vs 1.06 (assessment)</span></span>
 <span><span class="fu"><a href="../reference/plot_iamse_conditioning.html">plot_iamse_conditioning</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></code></pre></div>
 <div style="background:white; padding:0.5rem; display:inline-block;">
 <div class="rimage default">
@@ -284,7 +285,7 @@ assessment:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span><span class="op">$</span><span class="va">bmsy.frac</span></span>
 <span><span class="co">##        om     spict </span></span>
-<span><span class="co">## 0.1947016 0.4156802</span></span></code></pre></div>
+<span><span class="co">## 0.1017106 0.4930682</span></span></code></pre></div>
 <p>When these differ a lot, the two models disagree about where <span class="math inline">\(B_{MSY}\)</span> lies, and matching <span class="math inline">\(B/B_{MSY}\)</span> transfers the assessment’s
 <em>perceived status</em> to the operating model rather than its biomass
 trajectory.</p>
@@ -303,8 +304,8 @@ known:</p>
 <code class="sourceCode R"><span><span class="va">bb.true</span> <span class="op">&lt;-</span> <span class="va">pop</span><span class="op">$</span><span class="va">ESBfinal</span> <span class="op">/</span> <span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">ESBmsy</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>true <span class="op">=</span> <span class="va">bb.true</span>, spict <span class="op">=</span> <span class="va">tg</span><span class="op">$</span><span class="va">bbmsy</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">10</span>, <span class="fl">22</span>, <span class="fl">30</span>, <span class="fl">35</span><span class="op">)</span><span class="op">]</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">##       [,1] [,2] [,3] [,4] [,5]</span></span>
-<span><span class="co">## true  3.09 1.53 0.59 0.60 0.92</span></span>
-<span><span class="co">## spict 1.75 1.16 0.62 0.51 0.77</span></span></code></pre></div>
+<span><span class="co">## true  4.42 2.25 0.51 0.78 1.24</span></span>
+<span><span class="co">## spict 1.65 1.20 0.44 0.41 0.75</span></span></code></pre></div>
 <p>The production curve of SPiCT, with a prior on its shape parameter
 <span class="math inline">\(n\)</span> around 2, puts <span class="math inline">\(B_{MSY}\)</span> near half of the unfished
 biomass; in the age-structured operating model it is much lower
@@ -325,17 +326,17 @@ mortality and estimate only its level):</p>
 <span><span class="co">##   replicates      : 1 (all converged)</span></span>
 <span><span class="co">##   historic years  : 35 (1-35 of 35 assessment years)</span></span>
 <span><span class="co">##   method / target : scale / shape</span></span>
-<span><span class="co">##   F random walk sd: 0.133</span></span>
-<span><span class="co">##   fitted   log rmse : ESB/ESBmsy, shape only 0.0486</span></span>
-<span><span class="co">##   level offset      : 1.74 (operating model / assessment, not fitted)</span></span>
-<span><span class="co">##   unfitted log rmse : C/MSY                  0.132</span></span>
-<span><span class="co">##   Bmsy / unfished : 0.195 (operating model) vs 0.416 (assessment)</span></span>
-<span><span class="co">##   F/Fmsy last year: 0.618 (operating model) vs 0.924 (assessment)</span></span></code></pre></div>
+<span><span class="co">##   F random walk sd: 0.148</span></span>
+<span><span class="co">##   fitted   log rmse : ESB/ESBmsy, shape only 0.236</span></span>
+<span><span class="co">##   level offset      : 2.09 (operating model / assessment, not fitted)</span></span>
+<span><span class="co">##   unfitted log rmse : C/MSY                  0.451</span></span>
+<span><span class="co">##   Bmsy / unfished : 0.102 (operating model) vs 0.493 (assessment)</span></span>
+<span><span class="co">##   F/Fmsy last year: 0.765 (operating model) vs 1.06 (assessment)</span></span></code></pre></div>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ratio</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">f</span> <span class="op">/</span> <span class="va">Ftrue</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>  <span class="co">## geometric mean F / Ftrue</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>bbmsy.rw <span class="op">=</span> <span class="fu">ratio</span><span class="op">(</span><span class="va">res1</span><span class="op">$</span><span class="va">FM</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span><span class="op">)</span>, shape.scale <span class="op">=</span> <span class="fu">ratio</span><span class="op">(</span><span class="va">resSS</span><span class="op">$</span><span class="va">FM</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">##    bbmsy.rw shape.scale </span></span>
-<span><span class="co">##   1.1980918   0.7346687</span></span>
+<span><span class="co">##   1.4269844   0.8165115</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/matplot.html" class="external-link">matplot</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="va">dat</span><span class="op">$</span><span class="va">ny</span>, <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">FM</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"l"</span>, lty <span class="op">=</span> <span class="fl">1</span>, col <span class="op">=</span> <span class="st">"grey70"</span>,</span>
 <span>        xlab <span class="op">=</span> <span class="st">"Year"</span>, ylab <span class="op">=</span> <span class="st">"Fishing mortality"</span>,</span>
@@ -352,8 +353,8 @@ mortality and estimate only its level):</p>
 </div>
 <p>For this stock, the default (<code>target = "bbmsy"</code>,
 <code>method = "rw"</code>) recovers the true fishing mortality well
-(geometric mean ratio 1.2), while the shape fit underestimates it
-(0.73). Which option works better depends on the stock and the
+(geometric mean ratio 1.43), while the shape fit underestimates it
+(0.82). Which option works better depends on the stock and the
 assessment; with a real assessment the truth is unknown, so check
 <code>bmsy.frac</code> and the catch panel, and compare the options. In
 a real application the gap in <span class="math inline">\(B_{MSY}/B_0\)</span> can also point to the
@@ -370,10 +371,10 @@ have to be estimated again afterwards, from <code>res$dat</code>:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">resR</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/condition_on_spict.html">condition_on_spict</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">set</span>, <span class="va">fit</span>, nrep <span class="op">=</span> <span class="fl">1</span>, rescale.R0 <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>                           verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co">## dat$R0 scaled by 1.187 so that the operating model's MSY matches the assessment's. Reference levels have to be re-estimated (est_ref_levels()); fishing mortality and all relative quantities are unchanged.</span></span>
+<span><span class="co">## dat$R0 scaled by 1.577 so that the operating model's MSY matches the assessment's. Reference levels have to be re-estimated (est_ref_levels()); fishing mortality and all relative quantities are unchanged.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>R0 <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">R0</span>, R0.rescaled <span class="op">=</span> <span class="va">resR</span><span class="op">$</span><span class="va">dat</span><span class="op">$</span><span class="va">R0</span><span class="op">)</span></span>
 <span><span class="co">##          R0 R0.rescaled </span></span>
-<span><span class="co">##     1000000     1186616</span></span></code></pre></div>
+<span><span class="co">##     1000000     1576737</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="mse-on-the-conditioned-operating-model">MSE on the conditioned operating model<a class="anchor" aria-label="anchor" href="#mse-on-the-conditioned-operating-model"></a>
@@ -452,15 +453,14 @@ simulated stock from above:</p>
 <span>  land.mean.weight <span class="op">=</span> <span class="va">o</span><span class="op">$</span><span class="va">WAAc</span>, prop.f <span class="op">=</span> <span class="va">o</span><span class="op">$</span><span class="va">propFemale</span>, prop.m <span class="op">=</span> <span class="va">o</span><span class="op">$</span><span class="va">propFemale</span>,</span>
 <span>  natural.mortality <span class="op">=</span> <span class="va">o</span><span class="op">$</span><span class="va">obsMAA</span>, land.frac <span class="op">=</span> <span class="va">o</span><span class="op">$</span><span class="va">landFrac</span><span class="op">)</span></span>
 <span><span class="va">conf</span> <span class="op">&lt;-</span> <span class="fu">stockassessment</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/stockassessment/man/defcon.html" class="external-link">defcon</a></span><span class="op">(</span><span class="va">samdat</span><span class="op">)</span></span>
+<span><span class="co">## the operating model's F at age is separable: SAM's default correlation of</span></span>
+<span><span class="co">## F between ages goes to 1 and its Hessian becomes singular</span></span>
+<span><span class="va">conf</span><span class="op">$</span><span class="va">corFlag</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
 <span><span class="co">## sam.fit() prints the optimiser's trace; capture.output() hides it</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/capture.output.html" class="external-link">capture.output</a></span><span class="op">(</span></span>
 <span>  <span class="va">samfit</span> <span class="op">&lt;-</span> <span class="fu">stockassessment</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/stockassessment/man/sam.fit.html" class="external-link">sam.fit</a></span><span class="op">(</span><span class="va">samdat</span>, <span class="va">conf</span>,</span>
 <span>                                     <span class="fu">stockassessment</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/stockassessment/man/defpar.html" class="external-link">defpar</a></span><span class="op">(</span><span class="va">samdat</span>, <span class="va">conf</span><span class="op">)</span>,</span>
-<span>                                     silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">## Warning in sqrt(diag(object$cov.fixed)): NaNs produced</span></span>
-<span><span class="co">## Warning in sqrt(diag(object$cov.fixed)): NaNs produced</span></span>
-<span><span class="co">## Warning in sqrt(diag(object$cov.fixed)): NaNs produced</span></span>
-<span><span class="co">## Warning in sqrt(diag(object$cov.fixed)): NaNs produced</span></span></code></pre></div>
+<span>                                     silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">resS</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/condition_on_sam.html">condition_on_sam</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">setS</span>, <span class="va">samfit</span>, nrep <span class="op">=</span> <span class="fl">1</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">resS</span></span>
@@ -468,12 +468,12 @@ simulated stock from above:</p>
 <span><span class="co">##   replicates        : 1 (all converged)</span></span>
 <span><span class="co">##   historic years    : 35 (1-35 of 35 assessment years)</span></span>
 <span><span class="co">##   method / sel      : rw / year</span></span>
-<span><span class="co">##   F random walk sd  : 0.106</span></span>
-<span><span class="co">##   fitted   log rmse : SSB, shape 0.0221</span></span>
-<span><span class="co">##                       recruitment, shape 0.0571</span></span>
-<span><span class="co">##   R0 scaled by      : 0.9154</span></span>
-<span><span class="co">##   unfitted log rmse : catch 0.0449</span></span>
-<span><span class="co">##   F last year       : 0.328 (operating model) vs 0.322 (assessment, largest F at age)</span></span></code></pre></div>
+<span><span class="co">##   F random walk sd  : 0.131</span></span>
+<span><span class="co">##   fitted   log rmse : SSB, shape 0.0348</span></span>
+<span><span class="co">##                       recruitment, shape 0.0672</span></span>
+<span><span class="co">##   R0 scaled by      : 0.6779</span></span>
+<span><span class="co">##   unfitted log rmse : catch 0.163</span></span>
+<span><span class="co">##   F last year       : 0.974 (operating model) vs 0.976 (assessment, largest F at age)</span></span></code></pre></div>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_iamse_conditioning.html">plot_iamse_conditioning</a></span><span class="op">(</span><span class="va">resS</span><span class="op">)</span></span></code></pre></div>
 <div style="background:white; padding:0.5rem; display:inline-block;">
@@ -485,7 +485,7 @@ simulated stock from above:</p>
 truth of this simulation:</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">resS</span><span class="op">$</span><span class="va">FM</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span> <span class="op">/</span> <span class="va">Ftrue</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>   <span class="co">## geometric mean F / Ftrue</span></span>
-<span><span class="co">## [1] 1.01</span></span></code></pre></div>
+<span><span class="co">## [1] 1.11</span></span></code></pre></div>
 <p><code>resS$dat</code> has SAM’s selectivity and the rescaled
 <code>R0</code>, so the reference points have to be estimated again
 before the MSE; the rest is as above:</p>

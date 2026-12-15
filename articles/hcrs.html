@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,6 +51,7 @@
     <li><a class="dropdown-item" href="../articles/seasons.html">Intra-annual dynamics</a></li>
     <li><a class="dropdown-item" href="../articles/timevarying.html">Time-varying processes</a></li>
     <li><a class="dropdown-item" href="../articles/conditioning.html">Conditioning on an assessment</a></li>
+    <li><a class="dropdown-item" href="../articles/length-data.html">Length data: iamse and an individual-based model</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Management</h6></li>
     <li><a class="dropdown-item" href="../articles/hcrs.html">Harvest control rules</a></li>
@@ -98,28 +99,28 @@
 given year into catch advice. <strong>iamse</strong> comes with
 reference rules that use the true state of the operating model,
 empirical rules based on survey indices, and rules that fit a surplus
-production model (SPiCT) every year. This vignette</p>
+production model (SPiCT) every year. This article</p>
 <ol style="list-style-type: decimal">
 <li>explains how HCRs are defined, named and registered,</li>
 <li>walks through the built-in rule types,</li>
 <li>shows how to write your own rule, and</li>
 <li>compares the rules in a small MSE.</li>
 </ol>
-<p>The index-based and SPiCT-based rules need the <strong>spict</strong>
-package (<code>remotes::install_github("DTUAqua/spict/spict")</code>);
-without it, their chunks are skipped.</p>
+<p>The SPiCT-based rules need the <strong>spict</strong> package
+(<code>remotes::install_github("DTUAqua/spict/spict")</code>); without
+it, their chunks are skipped.</p>
 </div>
 <div class="section level2">
 <h2 id="the-stock">The stock<a class="anchor" aria-label="anchor" href="#the-stock"></a>
 </h2>
-<p>We use the pollack stock from the built-in life-history table, as in
-<code><a href="../articles/tutorial.html">vignette("tutorial", package = "iamse")</a></code>, with a few changes
-for this vignette:</p>
+<p>We use the cod stock of the built-in example stocks
+(<code>stocklist</code>), as in the <a href="tutorial.html">tutorial</a>, with a few changes for this
+article:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tokami.github.io/iamse/">iamse</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"stocklist"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">dat0</span> <span class="op">&lt;-</span> <span class="va">stocklist</span><span class="op">$</span><span class="va">mlh</span></span>
+<span><span class="va">dat0</span> <span class="op">&lt;-</span> <span class="va">stocklist</span><span class="op">$</span><span class="va">cod</span></span>
 <span><span class="va">dat0</span><span class="op">$</span><span class="va">CVlen</span> <span class="op">&lt;-</span> <span class="fl">0.1</span></span>
 <span><span class="va">dat0</span><span class="op">$</span><span class="va">nyE</span> <span class="op">&lt;-</span> <span class="va">dat0</span><span class="op">$</span><span class="va">ny</span>        <span class="co">## observe fishing effort (used by the SPiCT rule)</span></span>
 <span><span class="va">dat0</span><span class="op">$</span><span class="va">depl</span> <span class="op">&lt;-</span> <span class="fl">0.6</span>           <span class="co">## final historical biomass: 0.6 * Bmsy ...</span></span>
@@ -147,7 +148,7 @@ here below <span class="math inline">\(B_{MSY}\)</span>, which makes the
 choice of rule matter:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_depletion.html">est_depletion</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">set</span>, nrep <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
-<span><span class="co">## [1] "Target depletion level as 50% quantile of 0.6 Bmsy -- Realised depletion level at 0.6 Bmsy with absolute F equal to 0.533 (1.59 * Fmsy). This corresponds to a risk of 20% (P(B[last] &lt; B[lim])."</span></span>
+<span><span class="co">## [1] "Target depletion level as 50% quantile of 0.6 Bmsy -- Realised depletion level at 0.6 Bmsy with absolute F equal to 1.603 (2 * Fmsy). This corresponds to a risk of 40% (P(B[last] &lt; B[lim])."</span></span>
 <span><span class="va">fhist</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">FM</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">Fmsy</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -283,7 +284,7 @@ part of an MSE with these rules: with the released spict, a few seconds
 per assessment. The <code>iamse</code> branch of spict
 (<code>remotes::install_github("tokami/spict/spict", ref = "iamse")</code>)
 is appreciably faster, see <code><a href="../reference/def_hcr_spict_ices.html">?def_hcr_spict_ices</a></code>. This
-vignette therefore runs the SPiCT rule separately, with few replicates,
+article therefore runs the SPiCT rule separately, with few replicates,
 below.</p>
 </div>
 <div class="section level2">
@@ -308,8 +309,7 @@ only would use <code>obs</code> instead of <code>pars</code>.</p>
 <h2 id="comparing-the-rules">Comparing the rules<a class="anchor" aria-label="anchor" href="#comparing-the-rules"></a>
 </h2>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">set</span><span class="op">$</span><span class="va">hcr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">noF</span>, <span class="va">refFmsy</span>, <span class="va">refFmsy0.8</span>, <span class="va">hockeystick</span>, <span class="va">escape</span><span class="op">)</span></span>
-<span><span class="kw">if</span><span class="op">(</span><span class="va">has.spict</span><span class="op">)</span> <span class="va">set</span><span class="op">$</span><span class="va">hcr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">set</span><span class="op">$</span><span class="va">hcr</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">conscat</span>, <span class="va">r23</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">set</span><span class="op">$</span><span class="va">hcr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">noF</span>, <span class="va">refFmsy</span>, <span class="va">refFmsy0.8</span>, <span class="va">hockeystick</span>, <span class="va">escape</span>, <span class="va">conscat</span>, <span class="va">r23</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/run_mse.html">run_mse</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">set</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
@@ -322,14 +322,14 @@ only would use <code>obs</code> instead of <code>pars</code>.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mets</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_metrics.html">est_metrics</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">dat</span>, <span class="va">set</span>, mets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"catch"</span>, <span class="st">"risk"</span>, <span class="st">"aavc"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">mets</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span>, <span class="st">"mu"</span><span class="op">]</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">##         noF  refFmsy refFmsy_0.8 hockeystick escape_bmsy_capFmsy  conscat</span></span>
-<span><span class="co">## catch 0.000 1057.852     972.660    1057.852            1041.774 1021.203</span></span>
-<span><span class="co">## risk  0.005    0.015       0.010       0.015               0.005    0.135</span></span>
-<span><span class="co">## aavc  0.000    0.076       0.079       0.076               0.285    0.043</span></span>
-<span><span class="co">##            r23</span></span>
-<span><span class="co">## catch 1173.125</span></span>
-<span><span class="co">## risk     0.165</span></span>
-<span><span class="co">## aavc     0.166</span></span></code></pre></div>
+<span><span class="co">##         noF   refFmsy refFmsy_0.8 hockeystick escape_bmsy_capFmsy   conscat</span></span>
+<span><span class="co">## catch 0.000 60529.630   55582.382   60529.630           47187.916 56680.799</span></span>
+<span><span class="co">## risk  0.045     0.070       0.070       0.070               0.045     0.150</span></span>
+<span><span class="co">## aavc  0.000     0.142       0.135       0.142               0.693     0.048</span></span>
+<span><span class="co">##             r23</span></span>
+<span><span class="co">## catch 68173.868</span></span>
+<span><span class="co">## risk      0.175</span></span>
+<span><span class="co">## aavc      0.176</span></span></code></pre></div>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/plot_iamse_tradeoff.html">plot_iamse_tradeoff</a></span><span class="op">(</span><span class="va">mets</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"catch"</span>, <span class="st">"risk"</span><span class="op">)</span>, plot.legend <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -340,7 +340,7 @@ only would use <code>obs</code> instead of <code>pars</code>.</p>
 </div>
 </div>
 <p>The stock starts at <span class="math inline">\(0.6\,B_{MSY}\)</span>
-after years of fishing at up to 1.6 times <span class="math inline">\(F_{MSY}\)</span>. The reference rules rebuild the
+after years of fishing at up to 2 times <span class="math inline">\(F_{MSY}\)</span>. The reference rules rebuild the
 stock; the hockey-stick rule fishes at <span class="math inline">\(F_{MSY}\)</span> once the biomass is above <span class="math inline">\(0.5\,B_{MSY}\)</span>, so here it is close to
 <code>refFmsy</code>. The constant-catch rule keeps the historical
 catch, below the catch at <span class="math inline">\(F_{MSY}\)</span>
@@ -359,12 +359,12 @@ the index rule, <code>n.est</code> is the index ratio and
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res</span><span class="op">[[</span><span class="st">"r23"</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">tacs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"TAC1"</span>, <span class="st">"hitSC"</span>, <span class="st">"n.est"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">##        TAC1 hitSC     n.est</span></span>
-<span><span class="co">## 1 1618.5127     2 1.3848936</span></span>
-<span><span class="co">## 2 1888.5647     0 1.1668519</span></span>
-<span><span class="co">## 3 1776.5928     0 0.9407106</span></span>
-<span><span class="co">## 4 1421.2742     1 0.6205834</span></span>
-<span><span class="co">## 5 1137.0194     1 0.2708957</span></span>
-<span><span class="co">## 6  909.6155     1 0.1676984</span></span></code></pre></div>
+<span><span class="co">## 1 100988.05     2 1.3485696</span></span>
+<span><span class="co">## 2 112876.66     0 1.1177229</span></span>
+<span><span class="co">## 3 100528.75     0 0.8906071</span></span>
+<span><span class="co">## 4  88408.49     0 0.8794349</span></span>
+<span><span class="co">## 5  82253.89     0 0.9303845</span></span>
+<span><span class="co">## 6  65803.11     1 0.6605477</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="running-the-spict-rule">Running the SPiCT rule<a class="anchor" aria-label="anchor" href="#running-the-spict-rule"></a>
@@ -390,20 +390,20 @@ operating model at the end of the last data year:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">tabs</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/transform.html" class="external-link">transform</a></span><span class="op">(</span><span class="va">x</span>, TAC1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">TAC1</span><span class="op">)</span>,</span>
 <span>                                   bbmsy.true <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">bbmsy.true</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">## $`1`</span></span>
-<span><span class="co">##   TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true</span></span>
-<span><span class="co">## 1  932 spict-ICES TRUE       1.61       0.43       0.85</span></span>
-<span><span class="co">## 2  947 spict-ICES TRUE       1.24       0.57       0.75</span></span>
-<span><span class="co">## 3  771 spict-ICES TRUE       1.21       0.52       0.72</span></span>
-<span><span class="co">## 4 1011 spict-ICES TRUE       0.89       0.67       0.70</span></span>
-<span><span class="co">## 5  765 spict-ICES TRUE       1.25       0.50       0.67</span></span>
+<span><span class="co">##    TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true</span></span>
+<span><span class="co">## 1 74252 spict-ICES TRUE       1.35       0.63       1.00</span></span>
+<span><span class="co">## 2 73618 spict-ICES TRUE       1.09       0.71       0.84</span></span>
+<span><span class="co">## 3 97748 spict-ICES TRUE       0.80       0.99       0.72</span></span>
+<span><span class="co">## 4 88705 spict-ICES TRUE       1.04       0.84       0.73</span></span>
+<span><span class="co">## 5 69523 spict-ICES TRUE       1.29       0.66       0.56</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $`2`</span></span>
-<span><span class="co">##   TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true</span></span>
-<span><span class="co">## 1  812 spict-ICES TRUE       1.14       0.78       0.69</span></span>
-<span><span class="co">## 2  961 spict-ICES TRUE       0.86       0.92       0.65</span></span>
-<span><span class="co">## 3 1027 spict-ICES TRUE       0.93       0.93       0.65</span></span>
-<span><span class="co">## 4 1073 spict-ICES TRUE       0.89       0.96       0.70</span></span>
-<span><span class="co">## 5 1143 spict-ICES TRUE       0.94       0.99       0.67</span></span></code></pre></div>
+<span><span class="co">##    TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true</span></span>
+<span><span class="co">## 1 18220 spict-ICES TRUE       1.96       0.33       0.98</span></span>
+<span><span class="co">## 2 40291 spict-ICES TRUE       0.57       0.83       0.82</span></span>
+<span><span class="co">## 3 63657 spict-ICES TRUE       0.70       1.06       1.35</span></span>
+<span><span class="co">## 4 84738 spict-ICES TRUE       0.71       1.26       1.12</span></span>
+<span><span class="co">## 5 82383 spict-ICES TRUE       0.88       1.14       1.00</span></span></code></pre></div>
 <p>Rows with <code>id</code> <code>conscat</code> and
 <code>conv = FALSE</code> are years in which the assessment was rejected
 and the fallback gave the advice; here 0 of 10 assessments. With few

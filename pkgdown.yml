@@ -2,14 +2,15 @@ pandoc: 3.8.3
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
-  conditioning: conditioning.html
-  hcrs: hcrs.html
+  articles/conditioning: conditioning.html
+  articles/hcrs: hcrs.html
   iamse: iamse.html
-  seasons: seasons.html
+  articles/length-data: length-data.html
+  articles/seasons: seasons.html
   stock: stock.html
-  timevarying: timevarying.html
+  articles/timevarying: timevarying.html
   tutorial: tutorial.html
-last_built: 2026-12-14T22:06Z
+last_built: 2026-12-15T10:02Z
 urls:
   reference: https://tokami.github.io/iamse/reference
   article: https://tokami.github.io/iamse/articles

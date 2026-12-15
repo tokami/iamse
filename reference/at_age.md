@@ -22,11 +22,11 @@ group and one column per year (`weight`, `weightF`).
 ## Usage
 
 ``` r
-at_age_vec(x, amax, ns, name = "x")
+at_age_vec(x, amax, ns, name = "x", ngtg = 1)
 
-at_age_list(x, amax, ns, name = "x")
+at_age_list(x, amax, ns, name = "x", ngtg = 1)
 
-at_age_weight(x, amax, ns, name = "x")
+at_age_weight(x, amax, ns, name = "x", ngtg = 1)
 ```
 
 ## Arguments

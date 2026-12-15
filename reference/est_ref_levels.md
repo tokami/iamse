@@ -147,10 +147,10 @@ year.
 ``` r
 # \donttest{
 data(stocklist)
-dat <- check_dat(stocklist$mlh, verbose = FALSE)
+dat <- check_dat(stocklist$cod, verbose = FALSE)
 dat <- est_ref_levels(dat)
 dat$ref[1, ]
-#>        Fmsy      MSY     Bmsy   ESBmsy   SSBmsy       B0     ESB0
-#> 1 0.3250198 1001.373 6760.678 4085.364 4085.364 17476.27 14283.22
+#>        Fmsy      MSY    Bmsy ESBmsy   SSBmsy      B0     ESB0
+#> 1 0.9149632 78404.73 1077097 110541 131011.3 1987238 632195.1
 # }
 ```

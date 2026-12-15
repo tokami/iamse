@@ -91,8 +91,9 @@ and records the realised catch as its TAC.
 ## See also
 
 [`get_tacs()`](https://tokami.github.io/iamse/reference/get_tacs.md),
-[`run_mse()`](https://tokami.github.io/iamse/reference/run_mse.md),
-[`vignette("hcrs", package = "iamse")`](https://tokami.github.io/iamse/articles/hcrs.md)
+[`run_mse()`](https://tokami.github.io/iamse/reference/run_mse.md), the
+article [Harvest control
+rules](https://tokami.github.io/iamse/articles/hcrs.html)
 
 ## Examples
 

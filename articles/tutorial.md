@@ -24,37 +24,35 @@ library(iamse)
 ## Load example life history information
 data("stocklist")
 
-## Check the main life history table
-head(stocklist$mlh)
-## $X
-## [1] 35
-## 
-## $stock
-## [1] 35
-## 
-## $stockID
-## [1] pol-89a
-## 50 Levels:  nep-2627  wit-nsea ang-78ab ang-ivvi arg-comb-exVa ... whg-scow
-## 
-## $group
-## [1] Demersal
-## Levels: Deep Demersal Pelagic Shellfish
-## 
-## $a
-## [1] 1e-05
-## 
-## $b
-## [1] 3
+## Atlantic cod, parameterised from FishBase
+str(stocklist$cod, give.attr = FALSE)
+## List of 14
+##  $ species: chr "Gadus morhua"
+##  $ ny     : num 35
+##  $ ns     : num 1
+##  $ Linf   : num 110
+##  $ K      : num 0.163
+##  $ t0     : num -0.325
+##  $ lwa    : num 0.00676
+##  $ lwb    : num 3.08
+##  $ Lm50   : num 70.6
+##  $ Lm95   : num 77.7
+##  $ amax   : num 25
+##  $ M      : num 0.257
+##  $ Ls50   : num 70.6
+##  $ Ls95   : num 77.7
 ```
 
-We start from the built-in multi-species life-history table
-`stocklist$mlh`. For this demo, we add a simple assumption about length
-variation and then prepare the data with
+We start from the Atlantic cod of the built-in example stocks,
+`stocklist$cod` (see
+[`?stocklist`](https://tokami.github.io/iamse/reference/stocklist.md)).
+For this demo, we add a simple assumption about length variation and
+then prepare the data with
 [`check_dat()`](https://tokami.github.io/iamse/reference/check_dat.md).
 
 ``` r
 
-dat0 <- stocklist$mlh
+dat0 <- stocklist$cod
 
 ## Assume a coefficient of variation in length
 dat0$CVlen <- 0.1
@@ -63,111 +61,77 @@ dat0$CVlen <- 0.1
 dat <- check_dat(dat0)
 ## Length-weight coefficient for catch weight-at-age missing: dat$lwaF. Setting dat$lwaF equal to stock length-weight coefficient: dat$lwa
 ## Length-weight exponent for catch weight-at-age missing: dat$lwbF. Setting dat$lwbF equal to stock length-weight exponent: dat$lwb
-## Length at 50% selectivity missing: dat$Ls50. Setting dat$Ls50 equal to maturity parameter: dat$Lm50.
-## Length at 95% selectivity missing: dat$Ls95. Setting dat$Ls95 equal to maturity parameter: dat$Lm95.
 ## No natural mortality at age provided. Setting M-at-age based on the Gislason's (2010) empirical formula.
 str(dat, 1)
-## List of 112
-##  $ X                     : int 35
-##  $ stock                 : int 35
-##  $ stockID               : Factor w/ 50 levels " nep-2627"," wit-nsea",..: 36
-##  $ group                 : Factor w/ 4 levels "Deep","Demersal",..: 2
-##  $ a                     : num 1e-05
-##  $ b                     : num 3
-##  $ a50                   : num 3.84
-##  $ a0                    : num -0.1
-##  $ K                     : num 0.19
-##  $ Linf                  : num 85.6
-##  $ Fmsy                  : num 0.159
-##  $ M                     : num [1:50, 1] 0.282 0.282 0.282 0.282 0.282 0.282 0.282 0.282 0.282 0.282 ...
-##  $ M2                    : num 0.282
-##  $ phiL                  : num 3.14
-##  $ MK                    : num 1.8
-##  $ ta                    : num 0.368
-##  $ L50                   : num 45.1
-##  $ wqs                   : num 9.03
-##  $ L50Linf               : num 0.527
-##  $ L50_2                 : num 21.4
-##  $ wqs_2                 : num 4.28
-##  $ Lmat                  : num 21.4
-##  $ wmat                  : num 4.28
-##  $ F1                    : num 0.0954
-##  $ F2                    : num 0.159
-##  $ F3                    : num 0.223
-##  $ Fmax                  : logi NA
-##  $ F01                   : logi NA
-##  $ F05                   : logi NA
-##  $ F1est                 : logi NA
-##  $ F2est                 : logi NA
-##  $ F3est                 : logi NA
-##  $ rmax                  : num 7e+05
-##  $ numSamp               : int 1620
-##  $ binSize               : num 1.5
-##  $ MA                    : int 9
-##  $ Kcv                   : num 0.1
-##  $ Linfcv                : num 0.1
-##  $ srrcv                 : num 0.1
-##  $ k                     : num 0.19
-##  $ linf                  : num 85.6
-##  $ lwa                   : num 1e-05
-##  $ lwb                   : num 3
-##  $ binwidth              : num 2
-##  $ CVlen                 : num 0.1
-##  $ ny                    : num 50
-##  $ logR0                 : num 13.8
-##  $ pzbm                  : num 0
-##  $ q                     : num 0.005
-##  $ Lm50                  : num 41
-##  $ Lm95                  : num 52
-##  $ specEng               : chr "Pollack"
-##  $ specLat               : chr "Pollachius pollachius"
-##  $ fam                   : chr "Gadidae"
-##  $ h                     : num 0.79
-##  $ amax                  : num 8
-##  $ L95                   : num 57.2
-##  $ mk                    : num 1.48
-##  $ fmax05                : num 1.68
-##  $ fmax10                : num 0.526
-##  $ fmax15                : num 0.238
-##  $ fmax10de              : num 0.725
-##  $ fmax10in              : num 0.413
-##  $ fixProcs              : logi FALSE
+## List of 67
+##  $ species               : chr "Gadus morhua"
+##  $ ny                    : num 35
 ##  $ ns                    : num 1
-##  $ asmax                 : num 9
-##  $ ages                  : num [1:9, 1] 0.5 1.5 2.5 3.5 4.5 5.5 6.5 7.5 8.5
-##  $ yvec                  : int [1:50] 1 2 3 4 5 6 7 8 9 10 ...
-##  $ svec                  : int [1:50] 1 1 1 1 1 1 1 1 1 1 ...
-##  $ s1vec                 : num [1:50] 1 2 3 4 5 6 7 8 9 10 ...
-##  $ s1avec                : num [1:9] 1 2 3 4 5 6 7 8 9
-##  $ as2a                  : int [1:9] 1 2 3 4 5 6 7 8 9
-##  $ as2s                  : int [1:9] 1 1 1 1 1 1 1 1 1
-##  $ t0                    : num -0.1
-##  $ LA                    : num [1:9] 9.22 22.44 33.37 42.41 49.88 ...
-##  $ mids                  : num [1:60] 1 3 5 7 9 11 13 15 17 19 ...
-##  $ plba                  : num [1:9, 1:60] 2.41e-15 4.17e-20 2.70e-21 7.91e-22 3.96e-22 ...
-##  $ pabl                  : num [1:60, 1:9] 1 1 1 1 1 ...
-##  $ weight                : num [1:9] 0.00808 0.11637 0.38269 0.78549 1.27832 ...
-##  $ lwaF                  : num 1e-05
-##  $ lwbF                  : num 3
-##  $ weightF               : num [1:9] 0.00893 0.13938 0.4672 0.87457 1.33189 ...
-##  $ mat                   : num [1:9] 0.000209 0.008293 0.144593 0.573969 0.861655 ...
+##  $ Linf                  : num 110
+##  $ K                     : num 0.163
+##  $ t0                    : num -0.325
+##  $ lwa                   : num 0.00676
+##  $ lwb                   : num 3.08
+##  $ Lm50                  : num 70.6
+##  $ Lm95                  : num 77.7
+##  $ amax                  : num 25
+##  $ M                     : num [1:35, 1] 0.257 0.257 0.257 0.257 0.257 ...
+##  $ Ls50                  : num 70.6
+##  $ Ls95                  : num 77.7
+##  $ CVlen                 : num 0.1
+##  $ fixProcs              : logi FALSE
+##  $ asmax                 : num 26
+##  $ ages                  : num [1:26, 1] 0.5 1.5 2.5 3.5 4.5 5.5 6.5 7.5 8.5 9.5 ...
+##  $ yvec                  : int [1:35] 1 2 3 4 5 6 7 8 9 10 ...
+##  $ svec                  : int [1:35] 1 1 1 1 1 1 1 1 1 1 ...
+##  $ s1vec                 : num [1:35] 1 2 3 4 5 6 7 8 9 10 ...
+##  $ s1avec                : num [1:26] 1 2 3 4 5 6 7 8 9 10 ...
+##  $ ngtg                  : num 1
+##  $ as2a                  : int [1:26] 1 2 3 4 5 6 7 8 9 10 ...
+##  $ as2s                  : int [1:26] 1 1 1 1 1 1 1 1 1 1 ...
+##  $ LA                    : num [1:26] 13.8 28.3 40.6 51 59.9 ...
+##  $ binwidth              : num 1
+##  $ mids                  : num [1:154] 0.5 1.5 2.5 3.5 4.5 5.5 6.5 7.5 8.5 9.5 ...
+##  $ plba                  : num [1:26, 1:154] 8.67e-21 2.46e-22 8.14e-23 4.65e-23 3.29e-23 ...
+##  $ pabl                  : num [1:154, 1:26] 0.924 0.998 1 1 1 ...
+##  $ weight                : num [1:26] 22.8 206.7 627.6 1270.1 2080.6 ...
+##  $ lwaF                  : num 0.00676
+##  $ lwbF                  : num 3.08
+##  $ weightF               : num [1:26] 27.2 290.6 1009.4 2194.1 3154.3 ...
+##  $ mat                   : num [1:26] 6.22e-11 4.39e-08 1.54e-05 2.48e-03 7.27e-02 ...
 ##  $ sel                   :List of 1
-##  $ matw                  : num [1:9] 0.000231 0.009932 0.176523 0.639062 0.897759 ...
-##  $ fecun                 : num [1:9] 1 1 1 1 1 1 1 1 1
+##  $ matw                  : num [1:26] 7.42e-11 6.17e-08 2.47e-05 4.28e-03 1.10e-01 ...
+##  $ fecun                 : num [1:26] 1 1 1 1 1 1 1 1 1 1 ...
 ##  $ Msel                  :List of 1
-##  $ FM                    : num [1:50, 1] 0.0282 0.0333 0.0386 0.0441 0.05 ...
+##  $ FM                    : num [1:35, 1] 0.0257 0.0325 0.0396 0.0474 0.0562 ...
 ##  $ depl                  : num 0.5
 ##  $ depl.quant            : chr "Bmsy"
 ##  $ depl.prob             : num 0.5
-##  $ initN                 : num [1:9] 0 0 0 0 0 0 0 0 0
+##  $ initN                 : num [1:26] 0 0 0 0 0 0 0 0 0 0 ...
 ##  $ initF                 : num 0.2
 ##  $ SR                    : chr "bevholt"
+##  $ h                     : num 0.74
 ##  $ R0                    : num 1e+06
 ##  $ bp                    : num 0
 ##  $ recBeta               : num 0
 ##  $ recGamma              : num 0
 ##  $ recAlpha              : num 0
-##   [list output truncated]
+##  $ spawning              : num 1
+##  $ age0                  : num 0
+##  $ indage0               : int 1
+##  $ pzbm                  : num 0
+##  $ surveyTimes           : num [1:2] 0.0833 0.5833
+##  $ surveyBeforeAssessment: logi [1:2] TRUE FALSE
+##  $ selI                  :List of 2
+##  $ q                     : num 0.005
+##  $ beta                  : num 1
+##  $ qE                    : num 500
+##  $ nyC                   : num 35
+##  $ nyI                   : num [1:2] 35 35
+##  $ nyE                   : logi NA
+##  $ catchSeasons          : num 1
+##  $ effortSeasons         : num 1
+##  - attr(*, "sources")='data.frame':  11 obs. of  3 variables:
 ```
 
 ## Simulation settings
@@ -242,15 +206,15 @@ dat <- est_ref_levels(
 dat$ref$Blim <- 0.2 * dat$ref$B0
 
 str(dat$ref, 1)
-## 'data.frame':    50 obs. of  8 variables:
-##  $ Fmsy  : num  0.342 0.342 0.342 0.342 0.342 ...
-##  $ MSY   : num  1149 1149 1149 1149 1149 ...
-##  $ Bmsy  : num  7289 7289 7289 7289 7289 ...
-##  $ ESBmsy: num  4048 4048 4048 4048 4048 ...
-##  $ SSBmsy: num  4230 4230 4230 4230 4230 ...
-##  $ B0    : num  20593 20593 20593 20593 20593 ...
-##  $ ESB0  : num  16476 16476 16476 16476 16476 ...
-##  $ Blim  : num  4119 4119 4119 4119 4119 ...
+## 'data.frame':    35 obs. of  8 variables:
+##  $ Fmsy  : num  1.18 1.18 1.18 1.18 1.18 ...
+##  $ MSY   : num  62192 62192 62192 62192 62192 ...
+##  $ Bmsy  : num  790921 790921 790921 790921 790921 ...
+##  $ ESBmsy: num  71819 71819 71819 71819 71819 ...
+##  $ SSBmsy: num  85923 85923 85923 85923 85923 ...
+##  $ B0    : num  2069927 2069927 2069927 2069927 2069927 ...
+##  $ ESB0  : num  666259 666259 666259 666259 666259 ...
+##  $ Blim  : num  413985 413985 413985 413985 413985 ...
 ```
 
 ## Defining harvest control rules
@@ -319,29 +283,29 @@ operating model for that HCR and replicate.
 ## Inspect the structure for the first HCR and first replicate
 str(resMSE[[1]][[1]], 1)
 ## List of 17
-##  $ lastNAA : num [1:9] 0 18328 4909 1626 3090 ...
-##  $ lastFAA : num [1:9] 0 0 0 0 0 0 0 0 0
-##  $ TSB     : num [1:70, 1] 22063 18533 21014 17518 17890 ...
-##  $ TSBfinal: num [1:70] 13762 13578 12831 12587 11729 ...
-##  $ SSBfinal: num [1:70] 10506 10504 10412 10117 9583 ...
-##  $ ESBfinal: num [1:70] 10287 10286 10200 9932 9422 ...
+##  $ lastNAA : num [1:26] 0 2554.3 1794.1 416.3 89.6 ...
+##  $ lastFAA : num [1:26] 0 0 0 0 0 0 0 0 0 0 ...
+##  $ TSB     : num [1:55, 1] 30026768 28088196 33981857 9814834 11005729 ...
+##  $ TSBfinal: num [1:55] 2211731 2497749 2568962 2819576 2190678 ...
+##  $ SSBfinal: num [1:55] 779011 779011 775561 769536 769991 ...
+##  $ ESBfinal: num [1:55] 731066 731066 727707 721631 718975 ...
 ##  $ TACprev : num 0
-##  $ ESB     : num [1:70, 1] 10289 10287 10202 9933 9423 ...
-##  $ SSB     : num [1:70, 1] 10507 10505 10414 10119 9584 ...
-##  $ rec     : num [1:70, 1] 1027376 613145 1012649 610321 762477 ...
-##  $ FM      : num [1:70, 1] 0.0364 0.043 0.0498 0.0569 0.0645 ...
-##  $ CW      : num [1:70, 1] 329 387 443 492 527 ...
-##  $ TACs    : num [1:70] NA NA NA NA NA NA NA NA NA NA ...
+##  $ ESB     : num [1:55, 1] 731066 731066 727707 721631 718975 ...
+##  $ SSB     : num [1:55, 1] 779011 779011 775561 769536 769991 ...
+##  $ rec     : num [1:55, 1] 1218454 1121005 1376060 306431 386148 ...
+##  $ FM      : num [1:55, 1] 0.023 0.0291 0.0355 0.0425 0.0504 ...
+##  $ CW      : num [1:55, 1] 15302 19298 23365 27664 32676 ...
+##  $ TACs    : num [1:55] NA NA NA NA NA NA NA NA NA NA ...
 ##  $ tacs    :'data.frame':    20 obs. of  42 variables:
 ##  $ errs    :List of 2
 ##  $ obs     :List of 16
-##  $ refs    :'data.frame':    70 obs. of  8 variables:
+##  $ refs    :'data.frame':    55 obs. of  8 variables:
 
 ## For example, TAC time series for a given HCR and replicate
 resMSE[[2]][[4]]$tacs$TAC
-##  [1] 1080.6080  956.8683  905.2776  897.8343  955.2045 1159.2999 1408.2508
-##  [8] 1571.7201 1604.7678 1550.3181 1549.7808 1612.2384 1812.8657 2132.5536
-## [15] 2194.4607 2195.8660 2586.4052 2910.2586 2905.7791 2671.3720
+##  [1] 369640.27 290561.25 166179.77  99541.71 102811.15  95069.71  66880.82
+##  [8]  47355.77  39202.29  42906.73  51373.85  47568.49  38210.21  27759.02
+## [15]  24548.46  28105.21  35689.40  41328.16  36423.46  26512.65
 ```
 
 ## Time series plots
@@ -405,18 +369,13 @@ mets <- est_metrics(
   mets = c("catch", "risk", "aavc")
 )
 
-head(mets)
-## $noF
-##        loCI    mu  upCI    se   n
-## catch 0.000 0.000 0.000 0.000 200
-## risk  0.046 0.175 0.485 0.104  10
-## aavc  0.000 0.000 0.000    NA  10
+mets
+## Performance metrics of 2 rule(s): estimate [lower, upper]
 ## 
-## $refFmsy
-##           loCI       mu     upCI      se   n
-## catch 1230.356 1413.429 1610.166 103.007 200
-## risk     0.102    0.290    0.594   0.145  10
-## aavc     0.091    0.101    0.119   0.007  10
+##                         noF                refFmsy
+## catch              0 [0, 0] 103000 [40100, 341000]
+## risk  0.03 [0.00204, 0.319]    0.21 [0.0613, 0.52]
+## aavc               0 [0, 0]   0.222 [0.171, 0.279]
 ```
 
 We can then visualize trade-offs between pairs of metrics using

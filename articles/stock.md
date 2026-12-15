@@ -18,9 +18,11 @@ library(iamse)
 
 There are three ways to start:
 
-- **An example stock.** `stocklist` has three stocks with a fast
-  (`flh`), medium (`mlh`, pollack) and slow (`slh`) life history:
-  `dat <- check_dat(stocklist$mlh)`.
+- **An example stock.** `stocklist` has three species from FishBase at
+  the extremes of the fast-slow continuum, European anchovy (`anchovy`),
+  Atlantic cod (`cod`) and orange roughy (`roughy`), and the generic
+  short-, medium- and long-lived stocks of Wiedenmann et al. (2017)
+  (`short`, `medium`, `long`): `dat <- check_dat(stocklist$cod)`.
 
 - **FishBase.**
   [`fishbase_stock()`](https://tokami.github.io/iamse/reference/fishbase_stock.md)
@@ -191,7 +193,7 @@ round(M.age[seq(1, dat$asmax, by = dat$ns)], 2)   # in season 1, ages 0 to amax
 Without `dat$M`, the Gislason natural mortality is used as it is. A
 matrix `dat$M` (years × seasons) gives the adult natural mortality of
 each season and year; see [Intra-annual
-dynamics](https://tokami.github.io/iamse/articles/seasons.md).
+dynamics](https://tokami.github.io/iamse/articles/seasons.html).
 
 ## Recruitment and spawning
 
@@ -231,7 +233,7 @@ round(rowSums(dat$FM)[c(1, 10, 20, 30)], 3)
 
 To condition the history on a fitted assessment instead, see
 [Conditioning on an
-assessment](https://tokami.github.io/iamse/articles/conditioning.md),
+assessment](https://tokami.github.io/iamse/articles/conditioning.html),
 for SPiCT or SAM.
 
 ## Observations
@@ -259,7 +261,7 @@ Most processes can change from year to year:
 sets these processes for the projection years as well, so that the
 operating model and the reference points follow them into the future.
 See [Time-varying
-processes](https://tokami.github.io/iamse/articles/timevarying.md).
+processes](https://tokami.github.io/iamse/articles/timevarying.html).
 
 ## Reference points
 

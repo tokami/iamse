@@ -37,10 +37,9 @@ def_hcr_ref(
 - id:
 
   Identifier of the rule; by default derived from `consF` and `fracFmsy`
-  as above.
+  as above. The metric `relcatch` of
   [`est_metrics()`](https://tokami.github.io/iamse/reference/est_metrics.md)
-  treats the rules `"noF"` and `"refFmsy"` as the references for some
-  metrics.
+  is relative to the rule `"refFmsy"` by default.
 
 - set.:
 

@@ -6,29 +6,29 @@ A harvest control rule (HCR) turns the information available in a given
 year into catch advice. **iamse** comes with reference rules that use
 the true state of the operating model, empirical rules based on survey
 indices, and rules that fit a surplus production model (SPiCT) every
-year. This vignette
+year. This article
 
 1.  explains how HCRs are defined, named and registered,
 2.  walks through the built-in rule types,
 3.  shows how to write your own rule, and
 4.  compares the rules in a small MSE.
 
-The index-based and SPiCT-based rules need the **spict** package
+The SPiCT-based rules need the **spict** package
 (`remotes::install_github("DTUAqua/spict/spict")`); without it, their
 chunks are skipped.
 
 ## The stock
 
-We use the pollack stock from the built-in life-history table, as in
-[`vignette("tutorial", package = "iamse")`](https://tokami.github.io/iamse/articles/tutorial.md),
-with a few changes for this vignette:
+We use the cod stock of the built-in example stocks (`stocklist`), as in
+the [tutorial](https://tokami.github.io/iamse/articles/tutorial.md),
+with a few changes for this article:
 
 ``` r
 
 library(iamse)
 data("stocklist")
 
-dat0 <- stocklist$mlh
+dat0 <- stocklist$cod
 dat0$CVlen <- 0.1
 dat0$nyE <- dat0$ny        ## observe fishing effort (used by the SPiCT rule)
 dat0$depl <- 0.6           ## final historical biomass: 0.6 * Bmsy ...
@@ -62,7 +62,7 @@ choice of rule matter:
 ``` r
 
 dat <- est_depletion(dat, set, nrep = 5)
-## [1] "Target depletion level as 50% quantile of 0.6 Bmsy -- Realised depletion level at 0.6 Bmsy with absolute F equal to 0.533 (1.59 * Fmsy). This corresponds to a risk of 20% (P(B[last] < B[lim])."
+## [1] "Target depletion level as 50% quantile of 0.6 Bmsy -- Realised depletion level at 0.6 Bmsy with absolute F equal to 1.603 (2 * Fmsy). This corresponds to a risk of 40% (P(B[last] < B[lim])."
 fhist <- max(rowSums(dat$FM)) / dat$ref$Fmsy[1]
 ```
 
@@ -217,7 +217,7 @@ per assessment. The `iamse` branch of spict
 (`remotes::install_github("tokami/spict/spict", ref = "iamse")`) is
 appreciably faster, see
 [`?def_hcr_spict_ices`](https://tokami.github.io/iamse/reference/def_hcr_spict_ices.md).
-This vignette therefore runs the SPiCT rule separately, with few
+This article therefore runs the SPiCT rule separately, with few
 replicates, below.
 
 ## Writing your own rule
@@ -245,8 +245,7 @@ observations only would use `obs` instead of `pars`.
 
 ``` r
 
-set$hcr <- list(noF, refFmsy, refFmsy0.8, hockeystick, escape)
-if(has.spict) set$hcr <- c(set$hcr, list(conscat, r23))
+set$hcr <- list(noF, refFmsy, refFmsy0.8, hockeystick, escape, conscat, r23)
 
 res <- run_mse(dat, set, verbose = FALSE)
 ```
@@ -262,14 +261,14 @@ plot_iamse(dat, set, res)
 
 mets <- est_metrics(res, dat, set, mets = c("catch", "risk", "aavc"))
 round(sapply(mets, function(x) x[, "mu"]), 3)
-##         noF  refFmsy refFmsy_0.8 hockeystick escape_bmsy_capFmsy  conscat
-## catch 0.000 1057.852     972.660    1057.852            1041.774 1021.203
-## risk  0.005    0.015       0.010       0.015               0.005    0.135
-## aavc  0.000    0.076       0.079       0.076               0.285    0.043
-##            r23
-## catch 1173.125
-## risk     0.165
-## aavc     0.166
+##         noF   refFmsy refFmsy_0.8 hockeystick escape_bmsy_capFmsy   conscat
+## catch 0.000 60529.630   55582.382   60529.630           47187.916 56680.799
+## risk  0.045     0.070       0.070       0.070               0.045     0.150
+## aavc  0.000     0.142       0.135       0.142               0.693     0.048
+##             r23
+## catch 68173.868
+## risk      0.175
+## aavc      0.176
 ```
 
 ``` r
@@ -281,8 +280,8 @@ plot_iamse_tradeoff(mets, c("catch", "aavc"))
 
 ![](hcrs_files/figure-html/unnamed-chunk-13-1.png)
 
-The stock starts at \\0.6\\B\_{MSY}\\ after years of fishing at up to
-1.6 times \\F\_{MSY}\\. The reference rules rebuild the stock; the
+The stock starts at \\0.6\\B\_{MSY}\\ after years of fishing at up to 2
+times \\F\_{MSY}\\. The reference rules rebuild the stock; the
 hockey-stick rule fishes at \\F\_{MSY}\\ once the biomass is above
 \\0.5\\B\_{MSY}\\, so here it is close to `refFmsy`. The constant-catch
 rule keeps the historical catch, below the catch at \\F\_{MSY}\\ once
@@ -302,12 +301,12 @@ The advice of every rule and replicate is in `tacs`. For the index rule,
 
 head(res[["r23"]][[1]]$tacs[, c("TAC1", "hitSC", "n.est")])
 ##        TAC1 hitSC     n.est
-## 1 1618.5127     2 1.3848936
-## 2 1888.5647     0 1.1668519
-## 3 1776.5928     0 0.9407106
-## 4 1421.2742     1 0.6205834
-## 5 1137.0194     1 0.2708957
-## 6  909.6155     1 0.1676984
+## 1 100988.05     2 1.3485696
+## 2 112876.66     0 1.1177229
+## 3 100528.75     0 0.8906071
+## 4  88408.49     0 0.8794349
+## 5  82253.89     0 0.9303845
+## 6  65803.11     1 0.6605477
 ```
 
 ## Running the SPiCT rule
@@ -338,20 +337,20 @@ tabs <- lapply(resS[["spict-ICES"]], function(r){
 lapply(tabs, function(x) transform(x, TAC1 = round(TAC1),
                                    bbmsy.true = round(bbmsy.true, 2)))
 ## $`1`
-##   TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true
-## 1  932 spict-ICES TRUE       1.61       0.43       0.85
-## 2  947 spict-ICES TRUE       1.24       0.57       0.75
-## 3  771 spict-ICES TRUE       1.21       0.52       0.72
-## 4 1011 spict-ICES TRUE       0.89       0.67       0.70
-## 5  765 spict-ICES TRUE       1.25       0.50       0.67
+##    TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true
+## 1 74252 spict-ICES TRUE       1.35       0.63       1.00
+## 2 73618 spict-ICES TRUE       1.09       0.71       0.84
+## 3 97748 spict-ICES TRUE       0.80       0.99       0.72
+## 4 88705 spict-ICES TRUE       1.04       0.84       0.73
+## 5 69523 spict-ICES TRUE       1.29       0.66       0.56
 ## 
 ## $`2`
-##   TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true
-## 1  812 spict-ICES TRUE       1.14       0.78       0.69
-## 2  961 spict-ICES TRUE       0.86       0.92       0.65
-## 3 1027 spict-ICES TRUE       0.93       0.93       0.65
-## 4 1073 spict-ICES TRUE       0.89       0.96       0.70
-## 5 1143 spict-ICES TRUE       0.94       0.99       0.67
+##    TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true
+## 1 18220 spict-ICES TRUE       1.96       0.33       0.98
+## 2 40291 spict-ICES TRUE       0.57       0.83       0.82
+## 3 63657 spict-ICES TRUE       0.70       1.06       1.35
+## 4 84738 spict-ICES TRUE       0.71       1.26       1.12
+## 5 82383 spict-ICES TRUE       0.88       1.14       1.00
 ```
 
 Rows with `id` `conscat` and `conv = FALSE` are years in which the

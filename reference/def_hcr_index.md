@@ -124,7 +124,8 @@ precautionary buffer.
 
 ## See also
 
-[`vignette("hcrs", package = "iamse")`](https://tokami.github.io/iamse/articles/hcrs.md)
+The article [Harvest control
+rules](https://tokami.github.io/iamse/articles/hcrs.html)
 
 ## Examples
 

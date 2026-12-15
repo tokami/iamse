@@ -39,6 +39,27 @@ observations, `E` effort observations, and `CmvA`, `CmvL`, `ImvA`,
 `ImvL` the multivariate noise of the catch and index observations at age
 and length.
 
+Sampling of the compositions: by default the catch and survey
+observations at length and age (`obsCL`, `obsCA`, `obsIL`, `obsIA`) are
+the expected numbers with the log-normal noise above. `set$sampling`
+samples fish from them instead: a list with elements `CL`, `CA`, `IL`,
+`IA` (catch and survey at length and age), each `list(n, theta)` with
+`n` fish per year (per survey) and, optionally, `theta` the precision of
+a Dirichlet-multinomial sample (default `Inf`: multinomial; smaller
+values give overdispersed samples, an effective sample size of roughly
+\\(n + n\theta)/(n + \theta)\\). The observation is then the number of
+fish sampled per length class or age, e.g.
+`set$sampling <- list(CL = list(n = 200), IA = list(n = 100, theta = 20))`.
+All rules of a replicate see the same samples.
+
+Compositions at length: with the length-based processes (`dat$plba`),
+the catch and survey observations at length (`obsCL`, `obsIL`) are made
+by default (`set$lengthComps = TRUE`). They are the largest observations
+(one column per length class) and no rule of iamse uses them;
+`set$lengthComps <- FALSE` leaves them out (`NULL`), which makes
+[`run_mse()`](https://tokami.github.io/iamse/reference/run_mse.md)
+faster. Their noise is drawn anyway, so all other results stay the same.
+
 Simulation:
 
 - nysim, nrep:
@@ -52,9 +73,11 @@ Simulation:
 
 - burnin:
 
-  Years simulated before the historical period, starting from the
-  equilibrium of the first year, to settle the stock under the
-  historical noise (500).
+  Years simulated before the historical period under the conditions of
+  the first year. `NA` (default): none if the stock starts at its exact
+  equilibrium for the initial F (stock-recruitment functions with a
+  closed-form equilibrium), 500 otherwise (hockey-stick, bent hyperbola,
+  which start from the unfished stock).
 
 - recordLast:
 

@@ -23,7 +23,7 @@ distribution according to the chosen method."><meta property="og:image" content=
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,7 @@ distribution according to the chosen method."><meta property="og:image" content=
     <li><a class="dropdown-item" href="../articles/seasons.html">Intra-annual dynamics</a></li>
     <li><a class="dropdown-item" href="../articles/timevarying.html">Time-varying processes</a></li>
     <li><a class="dropdown-item" href="../articles/conditioning.html">Conditioning on an assessment</a></li>
+    <li><a class="dropdown-item" href="../articles/length-data.html">Length data: iamse and an individual-based model</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Management</h6></li>
     <li><a class="dropdown-item" href="../articles/hcrs.html">Harvest control rules</a></li>
@@ -88,7 +89,8 @@ distribution according to the chosen <code>method</code>.</p>
 <span>  method <span class="op">=</span> <span class="st">"percentile"</span>,</span>
 <span>  B0K <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  tol <span class="op">=</span> <span class="fl">1e-04</span>,</span>
-<span>  do.opt <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  do.opt <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  ncores <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -143,9 +145,8 @@ equivalent to unfished biomass \(B_0\) when computing depletion. If
 
 
 <dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
-<dd><p>Numeric tolerance used in any optimisation or root-finding
-procedures (e.g. when solving for the fishing mortality associated with a
-target depletion level). Default is <code>0.0001</code>.</p></dd>
+<dd><p>Tolerance of <code><a href="https://rdrr.io/r/stats/uniroot.html" class="external-link">uniroot()</a></code> on the log scale of F. Default is
+<code>0.0001</code>.</p></dd>
 
 
 <dt id="arg-do-opt">do.opt<a class="anchor" aria-label="anchor" href="#arg-do-opt"></a></dt>
@@ -153,6 +154,11 @@ target depletion level). Default is <code>0.0001</code>.</p></dd>
 fishing mortality values corresponding to target depletion levels. If
 <code>FALSE</code>, the function only evaluates depletion over the grid defined by
 <code>fmin</code> and <code>fmax</code> without attempting to optimise.</p></dd>
+
+
+<dt id="arg-ncores">ncores<a class="anchor" aria-label="anchor" href="#arg-ncores"></a></dt>
+<dd><p>Number of cores for the replicates (<code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply()</a></code>,
+serial on Windows). Default is <code>1</code>. The results do not depend on it.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -162,9 +168,11 @@ so that the stock reaches the target depletion.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Optionally, an optimisation step can be performed to identify the fishing
-mortality that leads to a target depletion level, controlled by the
-convergence tolerance <code>tol</code> and the flag <code>do.opt</code>.</p>
+    <p>With <code>do.opt = TRUE</code>, the scaling of the historical F at which the summary
+of the depletion equals the target <code>dat$depl</code> is found with <code><a href="https://rdrr.io/r/stats/uniroot.html" class="external-link">uniroot()</a></code> on
+the log scale of F, between <code>fmin</code> and <code>fmax</code> (a warning if the target
+lies outside). The noise of the replicates is drawn once, so all
+evaluations see the same noise.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

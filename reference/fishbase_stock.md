@@ -94,9 +94,11 @@ Each value comes from the first available source:
 
 - `amax`:
 
-  The maximum age of FishBase (estimate, longevity in the wild or the
-  growth studies), rounded up; otherwise the age at 95% of `Linf`,
-  \\t_0 + 3 / K\\.
+  The maximum age of FishBase, rounded up: the observed longevity in the
+  wild, otherwise the median maximum age of the growth studies,
+  otherwise the (modelled) estimate; a message reports sources that
+  differ by a factor of 2 or more. Without any, the age at 95% of
+  `Linf`, \\t_0 + 3 / K\\.
 
 - `M`:
 

@@ -35,7 +35,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,6 +56,7 @@
     <li><a class="dropdown-item" href="../articles/seasons.html">Intra-annual dynamics</a></li>
     <li><a class="dropdown-item" href="../articles/timevarying.html">Time-varying processes</a></li>
     <li><a class="dropdown-item" href="../articles/conditioning.html">Conditioning on an assessment</a></li>
+    <li><a class="dropdown-item" href="../articles/length-data.html">Length data: iamse and an individual-based model</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Management</h6></li>
     <li><a class="dropdown-item" href="../articles/hcrs.html">Harvest control rules</a></li>
@@ -111,9 +112,12 @@ when you change it by hand.</p>
 <p>There are three ways to start:</p>
 <ul>
 <li><p><strong>An example stock.</strong> <code>stocklist</code> has
-three stocks with a fast (<code>flh</code>), medium (<code>mlh</code>,
-pollack) and slow (<code>slh</code>) life history:
-<code>dat &lt;- check_dat(stocklist$mlh)</code>.</p></li>
+three species from FishBase at the extremes of the fast-slow continuum,
+European anchovy (<code>anchovy</code>), Atlantic cod (<code>cod</code>)
+and orange roughy (<code>roughy</code>), and the generic short-, medium-
+and long-lived stocks of Wiedenmann et al. (2017) (<code>short</code>,
+<code>medium</code>, <code>long</code>):
+<code>dat &lt;- check_dat(stocklist$cod)</code>.</p></li>
 <li>
 <p><strong>FishBase.</strong> <code><a href="../reference/fishbase_stock.html">fishbase_stock()</a></code> looks up
 growth, length-weight relationship, maturity, maximum age and natural
@@ -287,7 +291,8 @@ than <code>M</code>:</p>
 <span><span class="co">## [1] 4.69 1.32 0.69 0.49 0.40 0.35 0.32 0.30 0.29</span></span></code></pre></div>
 <p>Without <code>dat$M</code>, the Gislason natural mortality is used as
 it is. A matrix <code>dat$M</code> (years × seasons) gives the adult
-natural mortality of each season and year; see <a href="seasons.html">Intra-annual dynamics</a>.</p>
+natural mortality of each season and year; see <a href="https://tokami.github.io/iamse/articles/seasons.html">Intra-annual
+dynamics</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="recruitment-and-spawning">Recruitment and spawning<a class="anchor" aria-label="anchor" href="#recruitment-and-spawning"></a>
@@ -355,8 +360,8 @@ points first.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">FM</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">10</span>, <span class="fl">20</span>, <span class="fl">30</span><span class="op">)</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">## [1] 0.043 0.241 0.404 0.388</span></span></code></pre></div>
-<p>To condition the history on a fitted assessment instead, see <a href="conditioning.html">Conditioning on an assessment</a>, for SPiCT or
-SAM.</p>
+<p>To condition the history on a fitted assessment instead, see <a href="https://tokami.github.io/iamse/articles/conditioning.html">Conditioning
+on an assessment</a>, for SPiCT or SAM.</p>
 </div>
 <div class="section level2">
 <h2 id="observations">Observations<a class="anchor" aria-label="anchor" href="#observations"></a>
@@ -427,7 +432,7 @@ year.</li>
 </ul>
 <p><code><a href="../reference/add_future.html">add_future()</a></code> sets these processes for the projection
 years as well, so that the operating model and the reference points
-follow them into the future. See <a href="timevarying.html">Time-varying
+follow them into the future. See <a href="https://tokami.github.io/iamse/articles/timevarying.html">Time-varying
 processes</a>.</p>
 </div>
 <div class="section level2">

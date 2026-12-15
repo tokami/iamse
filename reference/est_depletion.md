@@ -20,7 +20,8 @@ est_depletion(
   method = "percentile",
   B0K = FALSE,
   tol = 1e-04,
-  do.opt = TRUE
+  do.opt = TRUE,
+  ncores = 1
 )
 ```
 
@@ -76,9 +77,8 @@ est_depletion(
 
 - tol:
 
-  Numeric tolerance used in any optimisation or root-finding procedures
-  (e.g. when solving for the fishing mortality associated with a target
-  depletion level). Default is `0.0001`.
+  Tolerance of [`uniroot()`](https://rdrr.io/r/stats/uniroot.html) on
+  the log scale of F. Default is `0.0001`.
 
 - do.opt:
 
@@ -87,6 +87,12 @@ est_depletion(
   the function only evaluates depletion over the grid defined by `fmin`
   and `fmax` without attempting to optimise.
 
+- ncores:
+
+  Number of cores for the replicates
+  ([`parallel::mclapply()`](https://rdrr.io/r/parallel/mclapply.html),
+  serial on Windows). Default is `1`. The results do not depend on it.
+
 ## Value
 
 `dat` with the historical fishing mortality `dat$FM` rescaled so that
@@ -94,6 +100,9 @@ the stock reaches the target depletion.
 
 ## Details
 
-Optionally, an optimisation step can be performed to identify the
-fishing mortality that leads to a target depletion level, controlled by
-the convergence tolerance `tol` and the flag `do.opt`.
+With `do.opt = TRUE`, the scaling of the historical F at which the
+summary of the depletion equals the target `dat$depl` is found with
+[`uniroot()`](https://rdrr.io/r/stats/uniroot.html) on the log scale of
+F, between `fmin` and `fmax` (a warning if the target lies outside). The
+noise of the replicates is drawn once, so all evaluations see the same
+noise.

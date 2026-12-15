@@ -25,6 +25,9 @@
 - [Conditioning on an
   assessment](https://tokami.github.io/iamse/articles/conditioning.md):
 
+- [Length data: iamse and an individual-based
+  model](https://tokami.github.io/iamse/articles/length-data.md):
+
 ### Management
 
 - [Harvest control

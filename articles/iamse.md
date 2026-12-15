@@ -52,10 +52,10 @@ parameters in a list, or look them up in FishBase with
 ``` r
 
 library(iamse)
-dat <- check_dat(stocklist$mlh, verbose = FALSE)
+dat <- check_dat(stocklist$cod, verbose = FALSE)
 c(years = dat$ny, seasons = dat$ns, max.age = dat$amax)
 ##   years seasons max.age 
-##      50       1       8
+##      35       1      25
 ```
 
 [`plot_iamse_lh()`](https://tokami.github.io/iamse/reference/plot_iamse_lh.md)
@@ -99,8 +99,8 @@ deterministic ones are enough.
 
 dat <- est_ref_levels(dat, set, stochastic = FALSE)
 dat$ref[dat$ny, c("Fmsy", "MSY", "Bmsy", "B0")]
-##         Fmsy      MSY     Bmsy       B0
-## 50 0.3250198 1001.373 6760.678 17476.27
+##         Fmsy      MSY    Bmsy      B0
+## 35 0.9149632 78404.73 1077097 1987238
 dat$ref$Blim <- 0.2 * dat$ref$B0   # a limit, for the risk
 ```
 
@@ -135,25 +135,19 @@ plot_iamse(dat, set, res)
 ``` r
 
 est_metrics(res, dat, set, mets = c("catch", "risk", "aavc"))
-## $refFmsy
-##          loCI      mu    upCI     se   n
-## catch 911.163 940.698 972.799 17.065 600
-## risk    0.017   0.063   0.209  0.032  30
-## aavc    0.081   0.092   0.102  0.005  30
+## Performance metrics of 2 rule(s): estimate [lower, upper]
 ## 
-## $r23
-##          loCI      mu    upCI     se   n
-## catch 819.664 854.970 891.736 19.623 600
-## risk    0.039   0.108   0.267  0.039  30
-## aavc    0.155   0.162   0.169  0.003  30
-## 
-## attr(,"class")
-## [1] "met"
+##                       refFmsy                  r23
+## catch    91300 [80800, 99500] 56600 [49100, 64000]
+## risk  0.0233 [0.00318, 0.152]         0 [0, 0.114]
+## aavc     0.184 [0.169, 0.199]  0.153 [0.147, 0.16]
 ```
 
 The catch, the risk of falling below `Blim` and the average annual
-variation of the catch (`aavc`) are averaged over the last years of the
-projection and the replicates.
+variation of the catch (`aavc`) over all projection years, summarised
+over the replicates. A period can be appended to any metric, e.g.
+`"catch_first5"` or `"risk3_last10"` (see
+[`?est_metrics`](https://tokami.github.io/iamse/reference/est_metrics.md)).
 
 ## Next steps
 
@@ -163,10 +157,10 @@ projection and the replicates.
 - [The stock object](https://tokami.github.io/iamse/articles/stock.md):
   your own stock in `dat`.
 - [Intra-annual
-  dynamics](https://tokami.github.io/iamse/articles/seasons.md) and
+  dynamics](https://tokami.github.io/iamse/articles/seasons.html) and
   [Time-varying
-  processes](https://tokami.github.io/iamse/articles/timevarying.md):
+  processes](https://tokami.github.io/iamse/articles/timevarying.html):
   the operating model.
 - [Harvest control
-  rules](https://tokami.github.io/iamse/articles/hcrs.md): the built-in
-  rules and your own.
+  rules](https://tokami.github.io/iamse/articles/hcrs.html): the
+  built-in rules and your own.

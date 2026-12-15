@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,6 +51,7 @@
     <li><a class="dropdown-item" href="../articles/seasons.html">Intra-annual dynamics</a></li>
     <li><a class="dropdown-item" href="../articles/timevarying.html">Time-varying processes</a></li>
     <li><a class="dropdown-item" href="../articles/conditioning.html">Conditioning on an assessment</a></li>
+    <li><a class="dropdown-item" href="../articles/length-data.html">Length data: iamse and an individual-based model</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Management</h6></li>
     <li><a class="dropdown-item" href="../articles/hcrs.html">Harvest control rules</a></li>
@@ -144,7 +145,7 @@ matrix</td>
 </table>
 <p>The same inputs can be given for the projection years with
 <code><a href="../reference/add_future.html">add_future()</a></code>.</p>
-<p>This vignette shows</p>
+<p>This article shows</p>
 <ol style="list-style-type: decimal">
 <li>how to set up a stock with time-varying processes,</li>
 <li>how the reference points and the production curve follow them,</li>
@@ -169,7 +170,7 @@ predator);</li>
 <p>Fishing mortality increases over the years.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">stocklist</span><span class="op">)</span></span>
-<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="va">stocklist</span><span class="op">$</span><span class="va">mlh</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="va">stocklist</span><span class="op">$</span><span class="va">cod</span></span>
 <span><span class="va">ny</span> <span class="op">&lt;-</span> <span class="fl">45</span></span>
 <span><span class="va">d</span><span class="op">$</span><span class="va">ny</span> <span class="op">&lt;-</span> <span class="va">ny</span></span>
 <span><span class="va">d</span><span class="op">$</span><span class="va">Ls50</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">ny</span><span class="op">)</span> <span class="op">&lt;=</span> <span class="fl">20</span>, <span class="fl">30</span>, <span class="fl">38</span><span class="op">)</span></span>
@@ -212,10 +213,10 @@ historical year (and per projection year with given conditions, see <a href="#fu
 <span><span class="va">set</span><span class="op">$</span><span class="va">refN</span> <span class="op">&lt;-</span> <span class="fl">1</span></span>
 <span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_ref_levels.html">est_ref_levels</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">set</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">[</span><span class="va">tv</span><span class="op">$</span><span class="va">first</span>, <span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">##     Fmsy     MSY     Bmsy   ESBmsy   SSBmsy        B0      ESB0</span></span>
-<span><span class="co">## 1  0.230 914.841 6554.141 5237.338 3984.929 17476.269 15925.281</span></span>
-<span><span class="co">## 21 0.294 983.072 6683.312 4421.554 4022.873 17476.269 14814.351</span></span>
-<span><span class="co">## 31 0.390 224.911 1556.398  826.443  730.055  3713.494  2846.342</span></span></code></pre></div>
+<span><span class="co">##     Fmsy      MSY      Bmsy    ESBmsy    SSBmsy        B0      ESB0</span></span>
+<span><span class="co">## 1  0.187 86021.16  982011.3 702827.94 135273.20 1987237.9 1609469.3</span></span>
+<span><span class="co">## 21 0.206 77531.19 1034692.3 541696.14 141278.92 1987237.9 1329550.1</span></span>
+<span><span class="co">## 31 0.254 11728.78  199494.7  73293.65  11309.04  338151.6  164145.8</span></span></code></pre></div>
 <p>The larger mesh size raises <span class="math inline">\(F_{MSY}\)</span> and MSY, because fish are caught
 later in life. The higher natural mortality reduces the biomass and MSY
 drastically: <code>dat$M</code> scales the natural mortality of all
@@ -241,9 +242,9 @@ year applied to all years (<code>get.final = TRUE</code>):</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>timevarying <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">[</span><span class="va">ny</span>, <span class="op">]</span>, average <span class="op">=</span> <span class="va">avg</span><span class="op">$</span><span class="va">ref</span><span class="op">[</span><span class="va">ny</span>, <span class="op">]</span>,</span>
 <span>      final <span class="op">=</span> <span class="va">fin</span><span class="op">$</span><span class="va">ref</span><span class="op">[</span><span class="va">ny</span>, <span class="op">]</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Fmsy"</span>, <span class="st">"MSY"</span>, <span class="st">"Bmsy"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">##                  Fmsy      MSY     Bmsy</span></span>
-<span><span class="co">## timevarying 0.3897355 224.9110 1556.398</span></span>
-<span><span class="co">## average     0.2825206 579.8779 4032.742</span></span>
-<span><span class="co">## final       0.3897355 224.9110 1556.398</span></span></code></pre></div>
+<span><span class="co">## timevarying 0.2538834 11728.78 199494.7</span></span>
+<span><span class="co">## average     0.2136696 44566.05 569044.9</span></span>
+<span><span class="co">## final       0.2538834 11728.78 199494.7</span></span></code></pre></div>
 <p>The average conditions overestimate the current <span class="math inline">\(B_{MSY}\)</span> and MSY more than twice, and
 underestimate the current <span class="math inline">\(F_{MSY}\)</span>:
 a rule based on them would aim for a stock size and a catch that the
@@ -262,56 +263,56 @@ over the replicates is kept in <code>dat$refdist</code>.</p>
 <span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_ref_levels.html">est_ref_levels</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">set</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">refdist</span><span class="op">$</span><span class="va">Fmsy</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">##        [,1]  [,2]  [,3]</span></span>
-<span><span class="co">##  [1,] 0.227 0.289 0.381</span></span>
-<span><span class="co">##  [2,] 0.225 0.286 0.374</span></span>
-<span><span class="co">##  [3,] 0.229 0.292 0.385</span></span>
-<span><span class="co">##  [4,] 0.224 0.285 0.373</span></span>
-<span><span class="co">##  [5,] 0.226 0.288 0.378</span></span>
-<span><span class="co">##  [6,] 0.229 0.293 0.384</span></span>
-<span><span class="co">##  [7,] 0.229 0.292 0.385</span></span>
-<span><span class="co">##  [8,] 0.225 0.286 0.376</span></span>
-<span><span class="co">##  [9,] 0.221 0.281 0.368</span></span>
-<span><span class="co">## [10,] 0.226 0.289 0.381</span></span>
-<span><span class="co">## [11,] 0.225 0.287 0.375</span></span>
-<span><span class="co">## [12,] 0.232 0.297 0.395</span></span>
-<span><span class="co">## [13,] 0.228 0.291 0.379</span></span>
-<span><span class="co">## [14,] 0.227 0.289 0.376</span></span>
-<span><span class="co">## [15,] 0.231 0.293 0.381</span></span>
-<span><span class="co">## [16,] 0.226 0.288 0.379</span></span>
-<span><span class="co">## [17,] 0.230 0.292 0.381</span></span>
-<span><span class="co">## [18,] 0.222 0.281 0.364</span></span>
-<span><span class="co">## [19,] 0.232 0.296 0.388</span></span>
-<span><span class="co">## [20,] 0.227 0.289 0.379</span></span>
-<span><span class="co">## [21,] 0.227 0.289 0.376</span></span>
-<span><span class="co">## [22,] 0.224 0.285 0.373</span></span>
-<span><span class="co">## [23,] 0.229 0.291 0.383</span></span>
-<span><span class="co">## [24,] 0.225 0.288 0.378</span></span>
-<span><span class="co">## [25,] 0.217 0.276 0.362</span></span>
-<span><span class="co">## [26,] 0.228 0.290 0.382</span></span>
-<span><span class="co">## [27,] 0.217 0.277 0.365</span></span>
-<span><span class="co">## [28,] 0.230 0.293 0.386</span></span>
-<span><span class="co">## [29,] 0.225 0.287 0.375</span></span>
-<span><span class="co">## [30,] 0.224 0.285 0.373</span></span>
-<span><span class="co">## [31,] 0.229 0.292 0.383</span></span>
-<span><span class="co">## [32,] 0.231 0.295 0.388</span></span>
-<span><span class="co">## [33,] 0.226 0.288 0.374</span></span>
-<span><span class="co">## [34,] 0.230 0.294 0.386</span></span>
-<span><span class="co">## [35,] 0.226 0.287 0.375</span></span>
-<span><span class="co">## [36,] 0.226 0.288 0.376</span></span>
-<span><span class="co">## [37,] 0.224 0.284 0.369</span></span>
-<span><span class="co">## [38,] 0.231 0.294 0.384</span></span>
-<span><span class="co">## [39,] 0.226 0.289 0.379</span></span>
-<span><span class="co">## [40,] 0.226 0.288 0.380</span></span>
-<span><span class="co">## [41,] 0.226 0.288 0.379</span></span>
-<span><span class="co">## [42,] 0.229 0.291 0.381</span></span>
-<span><span class="co">## [43,] 0.233 0.297 0.395</span></span>
-<span><span class="co">## [44,] 0.224 0.285 0.374</span></span>
-<span><span class="co">## [45,] 0.219 0.279 0.366</span></span>
-<span><span class="co">## [46,] 0.230 0.292 0.382</span></span>
-<span><span class="co">## [47,] 0.227 0.291 0.385</span></span>
-<span><span class="co">## [48,] 0.228 0.290 0.381</span></span>
-<span><span class="co">## [49,] 0.225 0.285 0.376</span></span>
-<span><span class="co">## [50,] 0.221 0.280 0.363</span></span></code></pre></div>
+<span><span class="co">##  [1,] 0.174 0.189 0.224</span></span>
+<span><span class="co">##  [2,] 0.177 0.193 0.235</span></span>
+<span><span class="co">##  [3,] 0.176 0.193 0.234</span></span>
+<span><span class="co">##  [4,] 0.180 0.197 0.239</span></span>
+<span><span class="co">##  [5,] 0.177 0.193 0.234</span></span>
+<span><span class="co">##  [6,] 0.185 0.202 0.246</span></span>
+<span><span class="co">##  [7,] 0.184 0.202 0.249</span></span>
+<span><span class="co">##  [8,] 0.177 0.193 0.234</span></span>
+<span><span class="co">##  [9,] 0.183 0.200 0.242</span></span>
+<span><span class="co">## [10,] 0.184 0.202 0.248</span></span>
+<span><span class="co">## [11,] 0.178 0.195 0.242</span></span>
+<span><span class="co">## [12,] 0.178 0.195 0.240</span></span>
+<span><span class="co">## [13,] 0.181 0.198 0.243</span></span>
+<span><span class="co">## [14,] 0.180 0.197 0.245</span></span>
+<span><span class="co">## [15,] 0.188 0.206 0.251</span></span>
+<span><span class="co">## [16,] 0.179 0.196 0.244</span></span>
+<span><span class="co">## [17,] 0.182 0.199 0.248</span></span>
+<span><span class="co">## [18,] 0.175 0.191 0.234</span></span>
+<span><span class="co">## [19,] 0.185 0.203 0.253</span></span>
+<span><span class="co">## [20,] 0.180 0.198 0.244</span></span>
+<span><span class="co">## [21,] 0.181 0.198 0.246</span></span>
+<span><span class="co">## [22,] 0.183 0.201 0.247</span></span>
+<span><span class="co">## [23,] 0.189 0.207 0.253</span></span>
+<span><span class="co">## [24,] 0.185 0.202 0.247</span></span>
+<span><span class="co">## [25,] 0.179 0.196 0.247</span></span>
+<span><span class="co">## [26,] 0.192 0.211 0.261</span></span>
+<span><span class="co">## [27,] 0.177 0.195 0.241</span></span>
+<span><span class="co">## [28,] 0.184 0.201 0.247</span></span>
+<span><span class="co">## [29,] 0.169 0.185 0.229</span></span>
+<span><span class="co">## [30,] 0.184 0.202 0.250</span></span>
+<span><span class="co">## [31,] 0.189 0.207 0.257</span></span>
+<span><span class="co">## [32,] 0.186 0.204 0.251</span></span>
+<span><span class="co">## [33,] 0.187 0.206 0.257</span></span>
+<span><span class="co">## [34,] 0.169 0.185 0.226</span></span>
+<span><span class="co">## [35,] 0.180 0.196 0.235</span></span>
+<span><span class="co">## [36,] 0.184 0.202 0.248</span></span>
+<span><span class="co">## [37,] 0.186 0.204 0.255</span></span>
+<span><span class="co">## [38,] 0.188 0.206 0.254</span></span>
+<span><span class="co">## [39,] 0.180 0.197 0.239</span></span>
+<span><span class="co">## [40,] 0.180 0.198 0.245</span></span>
+<span><span class="co">## [41,] 0.181 0.199 0.247</span></span>
+<span><span class="co">## [42,] 0.184 0.202 0.251</span></span>
+<span><span class="co">## [43,] 0.188 0.207 0.253</span></span>
+<span><span class="co">## [44,] 0.184 0.202 0.250</span></span>
+<span><span class="co">## [45,] 0.187 0.204 0.249</span></span>
+<span><span class="co">## [46,] 0.195 0.215 0.277</span></span>
+<span><span class="co">## [47,] 0.196 0.215 0.267</span></span>
+<span><span class="co">## [48,] 0.187 0.205 0.257</span></span>
+<span><span class="co">## [49,] 0.185 0.204 0.251</span></span>
+<span><span class="co">## [50,] 0.181 0.198 0.249</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -364,9 +365,9 @@ for a lower risk, without knowing it.</p>
 <code class="sourceCode R"><span><span class="va">mets</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_metrics.html">est_metrics</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">dat</span>, <span class="va">set</span>, mets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"catch"</span>, <span class="st">"risk"</span>, <span class="st">"aavc"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">mets</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span>, <span class="st">"mu"</span><span class="op">]</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">##       Fmsy_current Fmsy_average</span></span>
-<span><span class="co">## catch      204.613      192.895</span></span>
-<span><span class="co">## risk         0.010        0.005</span></span>
-<span><span class="co">## aavc         0.112        0.098</span></span></code></pre></div>
+<span><span class="co">## catch     8287.026     8024.119</span></span>
+<span><span class="co">## risk         0.218        0.175</span></span>
+<span><span class="co">## aavc         0.128        0.123</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="future-conditions">Future conditions<a class="anchor" aria-label="anchor" href="#future-conditions"></a>
@@ -391,10 +392,10 @@ the first 10 projection years:</p>
 <span><span class="va">datF</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_ref_levels.html">est_ref_levels</a></span><span class="op">(</span><span class="va">datF</span>, <span class="va">set</span><span class="op">)</span></span>
 <span><span class="va">datF</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">Blim</span> <span class="op">&lt;-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">datF</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">Bmsy</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">datF</span><span class="op">$</span><span class="va">ref</span><span class="op">[</span><span class="va">ny</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Fmsy"</span>, <span class="st">"MSY"</span>, <span class="st">"Bmsy"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">##     Fmsy     MSY     Bmsy</span></span>
-<span><span class="co">## 45 0.379 224.165 1574.341</span></span>
-<span><span class="co">## 50 0.499  67.410  501.974</span></span>
-<span><span class="co">## 55 0.698  20.979  169.553</span></span></code></pre></div>
+<span><span class="co">##     Fmsy       MSY      Bmsy</span></span>
+<span><span class="co">## 45 0.247 11470.403 198861.60</span></span>
+<span><span class="co">## 50 0.290  2526.477  55816.99</span></span>
+<span><span class="co">## 55 0.335   644.821  16685.80</span></span></code></pre></div>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_iamse_refs.html">plot_iamse_refs</a></span><span class="op">(</span><span class="va">datF</span><span class="op">)</span></span></code></pre></div>
 <div style="background:white; padding:0.5rem; display:inline-block;">
@@ -426,9 +427,9 @@ change:</p>
 <code class="sourceCode R"><span><span class="va">metsF</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_metrics.html">est_metrics</a></span><span class="op">(</span><span class="va">resF</span>, <span class="va">datF</span>, <span class="va">set</span>, mets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"catch"</span>, <span class="st">"risk"</span>, <span class="st">"aavc"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">metsF</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span>, <span class="st">"mu"</span><span class="op">]</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">##       Fmsy_following Fmsy_today</span></span>
-<span><span class="co">## catch         81.527     75.064</span></span>
-<span><span class="co">## risk           0.008      0.000</span></span>
-<span><span class="co">## aavc           0.185      0.168</span></span></code></pre></div>
+<span><span class="co">## catch       2509.388   2247.969</span></span>
+<span><span class="co">## risk           0.028      0.025</span></span>
+<span><span class="co">## aavc           0.167      0.164</span></span></code></pre></div>
 <p>The reference lines now change in the projection as well. With the
 higher natural mortality, <span class="math inline">\(F_{MSY}\)</span>
 rises and <span class="math inline">\(B_{MSY}\)</span> and MSY fall. The

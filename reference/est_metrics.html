@@ -6,12 +6,10 @@
     }
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Performance metrics of an MSE — est_metrics"><meta name="description" content="est_metrics() summarises the performance of every harvest
-control rule over the replicates of an MSE: the catch, the risk of the
-biomass falling below \(B_{lim}\), the variability of the catch, the
-status relative to the MSY reference points and recovery times."><meta property="og:description" content="est_metrics() summarises the performance of every harvest
-control rule over the replicates of an MSE: the catch, the risk of the
-biomass falling below \(B_{lim}\), the variability of the catch, the
-status relative to the MSY reference points and recovery times."><meta property="og:image" content="https://tokami.github.io/iamse/logo.svg"></head><body>
+control rule over the replicates of an MSE: catch, risk, variability,
+stock status and recovery, each over a period of the projection."><meta property="og:description" content="est_metrics() summarises the performance of every harvest
+control rule over the replicates of an MSE: catch, risk, variability,
+stock status and recovery, each over a period of the projection."><meta property="og:image" content="https://tokami.github.io/iamse/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -19,7 +17,7 @@ status relative to the MSY reference points and recovery times."><meta property=
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +36,7 @@ status relative to the MSY reference points and recovery times."><meta property=
     <li><a class="dropdown-item" href="../articles/seasons.html">Intra-annual dynamics</a></li>
     <li><a class="dropdown-item" href="../articles/timevarying.html">Time-varying processes</a></li>
     <li><a class="dropdown-item" href="../articles/conditioning.html">Conditioning on an assessment</a></li>
+    <li><a class="dropdown-item" href="../articles/length-data.html">Length data: iamse and an individual-based model</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Management</h6></li>
     <li><a class="dropdown-item" href="../articles/hcrs.html">Harvest control rules</a></li>
@@ -65,9 +64,8 @@ status relative to the MSY reference points and recovery times."><meta property=
 
     <div class="ref-description section level2">
     <p><code>est_metrics()</code> summarises the performance of every harvest
-control rule over the replicates of an MSE: the catch, the risk of the
-biomass falling below \(B_{lim}\), the variability of the catch, the
-status relative to the MSY reference points and recovery times.</p>
+control rule over the replicates of an MSE: catch, risk, variability,
+stock status and recovery, each over a period of the projection.</p>
     </div>
 
     <div class="section level2">
@@ -79,7 +77,11 @@ status relative to the MSY reference points and recovery times.</p>
 <span>  mets <span class="op">=</span> <span class="st">"all"</span>,</span>
 <span>  gen.time <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  nysim <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  kobe.probs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.5</span>, <span class="fl">0.75</span><span class="op">)</span></span>
+<span>  kobe.probs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.5</span>, <span class="fl">0.75</span><span class="op">)</span>,</span>
+<span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  interval <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ci"</span>, <span class="st">"range"</span><span class="op">)</span>,</span>
+<span>  ref.hcr <span class="op">=</span> <span class="st">"refFmsy"</span>,</span>
+<span>  risk.limit <span class="op">=</span> <span class="fl">0.05</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -88,83 +90,156 @@ status relative to the MSY reference points and recovery times.</p>
 
 
 <dl><dt id="arg-mse">mse<a class="anchor" aria-label="anchor" href="#arg-mse"></a></dt>
-<dd><p>MSE results, see <code><a href="run_mse.html">run_mse()</a></code>; for many metrics only the
+<dd><p>MSE results, see <code><a href="run_mse.html">run_mse()</a></code>; for many purposes only the
 converged replicates (see <code><a href="get_converged.html">get_converged()</a></code>).</p></dd>
 
 
 <dt id="arg-dat">dat<a class="anchor" aria-label="anchor" href="#arg-dat"></a></dt>
-<dd><p>Data list with reference points (<code>dat$ref</code>, with <code>Blim</code> for
-the risk metrics), see <code><a href="est_ref_levels.html">est_ref_levels()</a></code>.</p></dd>
+<dd><p>Data list with reference points (<code>dat$ref</code>), see
+<code><a href="est_ref_levels.html">est_ref_levels()</a></code>. The risk metrics need <code>Blim</code> (<code>riskssb</code>: <code>SSBlim</code>),
+e.g. <code>dat$ref$Blim &lt;- 0.2 * dat$ref$B0</code>.</p></dd>
 
 
 <dt id="arg-set">set<a class="anchor" aria-label="anchor" href="#arg-set"></a></dt>
-<dd><p>Settings list, see <code><a href="check_set.html">check_set()</a></code>; gives the number of
-projection years. Default <code>NULL</code>: derived from the advice tables.</p></dd>
+<dd><p>Settings list, see <code><a href="check_set.html">check_set()</a></code>; not needed (the number of
+projection years follows from <code>mse</code>). Default <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-mets">mets<a class="anchor" aria-label="anchor" href="#arg-mets"></a></dt>
-<dd><p>Character vector of the metrics to estimate, or <code>"all"</code>
-(default). The main ones, over all projection years:</p><dl><dt><code>"catch"</code></dt>
-<dd><p>Annual catch, pooled over the years and
-replicates.</p></dd>
+<dd><p>Character vector of metrics, <code>&lt;quantity&gt;</code> or
+<code>&lt;quantity&gt;_&lt;period&gt;</code>, or <code>"all"</code> (default: every quantity over all
+projection years). Quantities, per replicate over the years of the
+period:</p><dl><dt><code>catch</code></dt>
+<dd><p>Mean annual catch.</p></dd>
 
-<dt><code>"risk"</code></dt>
+<dt><code>relcatch</code></dt>
+<dd><p>Catch relative to the rule <code>ref.hcr</code> (by default
+<code>"refFmsy"</code>) in the same replicate: the ratio of the summed catches.</p></dd>
+
+<dt><code>cmsy</code></dt>
+<dd><p>Mean annual catch relative to MSY.</p></dd>
+
+<dt><code>aavc</code>, <code>aavb</code></dt>
+<dd><p>Average annual variation of the catch (of the
+total biomass): the sum of the absolute changes from one year to
+the next over the sum of the values.</p></dd>
+
+<dt><code>risk</code></dt>
 <dd><p>Probability that the total biomass is below
-\(B_{lim}\), averaged over the years.</p></dd>
+\(B_{lim}\), averaged over the years (ICES risk type 1).</p></dd>
 
-<dt><code>"aavc"</code></dt>
-<dd><p>Average annual variation of the catch, the sum of the
-absolute changes over the sum of the catches.</p></dd>
+<dt><code>risk2</code></dt>
+<dd><p>Probability that the total biomass falls below
+\(B_{lim}\) at least once (ICES risk type 2).</p></dd>
+
+<dt><code>risk3</code></dt>
+<dd><p>The highest annual probability of being below
+\(B_{lim}\) (ICES risk type 3).</p></dd>
+
+<dt><code>riskssb</code></dt>
+<dd><p>As <code>risk</code> for the spawning biomass and <code>SSBlim</code>.</p></dd>
+
+<dt><code>bbmsy</code>, <code>ffmsy</code></dt>
+<dd><p>Median of \(B/B_{MSY}\), \(F/F_{MSY}\)
+(total biomass, annual F).</p></dd>
+
+<dt><code>trecov</code></dt>
+<dd><p>Years until the total biomass first reaches
+\(B_{MSY}\); the length of the period if it does not.</p></dd>
+
+<dt><code>t2risk</code></dt>
+<dd><p>Years until the annual risk falls below <code>risk.limit</code>
+(bootstrap over the replicates).</p></dd>
+
+<dt><code>conv</code></dt>
+<dd><p>Proportion of the assessments that converged.</p></dd>
 
 
-</dl><p>Further families, as <code>&lt;metric&gt;&lt;period&gt;</code>: <code>CMSY*</code> the catch relative to
-that of the rule <code>"refFmsy"</code> (needs that rule); <code>PBBlim*</code> the risk;
-<code>AAVC*</code>, <code>AAVB*</code> the variation of catch and biomass; <code>BBmsy*</code>, <code>FFmsy*</code>
-the quantiles <code>kobe.probs</code> of \(B/B_{MSY}\) and \(F/F_{MSY}\); and
-<code>t2risk5</code>, <code>t2bmsy</code>, <code>t2btrigger</code>, <code>timeBmsy</code> the years until the risk
-falls below 5% or the biomass recovers to \(B_{MSY}\) or
-\(B_{MSY}/2\). The suffix gives the years: e.g. <code>first10</code>, <code>last5</code>,
-<code>amax</code> (the first <code>amax</code> years), <code>new</code> (all projection years), <code>new_st</code>
-and <code>new_lt</code> (the short and long term, see <code>gen.time</code>). Unknown names are
-dropped with a message.</p></dd>
+</dl><p>Periods (relative to the first projection year): none or <code>all</code> (the
+whole projection), <code>firstN</code>, <code>lastN</code> (the first or last <code>N</code> years),
+<code>yN</code> (year <code>N</code> only), <code>amax</code> (the first <code>dat$amax</code> years), <code>st</code>, <code>lt</code>
+(short and long term, see <code>gen.time</code>). E.g. <code>"catch_first5"</code>,
+<code>"risk3_last10"</code>, <code>"bbmsy_y20"</code>.</p></dd>
 
 
 <dt id="arg-gen-time">gen.time<a class="anchor" aria-label="anchor" href="#arg-gen-time"></a></dt>
-<dd><p>Generation time in years. If given, the short term is the
-first <code>2 * gen.time</code> years and the long term the last <code>2 * gen.time</code>
-years; otherwise the first 5 and the last 11 years. Default <code>NULL</code>.</p></dd>
+<dd><p>Generation time in years, for the periods <code>st</code> (first
+<code>2 * gen.time</code> years) and <code>lt</code> (last <code>2 * gen.time</code> years). Without it,
+the first 5 and the last 11 years. Default <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-nysim">nysim<a class="anchor" aria-label="anchor" href="#arg-nysim"></a></dt>
-<dd><p>Number of projection years; overrides the one of <code>set</code>.
-Default <code>NULL</code>.</p></dd>
+<dd><p>Number of projection years to evaluate (the first
+<code>nysim</code>). Default <code>NULL</code>: all.</p></dd>
 
 
 <dt id="arg-kobe-probs">kobe.probs<a class="anchor" aria-label="anchor" href="#arg-kobe-probs"></a></dt>
-<dd><p>Quantiles over the replicates reported for the status
-metrics <code>BBmsy*</code>, <code>FFmsy*</code>. Default <code>c(0.25, 0.5, 0.75)</code>.</p></dd>
+<dd><p>Quantiles over the replicates reported for <code>bbmsy</code>,
+<code>ffmsy</code> and <code>trecov</code>. Default <code>c(0.25, 0.5, 0.75)</code>.</p></dd>
+
+
+<dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
+<dd><p>Confidence level of the intervals. Default <code>0.95</code>.</p></dd>
+
+
+<dt id="arg-interval">interval<a class="anchor" aria-label="anchor" href="#arg-interval"></a></dt>
+<dd><p><code>"ci"</code> (default): the confidence interval of the
+estimate, which narrows with more replicates; <code>"range"</code>: the central
+<code>level</code> range of the values of the replicates, i.e. the spread of the
+outcomes. For <code>catch</code>, <code>relcatch</code>, <code>cmsy</code>, <code>aavc</code>, <code>aavb</code>, <code>risk</code>,
+<code>risk2</code>, <code>riskssb</code> and <code>conv</code>.</p></dd>
+
+
+<dt id="arg-ref-hcr">ref.hcr<a class="anchor" aria-label="anchor" href="#arg-ref-hcr"></a></dt>
+<dd><p>Id of the rule that <code>relcatch</code> is relative to. Default
+<code>"refFmsy"</code>.</p></dd>
+
+
+<dt id="arg-risk-limit">risk.limit<a class="anchor" aria-label="anchor" href="#arg-risk-limit"></a></dt>
+<dd><p>Risk below which the stock counts as recovered in
+<code>t2risk</code>. Default <code>0.05</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"met"</code>: a list with one matrix per rule, with
 one row per metric and the columns <code>loCI</code>, <code>mu</code>, <code>upCI</code> (lower bound,
-estimate, upper bound), <code>se</code> (standard error) and <code>n</code> (number of
-replicates). For the quantile metrics the three first columns are the
-quantiles <code>kobe.probs</code>. See <code><a href="plot_iamse_tradeoff.html">plot_iamse_tradeoff()</a></code>.</p>
+estimate, upper bound), <code>se</code> (standard error of the mean over the
+replicates) and <code>n</code> (number of replicates). For <code>bbmsy</code>, <code>ffmsy</code>,
+<code>trecov</code> the three first columns are the quantiles <code>kobe.probs</code>. See
+<code><a href="as.data.frame.met.html">as.data.frame.met()</a></code>, <code><a href="plot_iamse_tradeoff.html">plot_iamse_tradeoff()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Catch metrics are summarised by the Hodges-Lehmann estimate and
-its 95% confidence interval (Wilcoxon test), probabilities by a
-proportion and its 95% (Wilson) confidence interval. The rule <code>"noF"</code>
-gets a catch of 0 and <code>"refFmsy"</code> a relative catch of 1.</p>
+    <p>The reference points are those stored with each replicate
+(<code>refs</code>, see <code><a href="run_mse.html">run_mse()</a></code>), otherwise <code>dat$ref</code>, by year.</p>
+<p>Summaries over the replicates: <code>catch</code>, <code>relcatch</code>, <code>cmsy</code>, <code>aavc</code>,
+<code>aavb</code> by the Hodges-Lehmann estimate (pseudo-median) and its confidence
+interval (Wilcoxon signed-rank test); probabilities (<code>risk</code>, <code>risk2</code>,
+<code>riskssb</code>, <code>conv</code>) by the mean and the Wilson interval; <code>risk3</code> by the
+proportion in the year with the highest risk and its Wilson interval;
+<code>bbmsy</code>, <code>ffmsy</code>, <code>trecov</code> by the quantiles <code>kobe.probs</code>; <code>t2risk</code> by
+the median and the <code>level</code> range of 500 bootstrap samples. A rule
+without catch has <code>catch</code>, <code>relcatch</code>, <code>aavc</code> of 0.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="run_mse.html">run_mse()</a></code>, <code><a href="get_converged.html">get_converged()</a></code>, <code><a href="plot_iamse_tradeoff.html">plot_iamse_tradeoff()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="run_mse.html">run_mse()</a></code>, <code><a href="get_converged.html">get_converged()</a></code>, <code><a href="plot_iamse_tradeoff.html">plot_iamse_tradeoff()</a></code>,
+<code><a href="est_cons_mets.html">est_cons_mets()</a></code></p></div>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span><span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">Blim</span> <span class="op">&lt;-</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">B0</span></span></span>
+<span class="r-in"><span><span class="va">mets</span> <span class="op">&lt;-</span> <span class="fu">est_metrics</span><span class="op">(</span><span class="va">res</span>, <span class="va">dat</span>, mets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"catch"</span>, <span class="st">"risk"</span>, <span class="st">"risk3_first10"</span>,</span></span>
+<span class="r-in"><span>                                       <span class="st">"aavc"</span>, <span class="st">"bbmsy_last5"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">mets</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">mets</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-in"><span></span></span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

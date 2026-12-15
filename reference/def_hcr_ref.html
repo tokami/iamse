@@ -21,7 +21,7 @@ mortality directly and records the realised catch as their TAC."><meta property=
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@ mortality directly and records the realised catch as their TAC."><meta property=
     <li><a class="dropdown-item" href="../articles/seasons.html">Intra-annual dynamics</a></li>
     <li><a class="dropdown-item" href="../articles/timevarying.html">Time-varying processes</a></li>
     <li><a class="dropdown-item" href="../articles/conditioning.html">Conditioning on an assessment</a></li>
+    <li><a class="dropdown-item" href="../articles/length-data.html">Length data: iamse and an individual-based model</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Management</h6></li>
     <li><a class="dropdown-item" href="../articles/hcrs.html">Harvest control rules</a></li>
@@ -102,8 +103,8 @@ positive number for a constant annual fishing mortality
 
 <dt id="arg-id">id<a class="anchor" aria-label="anchor" href="#arg-id"></a></dt>
 <dd><p>Identifier of the rule; by default derived from <code>consF</code> and
-<code>fracFmsy</code> as above. <code><a href="est_metrics.html">est_metrics()</a></code> treats the rules <code>"noF"</code> and
-<code>"refFmsy"</code> as the references for some metrics.</p></dd>
+<code>fracFmsy</code> as above. The metric <code>relcatch</code> of <code><a href="est_metrics.html">est_metrics()</a></code> is
+relative to the rule <code>"refFmsy"</code> by default.</p></dd>
 
 
 <dt id="arg-set-">set.<a class="anchor" aria-label="anchor" href="#arg-set-"></a></dt>

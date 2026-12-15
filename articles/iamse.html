@@ -35,7 +35,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,6 +56,7 @@
     <li><a class="dropdown-item" href="../articles/seasons.html">Intra-annual dynamics</a></li>
     <li><a class="dropdown-item" href="../articles/timevarying.html">Time-varying processes</a></li>
     <li><a class="dropdown-item" href="../articles/conditioning.html">Conditioning on an assessment</a></li>
+    <li><a class="dropdown-item" href="../articles/length-data.html">Length data: iamse and an individual-based model</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Management</h6></li>
     <li><a class="dropdown-item" href="../articles/hcrs.html">Harvest control rules</a></li>
@@ -147,10 +148,10 @@ life-history parameters in a list, or look them up in FishBase with
 <code><a href="../reference/fishbase_stock.html">fishbase_stock()</a></code>.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tokami.github.io/iamse/">iamse</a></span><span class="op">)</span></span>
-<span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/check_dat.html">check_dat</a></span><span class="op">(</span><span class="va">stocklist</span><span class="op">$</span><span class="va">mlh</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/check_dat.html">check_dat</a></span><span class="op">(</span><span class="va">stocklist</span><span class="op">$</span><span class="va">cod</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>years <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">ny</span>, seasons <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">ns</span>, max.age <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">amax</span><span class="op">)</span></span>
 <span><span class="co">##   years seasons max.age </span></span>
-<span><span class="co">##      50       1       8</span></span></code></pre></div>
+<span><span class="co">##      35       1      25</span></span></code></pre></div>
 <p><code><a href="../reference/plot_iamse_lh.html">plot_iamse_lh()</a></code> shows the processes at age that
 <code><a href="../reference/check_dat.html">check_dat()</a></code> derived:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -188,8 +189,8 @@ deterministic ones are enough.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_ref_levels.html">est_ref_levels</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">set</span>, stochastic <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">[</span><span class="va">dat</span><span class="op">$</span><span class="va">ny</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Fmsy"</span>, <span class="st">"MSY"</span>, <span class="st">"Bmsy"</span>, <span class="st">"B0"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">##         Fmsy      MSY     Bmsy       B0</span></span>
-<span><span class="co">## 50 0.3250198 1001.373 6760.678 17476.27</span></span>
+<span><span class="co">##         Fmsy      MSY    Bmsy      B0</span></span>
+<span><span class="co">## 35 0.9149632 78404.73 1077097 1987238</span></span>
 <span><span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">Blim</span> <span class="op">&lt;-</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">B0</span>   <span class="co"># a limit, for the risk</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -221,23 +222,17 @@ replicate.</p>
 </div>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/est_metrics.html">est_metrics</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">dat</span>, <span class="va">set</span>, mets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"catch"</span>, <span class="st">"risk"</span>, <span class="st">"aavc"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">## $refFmsy</span></span>
-<span><span class="co">##          loCI      mu    upCI     se   n</span></span>
-<span><span class="co">## catch 911.163 940.698 972.799 17.065 600</span></span>
-<span><span class="co">## risk    0.017   0.063   0.209  0.032  30</span></span>
-<span><span class="co">## aavc    0.081   0.092   0.102  0.005  30</span></span>
+<span><span class="co">## Performance metrics of 2 rule(s): estimate [lower, upper]</span></span>
 <span><span class="co">## </span></span>
-<span><span class="co">## $r23</span></span>
-<span><span class="co">##          loCI      mu    upCI     se   n</span></span>
-<span><span class="co">## catch 819.664 854.970 891.736 19.623 600</span></span>
-<span><span class="co">## risk    0.039   0.108   0.267  0.039  30</span></span>
-<span><span class="co">## aavc    0.155   0.162   0.169  0.003  30</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## attr(,"class")</span></span>
-<span><span class="co">## [1] "met"</span></span></code></pre></div>
+<span><span class="co">##                       refFmsy                  r23</span></span>
+<span><span class="co">## catch    91300 [80800, 99500] 56600 [49100, 64000]</span></span>
+<span><span class="co">## risk  0.0233 [0.00318, 0.152]         0 [0, 0.114]</span></span>
+<span><span class="co">## aavc     0.184 [0.169, 0.199]  0.153 [0.147, 0.16]</span></span></code></pre></div>
 <p>The catch, the risk of falling below <code>Blim</code> and the
-average annual variation of the catch (<code>aavc</code>) are averaged
-over the last years of the projection and the replicates.</p>
+average annual variation of the catch (<code>aavc</code>) over all
+projection years, summarised over the replicates. A period can be
+appended to any metric, e.g. <code>"catch_first5"</code> or
+<code>"risk3_last10"</code> (see <code><a href="../reference/est_metrics.html">?est_metrics</a></code>).</p>
 </div>
 </div>
 <div class="section level2">
@@ -251,11 +246,12 @@ stochastic reference points, more rules and the trade-off plots.</li>
 <a href="stock.html">The stock object</a>: your own stock in
 <code>dat</code>.</li>
 <li>
-<a href="seasons.html">Intra-annual dynamics</a> and <a href="timevarying.html">Time-varying processes</a>: the operating
-model.</li>
+<a href="https://tokami.github.io/iamse/articles/seasons.html">Intra-annual
+dynamics</a> and <a href="https://tokami.github.io/iamse/articles/timevarying.html">Time-varying
+processes</a>: the operating model.</li>
 <li>
-<a href="hcrs.html">Harvest control rules</a>: the built-in rules
-and your own.</li>
+<a href="https://tokami.github.io/iamse/articles/hcrs.html">Harvest
+control rules</a>: the built-in rules and your own.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

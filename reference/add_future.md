@@ -106,20 +106,21 @@ points in `dat` are removed: estimate them again.
 ## See also
 
 [`est_ref_levels()`](https://tokami.github.io/iamse/reference/est_ref_levels.md),
-[`run_mse()`](https://tokami.github.io/iamse/reference/run_mse.md),
-[`vignette("timevarying")`](https://tokami.github.io/iamse/articles/timevarying.md)
+[`run_mse()`](https://tokami.github.io/iamse/reference/run_mse.md), the
+article [Time-varying
+processes](https://tokami.github.io/iamse/articles/timevarying.html)
 
 ## Examples
 
 ``` r
 # \donttest{
 data(stocklist)
-dat <- check_dat(stocklist$mlh, verbose = FALSE)
+dat <- check_dat(stocklist$cod, verbose = FALSE)
 ## natural mortality increases by 50% over 10 projection years
 dat <- add_future(dat, nyears = 10, Mfac = seq(1.05, 1.5, length.out = 10))
 set <- check_set()
 dat <- est_ref_levels(dat, set, stochastic = FALSE)
 dat$ref$Fmsy[c(dat$ny, dat$ny + 10)]
-#> [1] 0.3250198 0.7889574
+#> [1] 0.9149632 4.4159235
 # }
 ```

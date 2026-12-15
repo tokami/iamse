@@ -21,7 +21,7 @@ harvest control rules to evaluate are added to set$hcr afterwards."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@ harvest control rules to evaluate are added to set$hcr afterwards."><meta proper
     <li><a class="dropdown-item" href="../articles/seasons.html">Intra-annual dynamics</a></li>
     <li><a class="dropdown-item" href="../articles/timevarying.html">Time-varying processes</a></li>
     <li><a class="dropdown-item" href="../articles/conditioning.html">Conditioning on an assessment</a></li>
+    <li><a class="dropdown-item" href="../articles/length-data.html">Length data: iamse and an individual-based model</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Management</h6></li>
     <li><a class="dropdown-item" href="../articles/hcrs.html">Harvest control rules</a></li>
@@ -104,6 +105,25 @@ weight, <code>Imp</code> implementation of the advice, <code>C</code> catch obse
 index observations, <code>E</code> effort observations, and <code>CmvA</code>, <code>CmvL</code>,
 <code>ImvA</code>, <code>ImvL</code> the multivariate noise of the catch and index
 observations at age and length.</p>
+<p>Sampling of the compositions: by default the catch and survey
+observations at length and age (<code>obsCL</code>, <code>obsCA</code>, <code>obsIL</code>, <code>obsIA</code>) are
+the expected numbers with the log-normal noise above. <code>set$sampling</code>
+samples fish from them instead: a list with elements <code>CL</code>, <code>CA</code>, <code>IL</code>,
+<code>IA</code> (catch and survey at length and age), each <code>list(n, theta)</code> with
+<code>n</code> fish per year (per survey) and, optionally, <code>theta</code> the precision
+of a Dirichlet-multinomial sample (default <code>Inf</code>: multinomial; smaller
+values give overdispersed samples, an effective sample size of roughly
+\((n + n\theta)/(n + \theta)\)). The observation is then the number
+of fish sampled per length class or age, e.g.
+<code>set$sampling &lt;- list(CL = list(n = 200), IA = list(n = 100, theta = 20))</code>.
+All rules of a replicate see the same samples.</p>
+<p>Compositions at length: with the length-based processes (<code>dat$plba</code>),
+the catch and survey observations at length (<code>obsCL</code>, <code>obsIL</code>) are made
+by default (<code>set$lengthComps = TRUE</code>). They are the largest
+observations (one column per length class) and no rule of iamse uses
+them; <code>set$lengthComps &lt;- FALSE</code> leaves them out (<code>NULL</code>), which makes
+<code><a href="run_mse.html">run_mse()</a></code> faster. Their noise is drawn anyway, so all other results
+stay the same.</p>
 <p>Simulation:</p><dl><dt>nysim, nrep</dt>
 <dd><p>Number of projection years (35) and replicates (50).</p></dd>
 
@@ -112,9 +132,11 @@ observations at age and length.</p>
 <code><a href="run_mse.html">run_mse()</a></code>).</p></dd>
 
 <dt>burnin</dt>
-<dd><p>Years simulated before the historical period, starting
-from the equilibrium of the first year, to settle the stock under the
-historical noise (500).</p></dd>
+<dd><p>Years simulated before the historical period under the
+conditions of the first year. <code>NA</code> (default): none if the stock starts
+at its exact equilibrium for the initial F (stock-recruitment functions
+with a closed-form equilibrium), 500 otherwise (hockey-stick, bent
+hyperbola, which start from the unfished stock).</p></dd>
 
 <dt>recordLast</dt>
 <dd><p><code>0</code> (default) records the biomasses <code>TSBfinal</code>,

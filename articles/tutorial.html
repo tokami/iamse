@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,6 +51,7 @@
     <li><a class="dropdown-item" href="../articles/seasons.html">Intra-annual dynamics</a></li>
     <li><a class="dropdown-item" href="../articles/timevarying.html">Time-varying processes</a></li>
     <li><a class="dropdown-item" href="../articles/conditioning.html">Conditioning on an assessment</a></li>
+    <li><a class="dropdown-item" href="../articles/length-data.html">Length data: iamse and an individual-based model</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Management</h6></li>
     <li><a class="dropdown-item" href="../articles/hcrs.html">Harvest control rules</a></li>
@@ -116,33 +117,29 @@ runtime reasonable.</p>
 <span><span class="co">## Load example life history information</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"stocklist"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co">## Check the main life history table</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">stocklist</span><span class="op">$</span><span class="va">mlh</span><span class="op">)</span></span>
-<span><span class="co">## $X</span></span>
-<span><span class="co">## [1] 35</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## $stock</span></span>
-<span><span class="co">## [1] 35</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## $stockID</span></span>
-<span><span class="co">## [1] pol-89a</span></span>
-<span><span class="co">## 50 Levels:  nep-2627  wit-nsea ang-78ab ang-ivvi arg-comb-exVa ... whg-scow</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## $group</span></span>
-<span><span class="co">## [1] Demersal</span></span>
-<span><span class="co">## Levels: Deep Demersal Pelagic Shellfish</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## $a</span></span>
-<span><span class="co">## [1] 1e-05</span></span>
-<span><span class="co">## </span></span>
-<span><span class="co">## $b</span></span>
-<span><span class="co">## [1] 3</span></span></code></pre></div>
-<p>We start from the built-in multi-species life-history table
-<code>stocklist$mlh</code>. For this demo, we add a simple assumption
-about length variation and then prepare the data with
-<code><a href="../reference/check_dat.html">check_dat()</a></code>.</p>
+<span><span class="co">## Atlantic cod, parameterised from FishBase</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">stocklist</span><span class="op">$</span><span class="va">cod</span>, give.attr <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">## List of 14</span></span>
+<span><span class="co">##  $ species: chr "Gadus morhua"</span></span>
+<span><span class="co">##  $ ny     : num 35</span></span>
+<span><span class="co">##  $ ns     : num 1</span></span>
+<span><span class="co">##  $ Linf   : num 110</span></span>
+<span><span class="co">##  $ K      : num 0.163</span></span>
+<span><span class="co">##  $ t0     : num -0.325</span></span>
+<span><span class="co">##  $ lwa    : num 0.00676</span></span>
+<span><span class="co">##  $ lwb    : num 3.08</span></span>
+<span><span class="co">##  $ Lm50   : num 70.6</span></span>
+<span><span class="co">##  $ Lm95   : num 77.7</span></span>
+<span><span class="co">##  $ amax   : num 25</span></span>
+<span><span class="co">##  $ M      : num 0.257</span></span>
+<span><span class="co">##  $ Ls50   : num 70.6</span></span>
+<span><span class="co">##  $ Ls95   : num 77.7</span></span></code></pre></div>
+<p>We start from the Atlantic cod of the built-in example stocks,
+<code>stocklist$cod</code> (see <code><a href="../reference/stocklist.html">?stocklist</a></code>). For this demo,
+we add a simple assumption about length variation and then prepare the
+data with <code><a href="../reference/check_dat.html">check_dat()</a></code>.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dat0</span> <span class="op">&lt;-</span> <span class="va">stocklist</span><span class="op">$</span><span class="va">mlh</span></span>
+<code class="sourceCode R"><span><span class="va">dat0</span> <span class="op">&lt;-</span> <span class="va">stocklist</span><span class="op">$</span><span class="va">cod</span></span>
 <span></span>
 <span><span class="co">## Assume a coefficient of variation in length</span></span>
 <span><span class="va">dat0</span><span class="op">$</span><span class="va">CVlen</span> <span class="op">&lt;-</span> <span class="fl">0.1</span></span>
@@ -151,111 +148,77 @@ about length variation and then prepare the data with
 <span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/check_dat.html">check_dat</a></span><span class="op">(</span><span class="va">dat0</span><span class="op">)</span></span>
 <span><span class="co">## Length-weight coefficient for catch weight-at-age missing: dat$lwaF. Setting dat$lwaF equal to stock length-weight coefficient: dat$lwa</span></span>
 <span><span class="co">## Length-weight exponent for catch weight-at-age missing: dat$lwbF. Setting dat$lwbF equal to stock length-weight exponent: dat$lwb</span></span>
-<span><span class="co">## Length at 50% selectivity missing: dat$Ls50. Setting dat$Ls50 equal to maturity parameter: dat$Lm50.</span></span>
-<span><span class="co">## Length at 95% selectivity missing: dat$Ls95. Setting dat$Ls95 equal to maturity parameter: dat$Lm95.</span></span>
 <span><span class="co">## No natural mortality at age provided. Setting M-at-age based on the Gislason's (2010) empirical formula.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">dat</span>, <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">## List of 112</span></span>
-<span><span class="co">##  $ X                     : int 35</span></span>
-<span><span class="co">##  $ stock                 : int 35</span></span>
-<span><span class="co">##  $ stockID               : Factor w/ 50 levels " nep-2627"," wit-nsea",..: 36</span></span>
-<span><span class="co">##  $ group                 : Factor w/ 4 levels "Deep","Demersal",..: 2</span></span>
-<span><span class="co">##  $ a                     : num 1e-05</span></span>
-<span><span class="co">##  $ b                     : num 3</span></span>
-<span><span class="co">##  $ a50                   : num 3.84</span></span>
-<span><span class="co">##  $ a0                    : num -0.1</span></span>
-<span><span class="co">##  $ K                     : num 0.19</span></span>
-<span><span class="co">##  $ Linf                  : num 85.6</span></span>
-<span><span class="co">##  $ Fmsy                  : num 0.159</span></span>
-<span><span class="co">##  $ M                     : num [1:50, 1] 0.282 0.282 0.282 0.282 0.282 0.282 0.282 0.282 0.282 0.282 ...</span></span>
-<span><span class="co">##  $ M2                    : num 0.282</span></span>
-<span><span class="co">##  $ phiL                  : num 3.14</span></span>
-<span><span class="co">##  $ MK                    : num 1.8</span></span>
-<span><span class="co">##  $ ta                    : num 0.368</span></span>
-<span><span class="co">##  $ L50                   : num 45.1</span></span>
-<span><span class="co">##  $ wqs                   : num 9.03</span></span>
-<span><span class="co">##  $ L50Linf               : num 0.527</span></span>
-<span><span class="co">##  $ L50_2                 : num 21.4</span></span>
-<span><span class="co">##  $ wqs_2                 : num 4.28</span></span>
-<span><span class="co">##  $ Lmat                  : num 21.4</span></span>
-<span><span class="co">##  $ wmat                  : num 4.28</span></span>
-<span><span class="co">##  $ F1                    : num 0.0954</span></span>
-<span><span class="co">##  $ F2                    : num 0.159</span></span>
-<span><span class="co">##  $ F3                    : num 0.223</span></span>
-<span><span class="co">##  $ Fmax                  : logi NA</span></span>
-<span><span class="co">##  $ F01                   : logi NA</span></span>
-<span><span class="co">##  $ F05                   : logi NA</span></span>
-<span><span class="co">##  $ F1est                 : logi NA</span></span>
-<span><span class="co">##  $ F2est                 : logi NA</span></span>
-<span><span class="co">##  $ F3est                 : logi NA</span></span>
-<span><span class="co">##  $ rmax                  : num 7e+05</span></span>
-<span><span class="co">##  $ numSamp               : int 1620</span></span>
-<span><span class="co">##  $ binSize               : num 1.5</span></span>
-<span><span class="co">##  $ MA                    : int 9</span></span>
-<span><span class="co">##  $ Kcv                   : num 0.1</span></span>
-<span><span class="co">##  $ Linfcv                : num 0.1</span></span>
-<span><span class="co">##  $ srrcv                 : num 0.1</span></span>
-<span><span class="co">##  $ k                     : num 0.19</span></span>
-<span><span class="co">##  $ linf                  : num 85.6</span></span>
-<span><span class="co">##  $ lwa                   : num 1e-05</span></span>
-<span><span class="co">##  $ lwb                   : num 3</span></span>
-<span><span class="co">##  $ binwidth              : num 2</span></span>
-<span><span class="co">##  $ CVlen                 : num 0.1</span></span>
-<span><span class="co">##  $ ny                    : num 50</span></span>
-<span><span class="co">##  $ logR0                 : num 13.8</span></span>
-<span><span class="co">##  $ pzbm                  : num 0</span></span>
-<span><span class="co">##  $ q                     : num 0.005</span></span>
-<span><span class="co">##  $ Lm50                  : num 41</span></span>
-<span><span class="co">##  $ Lm95                  : num 52</span></span>
-<span><span class="co">##  $ specEng               : chr "Pollack"</span></span>
-<span><span class="co">##  $ specLat               : chr "Pollachius pollachius"</span></span>
-<span><span class="co">##  $ fam                   : chr "Gadidae"</span></span>
-<span><span class="co">##  $ h                     : num 0.79</span></span>
-<span><span class="co">##  $ amax                  : num 8</span></span>
-<span><span class="co">##  $ L95                   : num 57.2</span></span>
-<span><span class="co">##  $ mk                    : num 1.48</span></span>
-<span><span class="co">##  $ fmax05                : num 1.68</span></span>
-<span><span class="co">##  $ fmax10                : num 0.526</span></span>
-<span><span class="co">##  $ fmax15                : num 0.238</span></span>
-<span><span class="co">##  $ fmax10de              : num 0.725</span></span>
-<span><span class="co">##  $ fmax10in              : num 0.413</span></span>
-<span><span class="co">##  $ fixProcs              : logi FALSE</span></span>
+<span><span class="co">## List of 67</span></span>
+<span><span class="co">##  $ species               : chr "Gadus morhua"</span></span>
+<span><span class="co">##  $ ny                    : num 35</span></span>
 <span><span class="co">##  $ ns                    : num 1</span></span>
-<span><span class="co">##  $ asmax                 : num 9</span></span>
-<span><span class="co">##  $ ages                  : num [1:9, 1] 0.5 1.5 2.5 3.5 4.5 5.5 6.5 7.5 8.5</span></span>
-<span><span class="co">##  $ yvec                  : int [1:50] 1 2 3 4 5 6 7 8 9 10 ...</span></span>
-<span><span class="co">##  $ svec                  : int [1:50] 1 1 1 1 1 1 1 1 1 1 ...</span></span>
-<span><span class="co">##  $ s1vec                 : num [1:50] 1 2 3 4 5 6 7 8 9 10 ...</span></span>
-<span><span class="co">##  $ s1avec                : num [1:9] 1 2 3 4 5 6 7 8 9</span></span>
-<span><span class="co">##  $ as2a                  : int [1:9] 1 2 3 4 5 6 7 8 9</span></span>
-<span><span class="co">##  $ as2s                  : int [1:9] 1 1 1 1 1 1 1 1 1</span></span>
-<span><span class="co">##  $ t0                    : num -0.1</span></span>
-<span><span class="co">##  $ LA                    : num [1:9] 9.22 22.44 33.37 42.41 49.88 ...</span></span>
-<span><span class="co">##  $ mids                  : num [1:60] 1 3 5 7 9 11 13 15 17 19 ...</span></span>
-<span><span class="co">##  $ plba                  : num [1:9, 1:60] 2.41e-15 4.17e-20 2.70e-21 7.91e-22 3.96e-22 ...</span></span>
-<span><span class="co">##  $ pabl                  : num [1:60, 1:9] 1 1 1 1 1 ...</span></span>
-<span><span class="co">##  $ weight                : num [1:9] 0.00808 0.11637 0.38269 0.78549 1.27832 ...</span></span>
-<span><span class="co">##  $ lwaF                  : num 1e-05</span></span>
-<span><span class="co">##  $ lwbF                  : num 3</span></span>
-<span><span class="co">##  $ weightF               : num [1:9] 0.00893 0.13938 0.4672 0.87457 1.33189 ...</span></span>
-<span><span class="co">##  $ mat                   : num [1:9] 0.000209 0.008293 0.144593 0.573969 0.861655 ...</span></span>
+<span><span class="co">##  $ Linf                  : num 110</span></span>
+<span><span class="co">##  $ K                     : num 0.163</span></span>
+<span><span class="co">##  $ t0                    : num -0.325</span></span>
+<span><span class="co">##  $ lwa                   : num 0.00676</span></span>
+<span><span class="co">##  $ lwb                   : num 3.08</span></span>
+<span><span class="co">##  $ Lm50                  : num 70.6</span></span>
+<span><span class="co">##  $ Lm95                  : num 77.7</span></span>
+<span><span class="co">##  $ amax                  : num 25</span></span>
+<span><span class="co">##  $ M                     : num [1:35, 1] 0.257 0.257 0.257 0.257 0.257 ...</span></span>
+<span><span class="co">##  $ Ls50                  : num 70.6</span></span>
+<span><span class="co">##  $ Ls95                  : num 77.7</span></span>
+<span><span class="co">##  $ CVlen                 : num 0.1</span></span>
+<span><span class="co">##  $ fixProcs              : logi FALSE</span></span>
+<span><span class="co">##  $ asmax                 : num 26</span></span>
+<span><span class="co">##  $ ages                  : num [1:26, 1] 0.5 1.5 2.5 3.5 4.5 5.5 6.5 7.5 8.5 9.5 ...</span></span>
+<span><span class="co">##  $ yvec                  : int [1:35] 1 2 3 4 5 6 7 8 9 10 ...</span></span>
+<span><span class="co">##  $ svec                  : int [1:35] 1 1 1 1 1 1 1 1 1 1 ...</span></span>
+<span><span class="co">##  $ s1vec                 : num [1:35] 1 2 3 4 5 6 7 8 9 10 ...</span></span>
+<span><span class="co">##  $ s1avec                : num [1:26] 1 2 3 4 5 6 7 8 9 10 ...</span></span>
+<span><span class="co">##  $ ngtg                  : num 1</span></span>
+<span><span class="co">##  $ as2a                  : int [1:26] 1 2 3 4 5 6 7 8 9 10 ...</span></span>
+<span><span class="co">##  $ as2s                  : int [1:26] 1 1 1 1 1 1 1 1 1 1 ...</span></span>
+<span><span class="co">##  $ LA                    : num [1:26] 13.8 28.3 40.6 51 59.9 ...</span></span>
+<span><span class="co">##  $ binwidth              : num 1</span></span>
+<span><span class="co">##  $ mids                  : num [1:154] 0.5 1.5 2.5 3.5 4.5 5.5 6.5 7.5 8.5 9.5 ...</span></span>
+<span><span class="co">##  $ plba                  : num [1:26, 1:154] 8.67e-21 2.46e-22 8.14e-23 4.65e-23 3.29e-23 ...</span></span>
+<span><span class="co">##  $ pabl                  : num [1:154, 1:26] 0.924 0.998 1 1 1 ...</span></span>
+<span><span class="co">##  $ weight                : num [1:26] 22.8 206.7 627.6 1270.1 2080.6 ...</span></span>
+<span><span class="co">##  $ lwaF                  : num 0.00676</span></span>
+<span><span class="co">##  $ lwbF                  : num 3.08</span></span>
+<span><span class="co">##  $ weightF               : num [1:26] 27.2 290.6 1009.4 2194.1 3154.3 ...</span></span>
+<span><span class="co">##  $ mat                   : num [1:26] 6.22e-11 4.39e-08 1.54e-05 2.48e-03 7.27e-02 ...</span></span>
 <span><span class="co">##  $ sel                   :List of 1</span></span>
-<span><span class="co">##  $ matw                  : num [1:9] 0.000231 0.009932 0.176523 0.639062 0.897759 ...</span></span>
-<span><span class="co">##  $ fecun                 : num [1:9] 1 1 1 1 1 1 1 1 1</span></span>
+<span><span class="co">##  $ matw                  : num [1:26] 7.42e-11 6.17e-08 2.47e-05 4.28e-03 1.10e-01 ...</span></span>
+<span><span class="co">##  $ fecun                 : num [1:26] 1 1 1 1 1 1 1 1 1 1 ...</span></span>
 <span><span class="co">##  $ Msel                  :List of 1</span></span>
-<span><span class="co">##  $ FM                    : num [1:50, 1] 0.0282 0.0333 0.0386 0.0441 0.05 ...</span></span>
+<span><span class="co">##  $ FM                    : num [1:35, 1] 0.0257 0.0325 0.0396 0.0474 0.0562 ...</span></span>
 <span><span class="co">##  $ depl                  : num 0.5</span></span>
 <span><span class="co">##  $ depl.quant            : chr "Bmsy"</span></span>
 <span><span class="co">##  $ depl.prob             : num 0.5</span></span>
-<span><span class="co">##  $ initN                 : num [1:9] 0 0 0 0 0 0 0 0 0</span></span>
+<span><span class="co">##  $ initN                 : num [1:26] 0 0 0 0 0 0 0 0 0 0 ...</span></span>
 <span><span class="co">##  $ initF                 : num 0.2</span></span>
 <span><span class="co">##  $ SR                    : chr "bevholt"</span></span>
+<span><span class="co">##  $ h                     : num 0.74</span></span>
 <span><span class="co">##  $ R0                    : num 1e+06</span></span>
 <span><span class="co">##  $ bp                    : num 0</span></span>
 <span><span class="co">##  $ recBeta               : num 0</span></span>
 <span><span class="co">##  $ recGamma              : num 0</span></span>
 <span><span class="co">##  $ recAlpha              : num 0</span></span>
-<span><span class="co">##   [list output truncated]</span></span></code></pre></div>
+<span><span class="co">##  $ spawning              : num 1</span></span>
+<span><span class="co">##  $ age0                  : num 0</span></span>
+<span><span class="co">##  $ indage0               : int 1</span></span>
+<span><span class="co">##  $ pzbm                  : num 0</span></span>
+<span><span class="co">##  $ surveyTimes           : num [1:2] 0.0833 0.5833</span></span>
+<span><span class="co">##  $ surveyBeforeAssessment: logi [1:2] TRUE FALSE</span></span>
+<span><span class="co">##  $ selI                  :List of 2</span></span>
+<span><span class="co">##  $ q                     : num 0.005</span></span>
+<span><span class="co">##  $ beta                  : num 1</span></span>
+<span><span class="co">##  $ qE                    : num 500</span></span>
+<span><span class="co">##  $ nyC                   : num 35</span></span>
+<span><span class="co">##  $ nyI                   : num [1:2] 35 35</span></span>
+<span><span class="co">##  $ nyE                   : logi NA</span></span>
+<span><span class="co">##  $ catchSeasons          : num 1</span></span>
+<span><span class="co">##  $ effortSeasons         : num 1</span></span>
+<span><span class="co">##  - attr(*, "sources")='data.frame':  11 obs. of  3 variables:</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="simulation-settings">Simulation settings<a class="anchor" aria-label="anchor" href="#simulation-settings"></a>
@@ -323,15 +286,15 @@ replicates used for the reference calculation.</p>
 <span><span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">Blim</span> <span class="op">&lt;-</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">B0</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">ref</span>, <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">## 'data.frame':    50 obs. of  8 variables:</span></span>
-<span><span class="co">##  $ Fmsy  : num  0.342 0.342 0.342 0.342 0.342 ...</span></span>
-<span><span class="co">##  $ MSY   : num  1149 1149 1149 1149 1149 ...</span></span>
-<span><span class="co">##  $ Bmsy  : num  7289 7289 7289 7289 7289 ...</span></span>
-<span><span class="co">##  $ ESBmsy: num  4048 4048 4048 4048 4048 ...</span></span>
-<span><span class="co">##  $ SSBmsy: num  4230 4230 4230 4230 4230 ...</span></span>
-<span><span class="co">##  $ B0    : num  20593 20593 20593 20593 20593 ...</span></span>
-<span><span class="co">##  $ ESB0  : num  16476 16476 16476 16476 16476 ...</span></span>
-<span><span class="co">##  $ Blim  : num  4119 4119 4119 4119 4119 ...</span></span></code></pre></div>
+<span><span class="co">## 'data.frame':    35 obs. of  8 variables:</span></span>
+<span><span class="co">##  $ Fmsy  : num  1.18 1.18 1.18 1.18 1.18 ...</span></span>
+<span><span class="co">##  $ MSY   : num  62192 62192 62192 62192 62192 ...</span></span>
+<span><span class="co">##  $ Bmsy  : num  790921 790921 790921 790921 790921 ...</span></span>
+<span><span class="co">##  $ ESBmsy: num  71819 71819 71819 71819 71819 ...</span></span>
+<span><span class="co">##  $ SSBmsy: num  85923 85923 85923 85923 85923 ...</span></span>
+<span><span class="co">##  $ B0    : num  2069927 2069927 2069927 2069927 2069927 ...</span></span>
+<span><span class="co">##  $ ESB0  : num  666259 666259 666259 666259 666259 ...</span></span>
+<span><span class="co">##  $ Blim  : num  413985 413985 413985 413985 413985 ...</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="defining-harvest-control-rules">Defining harvest control rules<a class="anchor" aria-label="anchor" href="#defining-harvest-control-rules"></a>
@@ -396,29 +359,29 @@ output of the operating model for that HCR and replicate.</p>
 <code class="sourceCode R"><span><span class="co">## Inspect the structure for the first HCR and first replicate</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">resMSE</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">## List of 17</span></span>
-<span><span class="co">##  $ lastNAA : num [1:9] 0 18328 4909 1626 3090 ...</span></span>
-<span><span class="co">##  $ lastFAA : num [1:9] 0 0 0 0 0 0 0 0 0</span></span>
-<span><span class="co">##  $ TSB     : num [1:70, 1] 22063 18533 21014 17518 17890 ...</span></span>
-<span><span class="co">##  $ TSBfinal: num [1:70] 13762 13578 12831 12587 11729 ...</span></span>
-<span><span class="co">##  $ SSBfinal: num [1:70] 10506 10504 10412 10117 9583 ...</span></span>
-<span><span class="co">##  $ ESBfinal: num [1:70] 10287 10286 10200 9932 9422 ...</span></span>
+<span><span class="co">##  $ lastNAA : num [1:26] 0 2554.3 1794.1 416.3 89.6 ...</span></span>
+<span><span class="co">##  $ lastFAA : num [1:26] 0 0 0 0 0 0 0 0 0 0 ...</span></span>
+<span><span class="co">##  $ TSB     : num [1:55, 1] 30026768 28088196 33981857 9814834 11005729 ...</span></span>
+<span><span class="co">##  $ TSBfinal: num [1:55] 2211731 2497749 2568962 2819576 2190678 ...</span></span>
+<span><span class="co">##  $ SSBfinal: num [1:55] 779011 779011 775561 769536 769991 ...</span></span>
+<span><span class="co">##  $ ESBfinal: num [1:55] 731066 731066 727707 721631 718975 ...</span></span>
 <span><span class="co">##  $ TACprev : num 0</span></span>
-<span><span class="co">##  $ ESB     : num [1:70, 1] 10289 10287 10202 9933 9423 ...</span></span>
-<span><span class="co">##  $ SSB     : num [1:70, 1] 10507 10505 10414 10119 9584 ...</span></span>
-<span><span class="co">##  $ rec     : num [1:70, 1] 1027376 613145 1012649 610321 762477 ...</span></span>
-<span><span class="co">##  $ FM      : num [1:70, 1] 0.0364 0.043 0.0498 0.0569 0.0645 ...</span></span>
-<span><span class="co">##  $ CW      : num [1:70, 1] 329 387 443 492 527 ...</span></span>
-<span><span class="co">##  $ TACs    : num [1:70] NA NA NA NA NA NA NA NA NA NA ...</span></span>
+<span><span class="co">##  $ ESB     : num [1:55, 1] 731066 731066 727707 721631 718975 ...</span></span>
+<span><span class="co">##  $ SSB     : num [1:55, 1] 779011 779011 775561 769536 769991 ...</span></span>
+<span><span class="co">##  $ rec     : num [1:55, 1] 1218454 1121005 1376060 306431 386148 ...</span></span>
+<span><span class="co">##  $ FM      : num [1:55, 1] 0.023 0.0291 0.0355 0.0425 0.0504 ...</span></span>
+<span><span class="co">##  $ CW      : num [1:55, 1] 15302 19298 23365 27664 32676 ...</span></span>
+<span><span class="co">##  $ TACs    : num [1:55] NA NA NA NA NA NA NA NA NA NA ...</span></span>
 <span><span class="co">##  $ tacs    :'data.frame':    20 obs. of  42 variables:</span></span>
 <span><span class="co">##  $ errs    :List of 2</span></span>
 <span><span class="co">##  $ obs     :List of 16</span></span>
-<span><span class="co">##  $ refs    :'data.frame':    70 obs. of  8 variables:</span></span>
+<span><span class="co">##  $ refs    :'data.frame':    55 obs. of  8 variables:</span></span>
 <span></span>
 <span><span class="co">## For example, TAC time series for a given HCR and replicate</span></span>
 <span><span class="va">resMSE</span><span class="op">[[</span><span class="fl">2</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="fl">4</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">tacs</span><span class="op">$</span><span class="va">TAC</span></span>
-<span><span class="co">##  [1] 1080.6080  956.8683  905.2776  897.8343  955.2045 1159.2999 1408.2508</span></span>
-<span><span class="co">##  [8] 1571.7201 1604.7678 1550.3181 1549.7808 1612.2384 1812.8657 2132.5536</span></span>
-<span><span class="co">## [15] 2194.4607 2195.8660 2586.4052 2910.2586 2905.7791 2671.3720</span></span></code></pre></div>
+<span><span class="co">##  [1] 369640.27 290561.25 166179.77  99541.71 102811.15  95069.71  66880.82</span></span>
+<span><span class="co">##  [8]  47355.77  39202.29  42906.73  51373.85  47568.49  38210.21  27759.02</span></span>
+<span><span class="co">## [15]  24548.46  28105.21  35689.40  41328.16  36423.46  26512.65</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="time-series-plots">Time series plots<a class="anchor" aria-label="anchor" href="#time-series-plots"></a>
@@ -478,18 +441,13 @@ metrics such as:</p>
 <span>  mets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"catch"</span>, <span class="st">"risk"</span>, <span class="st">"aavc"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">mets</span><span class="op">)</span></span>
-<span><span class="co">## $noF</span></span>
-<span><span class="co">##        loCI    mu  upCI    se   n</span></span>
-<span><span class="co">## catch 0.000 0.000 0.000 0.000 200</span></span>
-<span><span class="co">## risk  0.046 0.175 0.485 0.104  10</span></span>
-<span><span class="co">## aavc  0.000 0.000 0.000    NA  10</span></span>
+<span><span class="va">mets</span></span>
+<span><span class="co">## Performance metrics of 2 rule(s): estimate [lower, upper]</span></span>
 <span><span class="co">## </span></span>
-<span><span class="co">## $refFmsy</span></span>
-<span><span class="co">##           loCI       mu     upCI      se   n</span></span>
-<span><span class="co">## catch 1230.356 1413.429 1610.166 103.007 200</span></span>
-<span><span class="co">## risk     0.102    0.290    0.594   0.145  10</span></span>
-<span><span class="co">## aavc     0.091    0.101    0.119   0.007  10</span></span></code></pre></div>
+<span><span class="co">##                         noF                refFmsy</span></span>
+<span><span class="co">## catch              0 [0, 0] 103000 [40100, 341000]</span></span>
+<span><span class="co">## risk  0.03 [0.00204, 0.319]    0.21 [0.0613, 0.52]</span></span>
+<span><span class="co">## aavc               0 [0, 0]   0.222 [0.171, 0.279]</span></span></code></pre></div>
 <p>We can then visualize trade-offs between pairs of metrics using
 <code><a href="../reference/plot_iamse_tradeoff.html">plot_iamse_tradeoff()</a></code>.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">

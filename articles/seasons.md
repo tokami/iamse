@@ -9,7 +9,7 @@ year, and an annual model can misrepresent them. **iamse** divides each
 year into `dat$ns` seasons and follows every age-season group through
 them.
 
-This vignette shows
+This article shows
 
 1.  how seasons are set up and what the seasonal inputs mean,
 2.  how much the time step changes the reference points of a short-lived
@@ -298,11 +298,11 @@ plot_iamse(dat, set, res)
 mets <- est_metrics(res, dat, set, mets = c("catch", "risk"))
 sapply(mets, function(x) x[, "mu"])
 ##         noF      refFmsy   consF_2.05
-## catch 0.000 8.969265e+08 781563266.42
+## catch 0.000 9.470236e+08 841302910.17
 ## risk  0.015 1.850000e-01         0.56
 ```
 
-The annual model’s \\F\_{MSY}\\ produces 13% less catch, and the
+The annual model’s \\F\_{MSY}\\ produces 11% less catch, and the
 probability of falling below \\B\_{lim}\\ is 0.56 instead of 0.18: on
 the flat top of the yield curve, overestimating \\F\_{MSY}\\ costs
 little catch and a lot of risk.

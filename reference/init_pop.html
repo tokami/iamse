@@ -23,7 +23,7 @@ per replicate and projects the result with advance_pop()."><meta property="og:im
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,7 @@ per replicate and projects the result with advance_pop()."><meta property="og:im
     <li><a class="dropdown-item" href="../articles/seasons.html">Intra-annual dynamics</a></li>
     <li><a class="dropdown-item" href="../articles/timevarying.html">Time-varying processes</a></li>
     <li><a class="dropdown-item" href="../articles/conditioning.html">Conditioning on an assessment</a></li>
+    <li><a class="dropdown-item" href="../articles/length-data.html">Length data: iamse and an individual-based model</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Management</h6></li>
     <li><a class="dropdown-item" href="../articles/hcrs.html">Harvest control rules</a></li>
@@ -138,17 +139,14 @@ number, see <code>out.opt</code>.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="check_dat.html">check_dat</a></span><span class="op">(</span><span class="va">stocklist</span><span class="op">$</span><span class="va">mlh</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="check_dat.html">check_dat</a></span><span class="op">(</span><span class="va">stocklist</span><span class="op">$</span><span class="va">cod</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">pop</span> <span class="op">&lt;-</span> <span class="fu">init_pop</span><span class="op">(</span><span class="va">dat</span>, <span class="fu"><a href="check_set.html">check_set</a></span><span class="op">(</span><span class="op">)</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">pop</span><span class="op">$</span><span class="va">CW</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [1]  299.2385  353.0304  406.0075  458.8807  512.3559  567.0568  623.3702</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [8]  681.1250  739.9237  799.2562  858.5135  916.4473  969.7757 1015.5318</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [15] 1051.7766 1077.5302 1093.0231 1100.4911 1102.2160 1099.9845 1095.1420</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [22] 1088.7940 1082.1987 1076.3448 1071.9073 1069.3375 1068.6940 1069.0834</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [29] 1069.6269 1069.6985 1068.8662 1066.9015 1063.8917 1059.9700 1055.2401</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [36] 1049.7806 1043.7734 1037.8384 1032.5408 1028.2870 1025.3750 1023.6466</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [43] 1021.4785 1017.3027 1009.9542  998.5135  982.7516  964.6781  946.2629</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [50]  928.9782</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] 13029.60 16427.90 19876.64 23497.46 27397.47 31622.18 36158.41 40971.41</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [9] 45910.23 50525.12 54409.66 57302.30 59259.60 60513.55 61256.37 61664.23</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [17] 61945.87 62268.59 62745.92 63326.00 63881.06 64315.30 64575.98 64663.64</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [25] 64582.45 64340.87 64025.45 63748.53 63598.73 63513.75 63181.95 62321.49</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [33] 60742.11 58679.55 56502.38</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

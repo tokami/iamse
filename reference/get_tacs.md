@@ -3,8 +3,8 @@
 Every harvest control rule returns its advice by adding a row to the
 data frame of its earlier advice. `get_tacs()` creates that row, with
 all columns the operating model and the summary functions expect, and
-appends it. Use it at the end of a custom HCR; see
-[`vignette("hcrs", package = "iamse")`](https://tokami.github.io/iamse/articles/hcrs.md).
+appends it. Use it at the end of a custom HCR; see the article [Harvest
+control rules](https://tokami.github.io/iamse/articles/hcrs.html).
 
 ## Usage
 

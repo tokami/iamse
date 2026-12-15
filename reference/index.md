@@ -20,7 +20,7 @@ settings (`set`); conditions of the projection years.
 - [`add_future()`](https://tokami.github.io/iamse/reference/add_future.md)
   : Conditions of the operating model in the projection
 - [`stocklist`](https://tokami.github.io/iamse/reference/stocklist.md) :
-  Example stock list for iamse
+  Example stocks
 
 ## Reference points and productivity
 
@@ -36,7 +36,7 @@ depletion.
 - [`get_ssb0()`](https://tokami.github.io/iamse/reference/get_ssb0.md) :
   Calculate spawning stock biomass at F = 0 (SSB0)
 - [`get_leslie_r()`](https://tokami.github.io/iamse/reference/get_leslie_r.md)
-  : Intrinsic growth rate and generation time from a Leslie matrix
+  : Intrinsic growth rate and generation time
 
 ## Conditioning
 
@@ -112,7 +112,9 @@ more rules into `set$hcr` as a list.
 - [`est_metrics()`](https://tokami.github.io/iamse/reference/est_metrics.md)
   : Performance metrics of an MSE
 - [`est_cons_mets()`](https://tokami.github.io/iamse/reference/est_cons_mets.md)
-  : Consistency of performance metrics across numbers of replicates
+  : Stability of the performance metrics with the number of replicates
+- [`as.data.frame(`*`<met>`*`)`](https://tokami.github.io/iamse/reference/as.data.frame.met.md)
+  : Performance metrics as a data frame
 - [`get_converged()`](https://tokami.github.io/iamse/reference/get_converged.md)
   : Converged replicates of an MSE
 

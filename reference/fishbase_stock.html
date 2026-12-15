@@ -29,7 +29,7 @@ install.packages(&quot;rfishbase&quot;)."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,7 @@ install.packages(&quot;rfishbase&quot;)."><meta property="og:image" content="htt
     <li><a class="dropdown-item" href="../articles/seasons.html">Intra-annual dynamics</a></li>
     <li><a class="dropdown-item" href="../articles/timevarying.html">Time-varying processes</a></li>
     <li><a class="dropdown-item" href="../articles/conditioning.html">Conditioning on an assessment</a></li>
+    <li><a class="dropdown-item" href="../articles/length-data.html">Length data: iamse and an individual-based model</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Management</h6></li>
     <li><a class="dropdown-item" href="../articles/hcrs.html">Harvest control rules</a></li>
@@ -162,8 +163,10 @@ growth studies, otherwise Froese and Binohlan (2000),
 <code>Lm95 = 1.1 Lm50</code> (assumption).</p></dd>
 
 <dt><code>amax</code></dt>
-<dd><p>The maximum age of FishBase (estimate, longevity in the
-wild or the growth studies), rounded up; otherwise the age at 95% of
+<dd><p>The maximum age of FishBase, rounded up: the observed
+longevity in the wild, otherwise the median maximum age of the growth
+studies, otherwise the (modelled) estimate; a message reports sources
+that differ by a factor of 2 or more. Without any, the age at 95% of
 <code>Linf</code>, \(t_0 + 3 / K\).</p></dd>
 
 <dt><code>M</code></dt>
