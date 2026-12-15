@@ -43,7 +43,7 @@ yield per recruit is the annual catch in weight. Without noise and with
 values.
 }
 \examples{
-dat <- check_dat(stocklist$mlh, verbose = FALSE)
+dat <- check_dat(stocklist$cod, verbose = FALSE)
 ## spawning potential ratio at F = 0.2
 sbr(0.2, dat) / sbr(0, dat)
 ## yield per recruit curve

@@ -93,9 +93,11 @@
 #'   `weight * matw` is the mean spawning biomass of a fish of the group.
 #'   All spawning biomasses use `matw`; `mat` stays the proportion mature
 #'   (used for the observations and to scale `M`). Without length-based
-#'   maturity, `matw` is `mat`. The survey biomass index uses `weightF`,
-#'   i.e. it is exact if the survey has the selectivity of the fishery (the
-#'   default of `selI`).
+#'   maturity, `matw` is `mat`. The survey biomass index uses `weightF`
+#'   if the survey has the selectivity of the fishery of the year (the
+#'   default of `selI`), and `weight` if it has a selectivity of its own:
+#'   `selI` is at age, so the survey is assumed not to select within an
+#'   age-season group.
 #'
 #'   Fecundity: `dat$fecun` is the relative fecundity per unit of mature
 #'   biomass (default 1), a single value, one value per age (0 to `amax`) or per
@@ -117,7 +119,7 @@
 #'   stocks.
 #'
 #' @examples
-#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' dat <- check_dat(stocklist$cod, verbose = FALSE)
 #' c(ny = dat$ny, ns = dat$ns, amax = dat$amax)
 #'
 #' @export
@@ -126,7 +128,6 @@ check_dat <- function(dat = NULL, verbose = TRUE){
 
     ## Do not change processes (sel, mat, weight, weightF) when re-running check_dat()
     if(is.null(dat$fixProcs)) dat$fixProcs <- FALSE
-
 
 
     ## Number of historic years
@@ -223,16 +224,8 @@ check_dat <- function(dat = NULL, verbose = TRUE){
         vlprobs <- Vectorize(lbprobs, vectorize.args=c("mnl","sdl"))
         LA2 <- array(LA, dim = c(asmax,1))
         plba <- apply(apply(LA2, c(1), function(x) vlprobs(x, x * dat$CVlen)), c(1), t)
-        ## for(i in 1:dim(plba)[3]){
-        ##     tmp <- rowSums(plba[,,i])
-        ##     plba[,,i] <- plba[,,i] / tmp
-        ##     plba[tmp == 0,,i] <- 0
-        ## }
         tmp <- rowSums(plba)
         plba <- plba / tmp
-        ##            plba[tmp == 0] <- 0
-        ## plba <- t(vlprobs(LA, LA * dat$CVlen))
-        ## plba <- plba / rowSums(plba)
     }else plba <- NULL
     dat$plba <- plba
 
@@ -294,7 +287,6 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     }
     ## at age: a vector in age-season order, or one column per year
     dat$weight <- at_age_weight(dat$weight, amax, ns, "weight")
-
 
 
     ## weight at age (fishery)
@@ -510,10 +502,6 @@ check_dat <- function(dat = NULL, verbose = TRUE){
 
     ## historic fishing mortality
     ##------------------
-    ## timeseries <- c(seq(1985,2015,5),2019)
-    ## otter <- c(2400, 2500, 1900, 1600, 1000, 700, 500, 500)
-    ## beam <- c(200, 1200, 1500, 1300, 1200, 1300, 900, 900)
-    ## eff <- beam  + otter
     timeseries <- c(seq(1970,2015,5), 2019)
     eff <- c(0.1, 0.2, 0.35, 0.55, 0.7, 0.8, 0.9, 0.97, 1.0, 1.0, 0.9)
     effrel <- eff/max(eff)
@@ -626,7 +614,6 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     if(!"age0" %in% names(dat)){
         dat$age0 <- 0
     }
-    ##    dat$indage0 <- which(ages == ages[which.min(abs(ages - 1/ns/2 - dat$age0))], arr.ind = TRUE)
     dat$indage0 <- which.min(abs(t(ages) - 1/ns/2 - dat$age0))
 
     ## pzbm

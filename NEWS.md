@@ -2,6 +2,44 @@
 
 ## Breaking changes
 
+* `stocklist` is rebuilt (`data-raw/stocklist.R`): European anchovy
+  (`anchovy`), Atlantic cod (`cod`) and orange roughy (`roughy`) from FishBase
+  with `fishbase_stock()` (orange roughy with the growth, length-weight
+  relationship, natural mortality and steepness of the New Zealand
+  assessment), and the generic short-, medium- and long-lived
+  stocks of Wiedenmann et al. (2017) (`short`, `medium`, `long`). The former
+  `flh`, `mlh` (pollack) and `slh` are gone; examples and vignettes use
+  `stocklist$cod`.
+* `get_leslie_r()` solves the Euler-Lotka equation with the slope of the
+  stock-recruitment function at the origin, the spawning output of
+  `get_ssb0()` (fecundity, `pzbm`) and the plus group. It used to evaluate
+  the stock-recruitment function at a spawning output of 1, ignore fecundity
+  and have no plus group, so its `r` and generation time change.
+* The survey biomass index uses the stock weight when the survey has a
+  selectivity of its own (`dat$selI` differs from the fishery's); with the
+  fishery's selectivity (the default) it still uses the catch weight.
+* spict is a suggested package: only the SPiCT rules, `condition_on_spict()`
+  and `get_spict_targets()` need it. `def_hcr_conscat()` and `def_hcr_index()`
+  no longer do.
+* `est_metrics()` is rewritten. A metric is a quantity with an optional
+  period, `<quantity>_<period>`: the quantities `catch`, `relcatch`, `cmsy`,
+  `aavc`, `aavb`, `risk`, `risk2`, `risk3` (ICES risk types 1-3), `riskssb`,
+  `bbmsy`, `ffmsy`, `trecov`, `t2risk`, `conv` over `all` (default),
+  `firstN`, `lastN`, `yN`, `amax`, `st` or `lt` projection years, e.g.
+  `"catch_first5"`, `"risk3_last10"`. The former names (`avRelCatch`,
+  `PBBlim`, `CMSY`, `AAVCnew`, ...) are dropped with a message. The rules
+  `"noF"` and `"refFmsy"` are no longer special: a rule without catch has a
+  catch of 0, and `relcatch` is relative to `ref.hcr` (default
+  `"refFmsy"`). Reference points are taken by year, from the replicate's
+  own `refs` where stored. New arguments `level`, `interval = "range"` (the
+  spread over the replicates instead of the confidence interval),
+  `ref.hcr`, `risk.limit`; new methods `print()` and `as.data.frame()`.
+  Missing reference points (e.g. `Blim`) are an error that names them.
+* `est_cons_mets()` samples the same replicates for all rules and passes
+  further arguments to `est_metrics()`.
+* `plot_iamse_tradeoff()` plots `c("catch", "risk")` by default and labels
+  the axes with the metric's description.
+
 * All functions are renamed to snake_case, e.g. check_dat(), run_mse(),
   init_pop(), advance_pop(), sim_pop(), plot_iamse_cw(); there are no aliases
   for the old names. Arguments and the elements of dat and set keep their

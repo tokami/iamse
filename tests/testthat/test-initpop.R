@@ -1,7 +1,6 @@
 ip.setup <- function(ns, spawning = NULL, SR = "bevholt", extra = list(),
                      f = 0.03, ny = 30, burnin = 0){
-    data("stocklist", package = "iamse", envir = environment())
-    d <- stocklist$mlh
+    d <- test_stock()
     d$CVlen <- 0.1; d$ny <- ny; d$ns <- ns; d$SR <- SR
     if(!is.null(spawning)) d$spawning <- spawning
     for(n in names(extra)) d[[n]] <- extra[[n]]

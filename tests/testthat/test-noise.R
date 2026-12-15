@@ -1,6 +1,5 @@
 noise.setup <- function(ns = 1, nysim = 6){
-    data("stocklist", package = "iamse", envir = environment())
-    d <- stocklist$mlh
+    d <- test_stock()
     d$CVlen <- 0.1; d$ny <- 20; d$ns <- ns
     dat <- check_dat(d, verbose = FALSE)
     set <- check_set()

@@ -257,7 +257,7 @@ plot_iamse_ts <- function(dat, set, resMSE, quant = "TSB", rel = FALSE,
 #'   The object must include columns with the names specified in `metrics`.
 #' @param metrics Character vector of length two specifying the names of the
 #'   metrics to plot on the x- and y-axes, respectively. Default is
-#'   `c("avRelCatch", "PBBlim")`. See [est_metrics()] for available metric
+#'   `c("catch", "risk")`. See [est_metrics()] for available metric
 #'   names.
 #' @param hcrs Optional character vector or numeric indices specifying which
 #'   HCRs to include in the trade-off plot. If `NA` (default), all HCRs in
@@ -306,7 +306,7 @@ plot_iamse_ts <- function(dat, set, resMSE, quant = "TSB", rel = FALSE,
 #'   Invisibly returns `NULL`.
 #'
 #' @export
-plot_iamse_tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
+plot_iamse_tradeoff <- function(mets, metrics = c("catch", "risk"),
                                hcrs=NA, plot.legend = NULL,
                                point.labels = NULL,
                                xlim = NULL, ylim = NULL,
@@ -374,8 +374,8 @@ plot_iamse_tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
         if(length(finitevals(var)) == 0){
             warning("None of the values of '", var, "' are finite; ",
                     "the panel is left empty.")
-            plot(0, 0, type = "n", xlab = if(is.null(xlab)) xvar else xlab,
-                 ylab = if(is.null(ylab)) yvar else ylab,
+            plot(0, 0, type = "n", xlab = if(is.null(xlab)) metric_label(xvar) else xlab,
+                 ylab = if(is.null(ylab)) metric_label(yvar) else ylab,
                  xaxt = "n", yaxt = "n", bty = "n")
             graphics::text(0, 0, paste0("'", var, "' undefined\nfor all HCRs"),
                            col = iamse_col("muted"))
@@ -415,8 +415,8 @@ plot_iamse_tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
     ## metric specific settings
     if(grepl("converged", xvar)) xlim <- c(0,100)
     if(grepl("converged", yvar)) ylim <- c(0,100)
-    if(is.null(xlab)) xlab <- xvar
-    if(is.null(ylab)) ylab <- yvar
+    if(is.null(xlab)) xlab <- metric_label(xvar)
+    if(is.null(ylab)) ylab <- metric_label(yvar)
 
     ## plot
     empty_panel(xlim, ylim, xlab = xlab, ylab = ylab, xaxt = xaxt, yaxt = yaxt)
@@ -434,10 +434,13 @@ plot_iamse_tradeoff <- function(mets, metrics = c("avRelCatch","PBBlim"),
 
     ## metric specific lines
     refc <- iamse_col("ref")
-    if(grepl("RelCatch|BBmsy", xvar)) abline(v=1,lty=2,col=refc)
-    if(grepl("RelCatch|BBmsy", yvar)) abline(h=1,lty=2,col=refc)
-    if(grepl("PBBlim|risk", xvar)) abline(v=0.05,lty=2,col=refc)
-    if(grepl("PBBlim|risk", yvar)) abline(h=0.05,lty=2,col=refc)
+    ## relative quantities at 1, risks at 5%
+    one <- "^(relcatch|cmsy|bbmsy|ffmsy)(_|$)"
+    risk <- "^risk[0-9a-z]*(_|$)"
+    if(grepl(one, xvar)) abline(v = 1, lty = 2, col = refc)
+    if(grepl(one, yvar)) abline(h = 1, lty = 2, col = refc)
+    if(grepl(risk, xvar)) abline(v = 0.05, lty = 2, col = refc)
+    if(grepl(risk, yvar)) abline(h = 0.05, lty = 2, col = refc)
 
     ## uncertainty
     for(i in 1:nms){
@@ -641,7 +644,7 @@ legacy_ts <- function(dat, set, resMSE, quant, trendline, uncert, med, hcrs,
 #' @examples
 #' \donttest{
 #' data(stocklist)
-#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' dat <- check_dat(stocklist$cod, verbose = FALSE)
 #' set <- check_set()
 #' set$nysim <- 10; set$nrep <- 10
 #' set$noise$time$R <- c(0.5, 0.3, 1)
@@ -715,7 +718,7 @@ plot_iamse_f <- function(dat, set, resMSE,
 #' @examples
 #' \donttest{
 #' data(stocklist)
-#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' dat <- check_dat(stocklist$cod, verbose = FALSE)
 #' set <- check_set()
 #' set$nysim <- 10; set$nrep <- 10
 #' set$noise$time$R <- c(0.5, 0.3, 1)

@@ -1,6 +1,5 @@
 test_that("the default historical F peaks at M of the exploited ages", {
-    data("stocklist", package = "iamse", envir = environment())
-    dat <- check_dat(stocklist$mlh, verbose = FALSE)
+    dat <- check_dat(test_stock(), verbose = FALSE)
     Ma <- as.numeric(matrix(dat$Msel[[1]], ncol = dat$ns) %*% dat$M[dat$ny, ])
     sela <- rowMeans(matrix(dat$sel[[1]], ncol = dat$ns))
     ## the smoothed effort shape peaks at ~1.01
@@ -17,7 +16,6 @@ test_that("the default historical F peaks at M of the exploited ages", {
 })
 
 test_that("stocklist does not set the survey hyperstability", {
-    data("stocklist", package = "iamse", envir = environment())
     for(st in stocklist){
         expect_false("beta" %in% names(st))
         expect_equal(check_dat(st, verbose = FALSE)$beta, 1)
@@ -25,8 +23,7 @@ test_that("stocklist does not set the survey hyperstability", {
 })
 
 test_that("check_dat sets depletion defaults that est_depletion accepts", {
-    data("stocklist", package = "iamse", envir = environment())
-    dat <- check_dat(stocklist$mlh, verbose = FALSE)
+    dat <- check_dat(test_stock(), verbose = FALSE)
     expect_equal(dat$depl.quant, "Bmsy")
     expect_equal(dat$depl.prob, 0.5)
 })
@@ -46,21 +43,23 @@ test_that("def_hcr_index rejects an unsupported assessment interval", {
 
 test_that("a single M is the average natural mortality of the adults", {
     data("stocklist", package = "iamse", envir = environment())
-    for(st in stocklist){
+    for(nm in names(stocklist)){
+        st <- stocklist[[nm]]
         dat <- check_dat(st, verbose = FALSE)
         Mg <- dat$M[1, 1] * dat$ns * as_age_season(dat$Msel[[1]])
-        expect_equal(adult_mean(Mg, dat$mat), st$M, tolerance = 1e-10)
-        ## younger fish have a higher M (Gislason)
-        expect_gt(Mg[1], st$M)
+        expect_equal(adult_mean(Mg, dat$mat), st$M, tolerance = 1e-10, label = nm)
+        ## younger fish have a higher M (Gislason), unless M is given at age
+        if(is.null(st$Msel)) expect_gt(Mg[1], st$M, label = nm)
+        else expect_equal(Mg, rep(st$M, length(Mg)), label = nm)
     }
     ## seasons: the same adult average
-    d <- stocklist$mlh; d$ns <- 4
+    d <- test_stock(); d$ns <- 4
     dat <- check_dat(d, verbose = FALSE)
     Mg <- dat$M[1, ][(seq_len(dat$asmax) - 1) %% 4 + 1] * 4 *
         as_age_season(dat$Msel[[1]])
     expect_equal(adult_mean(Mg, dat$mat), d$M, tolerance = 1e-10)
     ## without M: Gislason M at age as it is, M is its adult average
-    d <- stocklist$mlh; d$M <- NULL
+    d <- test_stock(); d$M <- NULL
     dat <- check_dat(d, verbose = FALSE)
     Mg <- dat$M[1, 1] * as_age_season(dat$Msel[[1]])
     expect_equal(Mg, get_msel(dat$Linf, dat$K, dat$mids, dat$plba,
@@ -70,8 +69,7 @@ test_that("a single M is the average natural mortality of the adults", {
 test_that("pollack Fmsy agrees with a per-recruit calculation", {
     ## with M = 0.282 for the adults, Fmsy was 0.03 when M was applied to
     ## age 0 and scaled down for older fish
-    data("stocklist", package = "iamse", envir = environment())
-    dat <- check_dat(stocklist$mlh, verbose = FALSE)
+    dat <- check_dat(test_stock(), verbose = FALSE)
     r <- est_ref_levels(dat, check_set())$ref[1, ]
     expect_gt(r$Fmsy, 0.2)
     expect_lt(r$Fmsy, 0.5)
@@ -86,8 +84,7 @@ test_that("the Fmsy search extends its bound and warns when Fmsy is undefined", 
 })
 
 test_that("an annual F vector is spread over the seasons", {
-    data(stocklist, package = "iamse", envir = environment())
-    d <- stocklist$mlh
+    d <- test_stock()
     d$ns <- 2; d$ny <- 10
     d$FM <- seq(0.1, 1, length.out = 10)
     dat <- check_dat(d, verbose = FALSE)
@@ -96,8 +93,7 @@ test_that("an annual F vector is spread over the seasons", {
 })
 
 test_that("weight at age follows lwb given per year with a single lwa", {
-    data(stocklist, package = "iamse", envir = environment())
-    d <- stocklist$mlh
+    d <- test_stock()
     d$ny <- 4
     d$lwb <- c(3, 3, 3.1, 3.1)
     dat <- check_dat(d, verbose = FALSE)
@@ -114,8 +110,7 @@ test_that("check_par() extends with the last value and cuts longer vectors", {
 })
 
 test_that("the length-based check_dat() pads a short M matrix", {
-    data("stocklist", package = "iamse", envir = environment())
-    d <- stocklist$mlh
+    d <- test_stock()
     d$ns <- 2
     d$M <- matrix(c(0.1, 0.2, 0.15, 0.25), 2, 2, byrow = TRUE)
     dat <- check_dat(d, verbose = FALSE)
@@ -126,8 +121,7 @@ test_that("the length-based check_dat() pads a short M matrix", {
 })
 
 test_that("observation periods longer than the history give a warning", {
-    data("stocklist", package = "iamse", envir = environment())
-    d <- stocklist$mlh
+    d <- test_stock()
     d$nyC <- d$ny + 5
     expect_warning(dat <- check_dat(d, verbose = FALSE), "nyC")
     expect_equal(dat$nyC, dat$ny)

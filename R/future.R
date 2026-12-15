@@ -50,7 +50,7 @@
 #' @examples
 #' \donttest{
 #' data(stocklist)
-#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' dat <- check_dat(stocklist$cod, verbose = FALSE)
 #' ## natural mortality increases by 50% over 10 projection years
 #' dat <- add_future(dat, nyears = 10, Mfac = seq(1.05, 1.5, length.out = 10))
 #' set <- check_set()

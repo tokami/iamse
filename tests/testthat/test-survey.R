@@ -6,8 +6,7 @@ hs.check <- function(i1, ib, q, beta){
 }
 
 test_that("survey hyperstability applies to the survey biomass (history)", {
-    data("stocklist", package = "iamse", envir = environment())
-    d <- stocklist$mlh
+    d <- test_stock()
     d$CVlen <- 0.1; d$ns <- 2; d$ny <- 20
     dat <- check_dat(d, verbose = FALSE)
     dat$beta <- 1   # explicit baseline
@@ -39,4 +38,29 @@ test_that("survey hyperstability applies to the survey biomass (projection)", {
     ## the index covers the history and the projection years
     expect_gt(length(o1[[1]]), s$dat$ny)
     for(i in seq_along(o1)) hs.check(o1[[i]], ob[[i]], s$dat$q, 0.5)
+})
+
+test_that("the survey biomass uses the catch weight only with the fishery's selectivity", {
+    expect_identical(survey_weight(1:3, 1:3, "w", "wF"), "wF")
+    expect_identical(survey_weight(rep(1, 3), 1:3, "w", "wF"), "w")
+    ## without noise and with the survey at the start of the year, before
+    ## the recruits: I = q * sum(N * selI * w)
+    d <- test_stock()
+    d$CVlen <- 0.15; d$ny <- 10
+    d$Ls50 <- 0.6 * d$Linf; d$Ls95 <- 0.7 * d$Linf   ## selection within groups
+    dat <- check_dat(d, verbose = FALSE)
+    expect_false(isTRUE(all.equal(dat$weight, dat$weightF)))
+    dat$surveyTimes <- 0
+    set <- check_set(); set$surveyBeforeRec <- TRUE; set$recordLast <- 0
+    set$burnin <- 0
+    set$errs <- list(time = get_errs(dat, set, 1:dat$ny),
+                     rep = get_errs(dat, set, 1, rep = TRUE))
+    for(own in c(FALSE, TRUE)){
+        if(own) dat$selI <- list(rep(1, dat$asmax))
+        ip <- init_pop(dat, set, verbose = FALSE)
+        ## TSBfinal = sum(N * weight): a flat survey selectivity of its own
+        ## gives q * TSB, the fishery's selectivity less
+        if(own) expect_equal(ip$obs$obsI[[1]], dat$q * ip$TSBfinal, tolerance = 1e-10)
+        else expect_true(all(ip$obs$obsI[[1]] < dat$q * ip$TSBfinal))
+    }
 })

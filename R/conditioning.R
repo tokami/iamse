@@ -495,6 +495,9 @@ check_spict_dat <- function(dat, set = NULL, fit, verbose = TRUE){
 #'
 #' @export
 get_spict_targets <- function(fit, dat, set = NULL, verbose = TRUE){
+    if(!requireNamespace("spict", quietly = TRUE))
+        stop("get_spict_targets() needs the package 'spict'. Install it from ",
+             "GitHub: DTUAqua/spict/spict.", call. = FALSE)
 
     ali <- check_spict_dat(dat, set, fit, verbose = verbose)
 

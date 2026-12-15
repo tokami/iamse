@@ -49,7 +49,7 @@ and the catch, index and effort observations. \code{\link[=run_mse]{run_mse()}} 
 per replicate and projects the result with \code{\link[=advance_pop]{advance_pop()}}.
 }
 \examples{
-dat <- check_dat(stocklist$mlh, verbose = FALSE)
+dat <- check_dat(stocklist$cod, verbose = FALSE)
 pop <- init_pop(dat, check_set(), verbose = FALSE)
 rowSums(pop$CW)
 

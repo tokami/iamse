@@ -70,7 +70,7 @@ Fishing mortality increases over the years.
 
 ```{r}
 data(stocklist)
-d <- stocklist$mlh
+d <- stocklist$cod
 ny <- 45
 d$ny <- ny
 d$Ls50 <- ifelse(seq_len(ny) <= 20, 30, 38)

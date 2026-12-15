@@ -68,7 +68,7 @@
 #' @examples
 #' \donttest{
 #' data(stocklist)
-#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' dat <- check_dat(stocklist$cod, verbose = FALSE)
 #' dat <- est_ref_levels(dat)
 #' dat$ref[1, ]
 #' }
@@ -341,7 +341,7 @@ ref_dat <- function(dat, get.final = FALSE){
 #'   of `FM`.
 #'
 #' @examples
-#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' dat <- check_dat(stocklist$cod, verbose = FALSE)
 #' ## spawning potential ratio at F = 0.2
 #' sbr(0.2, dat) / sbr(0, dat)
 #' ## yield per recruit curve

@@ -1,6 +1,5 @@
 ref.setup <- function(ns = 2){
-    data("stocklist", package = "iamse", envir = environment())
-    dat0 <- stocklist$mlh
+    dat0 <- test_stock()
     dat0$CVlen <- 0.1
     dat0$ns <- ns
     dat <- check_dat(dat0, verbose = FALSE)
@@ -116,8 +115,7 @@ test_that("MSY equals the long-term surplus production at Fmsy", {
 
 eq.sim <- function(ns, spawning, pzbm, SR = "bevholt", extra = list(),
                    f = 0.03, ny = 100){
-    data("stocklist", package = "iamse", envir = environment())
-    d <- stocklist$mlh
+    d <- test_stock()
     d$CVlen <- 0.1; d$ns <- ns; d$pzbm <- pzbm
     d$spawning <- spawning; d$SR <- SR
     for(n in names(extra)) d[[n]] <- extra[[n]]
@@ -153,8 +151,7 @@ test_that("sim_pop starts at the equilibrium for F", {
 })
 
 test_that("eq_rec_cpp matches the closed-form Beverton-Holt equilibrium", {
-    data("stocklist", package = "iamse", envir = environment())
-    d <- stocklist$mlh
+    d <- test_stock()
     d$CVlen <- 0.1; d$ns <- 1
     dat <- check_dat(d, verbose = FALSE)
     datx <- ref_dat(dat)
@@ -193,8 +190,7 @@ test_that("est_ref_levels works for any subset of reference levels", {
 })
 
 test_that("est_productivity() gives one curve per combination of time-varying processes", {
-    data("stocklist", package = "iamse", envir = environment())
-    d <- stocklist$mlh; d$ny <- 10; d$ns <- 2
+    d <- test_stock(); d$ny <- 10; d$ns <- 2
     dat <- check_dat(d, verbose = FALSE)
     set <- check_set()
     set$refYears <- 60
@@ -222,8 +218,7 @@ test_that("est_productivity() gives one curve per combination of time-varying pr
 })
 
 test_that("weight and steepness given per year make periods of their own", {
-    data(stocklist, package = "iamse", envir = environment())
-    d <- stocklist$mlh
+    d <- test_stock()
     d$ny <- 10
     d$lwa <- c(rep(d$lwa, 5), rep(0.8 * d$lwa, 5))
     d$h <- c(rep(0.8, 7), rep(0.6, 3))
@@ -241,8 +236,7 @@ test_that("weight and steepness given per year make periods of their own", {
 })
 
 test_that("the projection uses the weight and steepness of the last year", {
-    data(stocklist, package = "iamse", envir = environment())
-    d <- stocklist$mlh
+    d <- test_stock()
     d$ny <- 10
     d$lwa <- c(rep(d$lwa, 9), 0.5 * d$lwa)
     dat <- check_dat(d, verbose = FALSE)
@@ -259,8 +253,7 @@ test_that("the projection uses the weight and steepness of the last year", {
 })
 
 test_that("errors of the historical period in set$errs do not break the refs", {
-    data(stocklist, package = "iamse", envir = environment())
-    d <- stocklist$mlh
+    d <- test_stock()
     d$ny <- 20
     dat <- check_dat(d, verbose = FALSE)
     set <- check_set()

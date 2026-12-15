@@ -11,69 +11,118 @@ est_metrics(
   mets = "all",
   gen.time = NULL,
   nysim = NULL,
-  kobe.probs = c(0.25, 0.5, 0.75)
+  kobe.probs = c(0.25, 0.5, 0.75),
+  level = 0.95,
+  interval = c("ci", "range"),
+  ref.hcr = "refFmsy",
+  risk.limit = 0.05
 )
 }
 \arguments{
-\item{mse}{MSE results, see \code{\link[=run_mse]{run_mse()}}; for many metrics only the
+\item{mse}{MSE results, see \code{\link[=run_mse]{run_mse()}}; for many purposes only the
 converged replicates (see \code{\link[=get_converged]{get_converged()}}).}
 
-\item{dat}{Data list with reference points (\code{dat$ref}, with \code{Blim} for
-the risk metrics), see \code{\link[=est_ref_levels]{est_ref_levels()}}.}
+\item{dat}{Data list with reference points (\code{dat$ref}), see
+\code{\link[=est_ref_levels]{est_ref_levels()}}. The risk metrics need \code{Blim} (\code{riskssb}: \code{SSBlim}),
+e.g. \code{dat$ref$Blim <- 0.2 * dat$ref$B0}.}
 
-\item{set}{Settings list, see \code{\link[=check_set]{check_set()}}; gives the number of
-projection years. Default \code{NULL}: derived from the advice tables.}
+\item{set}{Settings list, see \code{\link[=check_set]{check_set()}}; not needed (the number of
+projection years follows from \code{mse}). Default \code{NULL}.}
 
-\item{mets}{Character vector of the metrics to estimate, or \code{"all"}
-(default). The main ones, over all projection years:
+\item{mets}{Character vector of metrics, \verb{<quantity>} or
+\verb{<quantity>_<period>}, or \code{"all"} (default: every quantity over all
+projection years). Quantities, per replicate over the years of the
+period:
 \describe{
-\item{\code{"catch"}}{Annual catch, pooled over the years and
-replicates.}
-\item{\code{"risk"}}{Probability that the total biomass is below
-\eqn{B_{lim}}, averaged over the years.}
-\item{\code{"aavc"}}{Average annual variation of the catch, the sum of the
-absolute changes over the sum of the catches.}
+\item{\code{catch}}{Mean annual catch.}
+\item{\code{relcatch}}{Catch relative to the rule \code{ref.hcr} (by default
+\code{"refFmsy"}) in the same replicate: the ratio of the summed catches.}
+\item{\code{cmsy}}{Mean annual catch relative to MSY.}
+\item{\code{aavc}, \code{aavb}}{Average annual variation of the catch (of the
+total biomass): the sum of the absolute changes from one year to
+the next over the sum of the values.}
+\item{\code{risk}}{Probability that the total biomass is below
+\eqn{B_{lim}}, averaged over the years (ICES risk type 1).}
+\item{\code{risk2}}{Probability that the total biomass falls below
+\eqn{B_{lim}} at least once (ICES risk type 2).}
+\item{\code{risk3}}{The highest annual probability of being below
+\eqn{B_{lim}} (ICES risk type 3).}
+\item{\code{riskssb}}{As \code{risk} for the spawning biomass and \code{SSBlim}.}
+\item{\code{bbmsy}, \code{ffmsy}}{Median of \eqn{B/B_{MSY}}, \eqn{F/F_{MSY}}
+(total biomass, annual F).}
+\item{\code{trecov}}{Years until the total biomass first reaches
+\eqn{B_{MSY}}; the length of the period if it does not.}
+\item{\code{t2risk}}{Years until the annual risk falls below \code{risk.limit}
+(bootstrap over the replicates).}
+\item{\code{conv}}{Proportion of the assessments that converged.}
 }
-Further families, as \verb{<metric><period>}: \verb{CMSY*} the catch relative to
-that of the rule \code{"refFmsy"} (needs that rule); \verb{PBBlim*} the risk;
-\verb{AAVC*}, \verb{AAVB*} the variation of catch and biomass; \verb{BBmsy*}, \verb{FFmsy*}
-the quantiles \code{kobe.probs} of \eqn{B/B_{MSY}} and \eqn{F/F_{MSY}}; and
-\code{t2risk5}, \code{t2bmsy}, \code{t2btrigger}, \code{timeBmsy} the years until the risk
-falls below 5\% or the biomass recovers to \eqn{B_{MSY}} or
-\eqn{B_{MSY}/2}. The suffix gives the years: e.g. \code{first10}, \code{last5},
-\code{amax} (the first \code{amax} years), \code{new} (all projection years), \code{new_st}
-and \code{new_lt} (the short and long term, see \code{gen.time}). Unknown names are
-dropped with a message.}
+Periods (relative to the first projection year): none or \code{all} (the
+whole projection), \code{firstN}, \code{lastN} (the first or last \code{N} years),
+\code{yN} (year \code{N} only), \code{amax} (the first \code{dat$amax} years), \code{st}, \code{lt}
+(short and long term, see \code{gen.time}). E.g. \code{"catch_first5"},
+\code{"risk3_last10"}, \code{"bbmsy_y20"}.}
 
-\item{gen.time}{Generation time in years. If given, the short term is the
-first \code{2 * gen.time} years and the long term the last \code{2 * gen.time}
-years; otherwise the first 5 and the last 11 years. Default \code{NULL}.}
+\item{gen.time}{Generation time in years, for the periods \code{st} (first
+\code{2 * gen.time} years) and \code{lt} (last \code{2 * gen.time} years). Without it,
+the first 5 and the last 11 years. Default \code{NULL}.}
 
-\item{nysim}{Number of projection years; overrides the one of \code{set}.
-Default \code{NULL}.}
+\item{nysim}{Number of projection years to evaluate (the first
+\code{nysim}). Default \code{NULL}: all.}
 
-\item{kobe.probs}{Quantiles over the replicates reported for the status
-metrics \verb{BBmsy*}, \verb{FFmsy*}. Default \code{c(0.25, 0.5, 0.75)}.}
+\item{kobe.probs}{Quantiles over the replicates reported for \code{bbmsy},
+\code{ffmsy} and \code{trecov}. Default \code{c(0.25, 0.5, 0.75)}.}
+
+\item{level}{Confidence level of the intervals. Default \code{0.95}.}
+
+\item{interval}{\code{"ci"} (default): the confidence interval of the
+estimate, which narrows with more replicates; \code{"range"}: the central
+\code{level} range of the values of the replicates, i.e. the spread of the
+outcomes. For \code{catch}, \code{relcatch}, \code{cmsy}, \code{aavc}, \code{aavb}, \code{risk},
+\code{risk2}, \code{riskssb} and \code{conv}.}
+
+\item{ref.hcr}{Id of the rule that \code{relcatch} is relative to. Default
+\code{"refFmsy"}.}
+
+\item{risk.limit}{Risk below which the stock counts as recovered in
+\code{t2risk}. Default \code{0.05}.}
 }
 \value{
 An object of class \code{"met"}: a list with one matrix per rule, with
 one row per metric and the columns \code{loCI}, \code{mu}, \code{upCI} (lower bound,
-estimate, upper bound), \code{se} (standard error) and \code{n} (number of
-replicates). For the quantile metrics the three first columns are the
-quantiles \code{kobe.probs}. See \code{\link[=plot_iamse_tradeoff]{plot_iamse_tradeoff()}}.
+estimate, upper bound), \code{se} (standard error of the mean over the
+replicates) and \code{n} (number of replicates). For \code{bbmsy}, \code{ffmsy},
+\code{trecov} the three first columns are the quantiles \code{kobe.probs}. See
+\code{\link[=as.data.frame.met]{as.data.frame.met()}}, \code{\link[=plot_iamse_tradeoff]{plot_iamse_tradeoff()}}.
 }
 \description{
 \code{est_metrics()} summarises the performance of every harvest
-control rule over the replicates of an MSE: the catch, the risk of the
-biomass falling below \eqn{B_{lim}}, the variability of the catch, the
-status relative to the MSY reference points and recovery times.
+control rule over the replicates of an MSE: catch, risk, variability,
+stock status and recovery, each over a period of the projection.
 }
 \details{
-Catch metrics are summarised by the Hodges-Lehmann estimate and
-its 95\% confidence interval (Wilcoxon test), probabilities by a
-proportion and its 95\% (Wilson) confidence interval. The rule \code{"noF"}
-gets a catch of 0 and \code{"refFmsy"} a relative catch of 1.
+The reference points are those stored with each replicate
+(\code{refs}, see \code{\link[=run_mse]{run_mse()}}), otherwise \code{dat$ref}, by year.
+
+Summaries over the replicates: \code{catch}, \code{relcatch}, \code{cmsy}, \code{aavc},
+\code{aavb} by the Hodges-Lehmann estimate (pseudo-median) and its confidence
+interval (Wilcoxon signed-rank test); probabilities (\code{risk}, \code{risk2},
+\code{riskssb}, \code{conv}) by the mean and the Wilson interval; \code{risk3} by the
+proportion in the year with the highest risk and its Wilson interval;
+\code{bbmsy}, \code{ffmsy}, \code{trecov} by the quantiles \code{kobe.probs}; \code{t2risk} by
+the median and the \code{level} range of 500 bootstrap samples. A rule
+without catch has \code{catch}, \code{relcatch}, \code{aavc} of 0.
+}
+\examples{
+\dontrun{
+dat$ref$Blim <- 0.2 * dat$ref$B0
+mets <- est_metrics(res, dat, mets = c("catch", "risk", "risk3_first10",
+                                       "aavc", "bbmsy_last5"))
+mets
+as.data.frame(mets)
+}
+
 }
 \seealso{
-\code{\link[=run_mse]{run_mse()}}, \code{\link[=get_converged]{get_converged()}}, \code{\link[=plot_iamse_tradeoff]{plot_iamse_tradeoff()}}
+\code{\link[=run_mse]{run_mse()}}, \code{\link[=get_converged]{get_converged()}}, \code{\link[=plot_iamse_tradeoff]{plot_iamse_tradeoff()}},
+\code{\link[=est_cons_mets]{est_cons_mets()}}
 }

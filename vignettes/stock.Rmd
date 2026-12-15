@@ -42,9 +42,11 @@ library(iamse)
 
 There are three ways to start:
 
-- **An example stock.** `stocklist` has three stocks with a fast (`flh`),
-  medium (`mlh`, pollack) and slow (`slh`) life history:
-  `dat <- check_dat(stocklist$mlh)`.
+- **An example stock.** `stocklist` has three species from FishBase at the
+  extremes of the fast-slow continuum, European anchovy (`anchovy`),
+  Atlantic cod (`cod`) and orange roughy (`roughy`), and the generic
+  short-, medium- and long-lived stocks of Wiedenmann et al. (2017)
+  (`short`, `medium`, `long`): `dat <- check_dat(stocklist$cod)`.
 - **FishBase.** `fishbase_stock()` looks up growth, length-weight
   relationship, maturity, maximum age and natural mortality of a species
   (it needs the package *rfishbase*). The attribute `"sources"` says where

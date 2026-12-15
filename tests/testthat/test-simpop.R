@@ -5,8 +5,7 @@ test_that("sim_pop() clamps set$refYearsMSY to the simulated years", {
     ## (as in the tests' setups) left refYearsMSY = 100 > refYears = 30, and
     ## Rcpp's tail() read 70 values before the start of SP: the yield, and
     ## so Fmsy, differed from call to call with identical inputs
-    data("stocklist", package = "iamse", envir = environment())
-    d0 <- stocklist$mlh
+    d0 <- test_stock()
     d0$ns <- 2
     dat <- check_dat(d0, verbose = FALSE)
     set <- check_set()

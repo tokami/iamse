@@ -111,9 +111,11 @@ maturity, is the biomass-weighted maturity \eqn{E[w m] / E[w]}, so that
 \code{weight * matw} is the mean spawning biomass of a fish of the group.
 All spawning biomasses use \code{matw}; \code{mat} stays the proportion mature
 (used for the observations and to scale \code{M}). Without length-based
-maturity, \code{matw} is \code{mat}. The survey biomass index uses \code{weightF},
-i.e. it is exact if the survey has the selectivity of the fishery (the
-default of \code{selI}).
+maturity, \code{matw} is \code{mat}. The survey biomass index uses \code{weightF}
+if the survey has the selectivity of the fishery of the year (the
+default of \code{selI}), and \code{weight} if it has a selectivity of its own:
+\code{selI} is at age, so the survey is assumed not to select within an
+age-season group.
 
 Fecundity: \code{dat$fecun} is the relative fecundity per unit of mature
 biomass (default 1), a single value, one value per age (0 to \code{amax}) or per
@@ -125,7 +127,7 @@ parameterised by steepness, only the pattern over ages matters; with
 output.
 }
 \examples{
-dat <- check_dat(stocklist$mlh, verbose = FALSE)
+dat <- check_dat(stocklist$cod, verbose = FALSE)
 c(ny = dat$ny, ns = dat$ns, amax = dat$amax)
 
 }

@@ -2,8 +2,7 @@
 ## sum(N * w * mat * fecun * exp(-pzbm * Z)); the reported SSB excludes it.
 
 fec.dat <- function(fecun = NULL, ns = 1){
-    data(stocklist, package = "iamse", envir = environment())
-    d <- stocklist$mlh
+    d <- test_stock()
     d$ns <- ns
     d$ny <- 20
     d$fecun <- fecun

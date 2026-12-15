@@ -37,7 +37,7 @@ seasonal and changing stocks.
 
 ```{r overview, echo = FALSE, message = FALSE, fig.width = 8, fig.height = 6, fig.alt = "Fishing mortality, catch and total biomass of a simulated stock over 50 historical and 25 projection years, with the median and quantile bands of three harvest control rules in the projection."}
 library(iamse)
-dat <- check_dat(stocklist$mlh, verbose = FALSE)
+dat <- check_dat(stocklist$cod, verbose = FALSE)
 set <- check_set()
 set$nysim <- 25
 set$nrep  <- 50
@@ -108,7 +108,7 @@ The figure above comes from this code:
 library(iamse)
 
 ## the stock: life history of an example stock, completed by check_dat()
-dat <- check_dat(stocklist$mlh)
+dat <- check_dat(stocklist$cod)
 
 ## the settings: 25 projection years, 50 replicates and some noise
 set <- check_set()

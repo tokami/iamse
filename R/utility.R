@@ -108,8 +108,6 @@ combine_res_mse <- function(x){
 }
 
 
-
-
 #' Converged replicates of an MSE
 #'
 #' @description `get_converged()` keeps the replicates in which the
@@ -176,9 +174,6 @@ get_converged <- function(mse, convyears = "all", convhcrs = "all", out = 0, ver
         if(is.null(dim(indlist2))) indlist2 <- matrix(indlist2, ncol = 1)
 
         ## ## across hcrs and scens
-        ## tmp <- lapply(indlist, function(x) do.call(cbind,x[convhcrs]))
-        ## tmp2 <- do.call(cbind, tmp)
-        ## print(5*length(which(apply(tmp2, 1, all))))
         inds <- which(apply(indlist2,1,all))
 
         if(verbose)
@@ -683,7 +678,6 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
 }
 
 
-
 #' Estimate depletion under alternative fishing mortalities
 #'
 #' `est_depletion()` evaluates the depletion level (typically biomass relative
@@ -797,9 +791,6 @@ est_depletion <- function(dat, set=NULL, fmin = 0.0001,
     }
 
 
-    ## opt <- nlminb(log(5), fn, lower = log(fmin), upper = log(fmax), frel = frel, depl = depl,
-    ##               depl.prob = depl.prob,
-    ##               nrep = nrep, dat = dat, set=set, errs=errs, outopt = outopt, optFn = 1)
     if(do.opt){
         opt <- stats::optimize(fn, c(log(fmin),log(fmax)), frel = frel, depl = depl,
                                depl.prob = depl.prob,
@@ -827,7 +818,6 @@ est_depletion <- function(dat, set=NULL, fmin = 0.0001,
 
     return(dat)
 }
-
 
 
 #' Estimate production curves
@@ -873,7 +863,7 @@ est_depletion <- function(dat, set=NULL, fmin = 0.0001,
 #' @examples
 #' \donttest{
 #' data(stocklist)
-#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' dat <- check_dat(stocklist$cod, verbose = FALSE)
 #' pr <- est_productivity(dat, nf = 30, plot = FALSE)
 #' pr$blim
 #' }
@@ -951,7 +941,6 @@ est_productivity <- function(dat, set = NULL, stochastic = TRUE,
 }
 
 
-
 #' Patterns of historical fishing mortality
 #'
 #' @description `f_pat()` returns a stylised history of the annual fishing
@@ -991,7 +980,6 @@ f_pat <- function(fmax, fscen = 1) {
            })
     return(fs)
 }
-
 
 
 #' Baranov catch equation
@@ -1138,7 +1126,6 @@ pred_catch <- function(logFM,
 }
 
 
-
 #' Solve for fishing mortality corresponding to a target TAC
 #'
 #' `get_f()` finds the fishing mortality (FM) that produces a given total
@@ -1257,7 +1244,6 @@ get_f <- function(TAC,
                   lower = -10, upper = upper,
                   control = list(rel.tol = 1e-3))
 
-    ##    print(paste0("obj: ",round(opt$objective,2), "- fm: ",round(exp(opt$par),3)))
     return(exp(opt$par))
 }
 
@@ -1282,13 +1268,7 @@ get_sel <- function(L50, L95, mids, plba) {
     sel <- vector("list", n)
     for(i in 1:n){
         selL <- (1 /(1 + exp(-log(19)*(mids - L50[i])/(L95[i] - L50[i]))))
-        ## dims <- dim(plba)
-        ## selA <- matrix(NA, ncol = dims[3], nrow = dims[1])
-        ## for(j in 1:dim(plba)[3]){
-        ##     selA[,j] <- apply(t(plba[,,j]) * selL, 2, sum)
-        ## }
         selA <- apply(t(plba) * selL, 2, sum)
-        ##        selA[1] <- 1e-9 # it should be zero for age 0
         sel[[i]] <- selA
     }
     return(sel)
@@ -1313,13 +1293,7 @@ get_mat <- function(Lm50, Lm95, mids, plba) {
     ## maturity at length
     matL <- (1 /(1 + exp(-log(19)*(mids - Lm50)/(Lm95 - Lm50))))
     ## maturity at age
-    ## dims <- dim(plba)
-    ## matA <- matrix(NA, ncol = dims[3], nrow = dims[1])
-    ## for(i in 1:dim(plba)[3]){
-    ##     matA[,i] <- apply(t(plba[,,i]) * matL, 2, sum)
-    ## }
     matA <- apply(t(plba) * matL, 2, sum)
-    ##   matA <- c(1e-9,matA[-1])
     return(matA)
 }
 
@@ -1397,11 +1371,6 @@ get_msel <- function(Linf, K, mids, plba, a = 0.55, b = 1.61, c = 1.44,
             selL[mids < 10] <- exp(a[i] - b[i] * log(10) + c[i] * log(Linf) + log(K))
         }
 
-        ## dims <- dim(plba)
-        ## selA <- matrix(NA, ncol = dims[3], nrow = dims[1])
-        ## for(j in 1:dim(plba)[3]){
-        ##     selA[,j] <- apply(t(plba[,,j]) * selL, 2, sum)
-        ## }
         selA <- apply(t(plba) * selL, 2, sum)
         if(scale){
             maxM <- max(selA)
@@ -1412,8 +1381,6 @@ get_msel <- function(Linf, K, mids, plba, a = 0.55, b = 1.61, c = 1.44,
     }
     return(sel)
 }
-
-
 
 
 #' Calculate spawning stock biomass at F = 0 (SSB0)
@@ -1468,7 +1435,6 @@ get_ssb0 <- function (M, mat, weight, fecun = 1,
     ZAA <-  M + FM
 
     NAAS <- init_dist_r(M, FM=FM, ns, asmax, indage0, spawning, R0)
-    ##    print(NAAS)
 
     ## SSB0 season dependent: the season loop of the operating model from
     ## season 1 to the start of `season`, including the recruits of the
@@ -1538,9 +1504,6 @@ rec_func <- function(h, SSBPR0, SSB,  R0 = 1e6, method = "bevholt", bp = 0,
         beta <- (5*h-1) / (4*h*R0)
         rec <- SSB / (alpha + beta * SSB)
     }else if(method == "ricker"){
-        ## beta <- log(5 * h) / (0.8 * R0)
-        ## alpha <- exp(beta * R0)/SSBPR0
-        ## rec <- alpha * SSB * exp(-beta * SSB)
         rec <- bp * SSB * exp(-beta * SSB)
     }else if(method == "average"){
         rec <- rep(R0, length(SSB))
@@ -1554,7 +1517,6 @@ rec_func <- function(h, SSBPR0, SSB,  R0 = 1e6, method = "bevholt", bp = 0,
 
     return (rec)
 }
-
 
 
 #' Equilibrium age-season distribution of a population
@@ -1640,82 +1602,90 @@ check_par <- function(x, n){
 }
 
 
-##' Intrinsic growth rate and generation time from a Leslie matrix
+##' Intrinsic growth rate and generation time
 ##'
 ##' @description `get_leslie_r()` estimates the intrinsic rate of
-##'     population increase \eqn{r} (the log of the dominant eigenvalue of
-##'     an annual Leslie matrix) and the generation time (the mean age of
-##'     the spawners in the unfished stock), with the natural mortality of
-##'     the last historical year. Useful e.g. as priors of a surplus
-##'     production model.
+##'     population increase \eqn{r} and the generation time of the stock,
+##'     with the natural mortality of the last historical year. Useful e.g.
+##'     as priors of a surplus production model.
 ##'
 ##' @param dat Data list, see [check_dat()].
 ##'
-##' @details Adapted from the package SPMpriors of Henning Winker.
+##' @details \eqn{r} is the growth rate of the unfished stock at a low
+##'     spawning output, where recruitment is the slope \eqn{\alpha} of the
+##'     stock-recruitment function at the origin times the spawning output
+##'     (for the Beverton-Holt function \eqn{\alpha = 4h / ((1 - h)
+##'     SSBPR_0)}). It solves the Euler-Lotka equation
+##'     \deqn{1 = \alpha \sum_a e^{-r a} l_a f_a}
+##'     over the age-season groups, with \eqn{l_a} the unfished survival of
+##'     a recruit to the age \eqn{a} of the group at the start of the year
+##'     and \eqn{f_a} its spawning output (weight, spawning maturity,
+##'     fecundity, discounted by `pzbm`), the same per-recruit quantities as
+##'     in [get_ssb0()]; the plus group sums over all ages it holds. This is
+##'     the dominant eigenvalue of an annual Leslie matrix with a plus group,
+##'     \eqn{\lambda = e^r}. At \eqn{r = 0} the equation is \eqn{\alpha
+##'     SSBPR_0 = 1}: a Beverton-Holt stock with steepness 0.2 does not grow.
+##'
+##'     The generation time is the mean age of the spawners of the unfished
+##'     stock (weighted by spawning output). Adapted from the package
+##'     SPMpriors of Henning Winker.
+##'
+##'     A stock-recruitment function without a finite slope at the origin
+##'     (`"average"`) has no intrinsic growth rate: `r` is `NA`.
 ##'
 ##' @return A list with `r`, the intrinsic growth rate (per year), and `gt`,
 ##'     the generation time (years).
 ##'
+##' @examples
+##' dat <- check_dat(stocklist$cod, verbose = FALSE)
+##' get_leslie_r(dat)
+##'
 ##' @export
 get_leslie_r <- function(dat){
 
-    MAA <- dat$M[nrow(dat$M),] * dat$Msel[[1]]
-    FM <- 0
     ns <- dat$ns
     asmax <- dat$asmax
-    indage0 <- dat$indage0
-    spawning <- dat$spawning
-    R0 <- dat$R0
-    weight <- dat$weight
-    mat <- spawn_mat(dat)
-    fecun <- dat$fecun
-    season <- 1
-
-    ## mean spawner weight at age, discounted by the mortality before
-    ## spawning (unfished)
+    MAA <- dat$M[nrow(dat$M), ] * dat$Msel[[1]]
     pzbm <- if(is.null(dat$pzbm)) 0 else dat$pzbm
-    swt <- weight * mat * exp(-pzbm * MAA)
 
-    ZAA <- MAA + FM
-    NAAS <- init_dist_r(MAA, FM = FM, ns, asmax, indage0, spawning, R0)
-    while(season > 1){
-        NAAS <- NAAS * exp(-ZAA)
-        NAAS[asmax] <- NAAS[asmax] + NAAS[asmax - 1]
-        for(as in (asmax - 1):2) NAAS[as] <- NAAS[as - 1]
-        season <- season - 1
+    ## unfished numbers per recruit at the start of the year, and the
+    ## spawning output of an individual (as in get_ssb0())
+    nper <- init_dist_r(MAA, FM = 0, ns, asmax, dat$indage0, dat$spawning, 1)
+    spo <- dat$weight * spawn_mat(dat) * fecun_of(dat) * exp(-pzbm * MAA)
+    if(is.matrix(spo)) spo <- spo[, ncol(spo)]
+    ssbpr0 <- sum(nper * spo)
+
+    ## age of the groups at spawning (time since birth)
+    age <- (seq_len(asmax) - 1 + pzbm) / ns
+    ## the plus group: individuals of all ages >= age[asmax], surviving
+    ## exp(-ns * MAA[asmax]) per year
+    pplus <- exp(-ns * MAA[asmax])
+
+    ## recruits per spawning output at low stock size (at the scale of the
+    ## stock: breakpoints are absolute)
+    R0 <- dat$R0[length(dat$R0)]
+    S <- 1e-10 * ssbpr0 * R0
+    alpha <- rec_func(dat$h[length(dat$h)], ssbpr0, S, R0, dat$SR, dat$bp,
+                      dat$recBeta, dat$recGamma, dat$recAlpha) / S
+    if(identical(dat$SR, "average") || !is.finite(alpha) || alpha <= 0)
+        return(list(r = NA_real_,
+                    gt = sum(age * nper * spo) / ssbpr0))
+
+    el <- function(r){
+        disc <- exp(-r * age)
+        disc[asmax] <- disc[asmax] * (1 - pplus) / (1 - pplus * exp(-r))
+        alpha * sum(disc * nper * spo) - 1
     }
-    NAAS[1] <- R0
-    NAAS <- NAAS / R0
+    lower <- max(log(pplus), -10) + 1e-8
+    upper <- 1
+    while(el(upper) > 0 && upper < 100) upper <- upper * 2
+    r <- stats::uniroot(el, c(lower, upper), tol = 1e-12)$root
 
-    ##  compute unfished Spawning biomass per recruit (SBR0)
-    ssb0 <- get_ssb0(MAA,
-                     mat, weight, fecun,
-                     asmax, ns, spawning,
-                     R0, indage0, season, pzbm = pzbm)
-    ssbpr0 <- ssb0 / R0
-    ## ssbpr0 <- sum(NAAS * weight * mat) ## same
-
-    R <- rec_func(dat$h, ssbpr0, 1, dat$R0, dat$SR, dat$bp,
-                 dat$recBeta, dat$recGamma, dat$recAlpha)
-
-    ## Make Leslie matrix
-    lm <- mat.or.vec(dat$amax+1, dat$amax+1)
-    lm[1,] <- R * as.numeric(by(swt, dat$as2a, mean))
-
-    ## fill rest of Matrix with Survival
-    maa.annual <- as.numeric(by(MAA, dat$as2a, sum))
-    for(i in 2:dat$amax){
-        lm[i,(i-1)] <- exp(-maa.annual[i-1])
-    }
-
-    ## Net reproductive rate
-    nrr <- sum(NAAS * swt)
-
-    ## Intrinsic rate of population increase and generation time
-    res <- list(r = log(as.numeric(eigen(lm)$values[1])),
-                gt = sum(as.vector(t(dat$ages)) * NAAS * swt) / nrr)
-
-    return(res)
+    ## generation time: mean age of the spawners; the plus group at its mean
+    ## age, age[asmax] + pplus / (1 - pplus)
+    agep <- age
+    agep[asmax] <- age[asmax] + pplus / (1 - pplus)
+    list(r = r, gt = sum(agep * nper * spo) / ssbpr0)
 }
 
 
@@ -1989,7 +1959,6 @@ adult_mean <- function(x, mat){
 }
 
 
-
 #' Number of years with operating model conditions
 #'
 #' @description The historical years and, if the per-year inputs reach
@@ -2178,4 +2147,24 @@ ref_years_msy <- function(set){
 #' @keywords internal
 mc_cores <- function(ncores){
     if(.Platform$OS.type == "windows") 1L else as.integer(max(1, ncores))
+}
+
+
+#' Weight at age in a survey biomass index
+#'
+#' @description The mean weight of the fish of each age-season group that a
+#'   survey catches. With the selectivity of the fishery (the default of
+#'   `dat$selI`), that is the weight of the caught fish `weightF`, which
+#'   accounts for the selection within the group (\eqn{E[s w] / E[s]}, see
+#'   [check_dat()]). A survey selectivity of its own is given at age, with
+#'   nothing known within a group, so the survey catches the group's mean
+#'   weight `weight`.
+#'
+#' @param selI Survey selectivity, one value per age-season group.
+#' @param sel Fishery selectivity of the year (without noise).
+#' @param weight,weightF Stock and catch weight of the year.
+#' @return `weightF` or `weight`.
+#' @keywords internal
+survey_weight <- function(selI, sel, weight, weightF){
+    if(isTRUE(all.equal(as.numeric(selI), as.numeric(sel)))) weightF else weight
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/utility.R
 \name{get_leslie_r}
 \alias{get_leslie_r}
-\title{Intrinsic growth rate and generation time from a Leslie matrix}
+\title{Intrinsic growth rate and generation time}
 \usage{
 get_leslie_r(dat)
 }
@@ -15,12 +15,36 @@ the generation time (years).
 }
 \description{
 \code{get_leslie_r()} estimates the intrinsic rate of
-population increase \eqn{r} (the log of the dominant eigenvalue of
-an annual Leslie matrix) and the generation time (the mean age of
-the spawners in the unfished stock), with the natural mortality of
-the last historical year. Useful e.g. as priors of a surplus
-production model.
+population increase \eqn{r} and the generation time of the stock,
+with the natural mortality of the last historical year. Useful e.g.
+as priors of a surplus production model.
 }
 \details{
-Adapted from the package SPMpriors of Henning Winker.
+\eqn{r} is the growth rate of the unfished stock at a low
+spawning output, where recruitment is the slope \eqn{\alpha} of the
+stock-recruitment function at the origin times the spawning output
+(for the Beverton-Holt function \eqn{\alpha = 4h / ((1 - h)
+    SSBPR_0)}). It solves the Euler-Lotka equation
+\deqn{1 = \alpha \sum_a e^{-r a} l_a f_a}
+over the age-season groups, with \eqn{l_a} the unfished survival of
+a recruit to the age \eqn{a} of the group at the start of the year
+and \eqn{f_a} its spawning output (weight, spawning maturity,
+fecundity, discounted by \code{pzbm}), the same per-recruit quantities as
+in \code{\link[=get_ssb0]{get_ssb0()}}; the plus group sums over all ages it holds. This is
+the dominant eigenvalue of an annual Leslie matrix with a plus group,
+\eqn{\lambda = e^r}. At \eqn{r = 0} the equation is \eqn{\alpha
+    SSBPR_0 = 1}: a Beverton-Holt stock with steepness 0.2 does not grow.
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{The generation time is the mean age of the spawners of the unfished
+stock (weighted by spawning output). Adapted from the package
+SPMpriors of Henning Winker.
+
+A stock-recruitment function without a finite slope at the origin
+(`"average"`) has no intrinsic growth rate: `r` is `NA`.
+}\if{html}{\out{</div>}}
+}
+\examples{
+dat <- check_dat(stocklist$cod, verbose = FALSE)
+get_leslie_r(dat)
+
 }

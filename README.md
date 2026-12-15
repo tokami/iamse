@@ -81,7 +81,7 @@ The figure above comes from this code:
 library(iamse)
 
 ## the stock: life history of an example stock, completed by check_dat()
-dat <- check_dat(stocklist$mlh)
+dat <- check_dat(stocklist$cod)
 
 ## the settings: 25 projection years, 50 replicates and some noise
 set <- check_set()

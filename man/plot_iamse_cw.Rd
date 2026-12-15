@@ -121,7 +121,7 @@ MSY, B / Bmsy and F / Fmsy.
 \examples{
 \donttest{
 data(stocklist)
-dat <- check_dat(stocklist$mlh, verbose = FALSE)
+dat <- check_dat(stocklist$cod, verbose = FALSE)
 set <- check_set()
 set$nysim <- 10; set$nrep <- 10
 set$noise$time$R <- c(0.5, 0.3, 1)

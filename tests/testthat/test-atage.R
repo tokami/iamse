@@ -2,8 +2,7 @@
 ## length-derived ones: vectors in age-season order, lists for sel and Msel
 
 atage.setup <- function(ns = 4){
-    data("stocklist", package = "iamse", envir = environment())
-    d0 <- stocklist$mlh
+    d0 <- test_stock()
     d0$ns <- ns
     d0$ny <- 30
     dl <- check_dat(d0, verbose = FALSE)

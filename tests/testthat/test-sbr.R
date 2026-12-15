@@ -2,8 +2,7 @@
 ## operating model
 
 sbr.setup <- function(ns, spawning, pzbm = 0, fecun = 1){
-    data("stocklist", package = "iamse", envir = environment())
-    d0 <- stocklist$mlh
+    d0 <- test_stock()
     d0$ns <- ns
     d0$SR <- "average"
     d0$R0 <- 1
@@ -51,9 +50,8 @@ test_that("sbr() uses the conditions of a given year", {
 })
 
 test_that("with pzbm > 0 an unfished stock recruits R0 and Beverton-Holt follows sbr()", {
-    data("stocklist", package = "iamse", envir = environment())
     for(ns in c(1, 4)){
-        d0 <- stocklist$mlh
+        d0 <- test_stock()
         d0$ns <- ns
         d0$SR <- "bevholt"
         d0$R0 <- 1e6
@@ -86,9 +84,8 @@ test_that("with pzbm > 0 an unfished stock recruits R0 and Beverton-Holt follows
 })
 
 test_that("an unfished stock recruits R0 in every one of several spawning seasons", {
-    data("stocklist", package = "iamse", envir = environment())
     for(pz in c(0, 0.3)){
-        d0 <- stocklist$mlh
+        d0 <- test_stock()
         d0$ns <- 4
         d0$SR <- "bevholt"
         d0$R0 <- 1e6

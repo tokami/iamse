@@ -37,7 +37,7 @@
 #' @seealso [advance_pop()], [run_mse()]
 #'
 #' @examples
-#' dat <- check_dat(stocklist$mlh, verbose = FALSE)
+#' dat <- check_dat(stocklist$cod, verbose = FALSE)
 #' pop <- init_pop(dat, check_set(), verbose = FALSE)
 #' rowSums(pop$CW)
 #'
@@ -227,7 +227,6 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                                      spawning, R0 = R0y * mean(errs$time$eR * errs$rep$eR),
                                      indage0 = indage0,
                                      season = s, FM = 0, pzbm = pzbm)
-                    ##                  print(paste0("SSB0: ",round(SSB0), " - SSBt: ",round(SSBtmp)))
                     recbi <- spawning[s] * rec_func(h = hy, SSBPR0 = SSB0/(R0y * mean(errs$time$eR * errs$rep$eR)),
                                                    SSB = SSBtmp,
                                                    R0 = R0y, method = dat$SR,
@@ -309,7 +308,7 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                     for(i in 1:length(idxi)){
                         surveyTime <- surveyTimes[idxi[i]] - seasonStart[idxS[idxi[i]]]
                         NAAsurv <- exp(log(NAAS) - ZAA * surveyTime)
-                        ESBsurv <- NAAsurv * weightFy * as.numeric(t(dat$selI[[idxi[i]]]))
+                        ESBsurv <- NAAsurv * survey_weight(dat$selI[[idxi[i]]], sel[[selInd]], weighty, weightFy) * as.numeric(t(dat$selI[[idxi[i]]]))
                         ## Total index (for spict)
                         obsI[[idxi[i]]] <- c(obsI[[idxi[i]]], q[idxi[i]] * sum(ESBsurv)^betaI[idxi[i]] * errs$time$eI[[idxi[i]]][y] * errs$rep$eI[[idxi[i]]])
                         if(is.null(timeI[[idxi[i]]]))
@@ -358,25 +357,6 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
             CAA[[y]][,s] <- baranov(FAA, MAA, NAAS)
             CW[y,s] <- sum(CAA[[y]][,s] * weightFy)
 
-            ## can't take more than what's there
-            ## Btmp <- sum(NAAS * weighty * sely * exp(-MAA/2))
-            ## if(CW[y,s] > 0.99 * Btmp){
-            ##     FM[y,s] <- min(get_f(0.75 * Btmp,
-            ##                                  NAA = NAAS, MAA = MAA,
-            ##                                  sel = sely,
-            ##                                  weight = weighty,
-            ##                                  seasons = s, ns = ns, y = y,
-            ##                                  h = hy, asmax = asmax, mat = maty,
-            ##                                  pzbm = pzbm, spawning = spawning,
-            ##                                  R0 = R0y, SR = dat$SR, bp = dat$pb, recBeta = dat$recBeta,
-            ##                                  recGamma = dat$recGamma, eR = eR, indage0 = indage0,
-            ##                                  lastFM = FM[y,s]),
-            ##                           set$maxF/ns)
-            ##     FAA <- FM[y,] * sely
-            ##     ZAA <- MAA + FAA
-            ##     CAA[[y]][,s] <- baranov(FAA, MAA, NAAS)
-            ##     CW[y,s] <- sum(weightFy * CAA[[y]][,s])
-            ## }
             ## TSB
             TSB[y,s] <- sum(NAAS * weighty)
             TSB1plus[y,s] <- sum(NAAS[-1] * weighty[-1])
@@ -392,7 +372,7 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                     for(i in 1:length(idxi)){
                         surveyTime <- surveyTimes[idxi[i]] - seasonStart[idxS[idxi[i]]]
                         NAAsurv <- exp(log(NAAS) - ZAA * surveyTime)
-                        ESBsurv <- NAAsurv * weightFy * as.numeric(t(dat$selI[[idxi[i]]]))
+                        ESBsurv <- NAAsurv * survey_weight(dat$selI[[idxi[i]]], sel[[selInd]], weighty, weightFy) * as.numeric(t(dat$selI[[idxi[i]]]))
                         ## Total index (for spict)
                         obsI[[idxi[i]]] <- c(obsI[[idxi[i]]], q[idxi[i]] * sum(ESBsurv)^betaI[idxi[i]] * errs$time$eI[[idxi[i]]][y] * errs$rep$eI[[idxi[i]]])
                         if(is.null(timeI[[idxi[i]]]))
@@ -548,9 +528,6 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     ## other observations (required by SAM)
     ## ----------------
     ## natural mortality
-    ## obsMAA <- as.matrix(dat$M[idxC]) %*% t(dat$Msel[[1]])
-    ## rownames(obsMAA) = as.character((ny-nyC+1):ny)
-    ## colnames(obsMAA) = as.character(0:dat$amax)
 
 
     ## proportion mature
@@ -562,14 +539,12 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     ## mean stock weight
     tmp <- sapply(1:ny, function(x) as.numeric(by(weight[,x],dat$as2a,mean)))
     WAAs <- t(tmp)[idxC,]
-    ## matrix(, length(idxC), amax, byrow = TRUE) ## matrix(rowSums(dat$weight), length(idxC), amax, byrow = TRUE)
     rownames(WAAs) = as.character((ny-nyC+1):ny)
     colnames(WAAs) = as.character(0:dat$amax)
 
     ## mean catch weight
     tmp <- sapply(1:ny, function(x) as.numeric(by(weightF[,x],dat$as2a,mean)))
     WAAc <- t(tmp)[idxC,]
-    ##    WAAc <- matrix(as.numeric(by(dat$weightF,dat$as2a,mean)), length(idxC), amax, byrow = TRUE) ## matrix(rowSums(dat$weightF), length(idxC), amax, byrow = TRUE)
     rownames(WAAc) = as.character((ny-nyC+1):ny)
     colnames(WAAc) = as.character(0:dat$amax)
 
@@ -666,7 +641,6 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     }
     return(out)
 }
-
 
 
 #' Advance the operating model by one year
@@ -820,7 +794,6 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     last_col <- function(x) if(is.matrix(x)) x[, min(y, ncol(x))] else x
     R0y <- last(dat$R0) * errs$time$eR0[y] * errs$rep$eR0
     mselInd <- ifelse(mselFlag, y, 1)
-    ##    MAA <- M[s1vec[y]:(s1vec[y]+ns-1)] * as.numeric(t(Msel[[mselInd]])) * eM
     MAA <- M[y,] * as.numeric(t(Msel[[mselInd]])) * errs$time$eM[y] * errs$rep$eM
     hy <- last(dat$h) * errs$time$eH[y] * errs$rep$eH
     maty <- as.numeric(t(mat)) * errs$time$eMat[y] * errs$rep$eMat
@@ -909,7 +882,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                         ## survey observation: total catch in weight (spict)
                         surveyTime <- dat$surveyTimes[idxi[i]] - seasonStart[idxS[idxi[i]]]
                         NAAsurv <- exp(log(if(isTRUE(set$surveyBeforeRec)) NAASstart else NAAS) - ZAA * surveyTime)
-                        ESBsurv <- NAAsurv * weightFy * as.numeric(t(dat$selI[[idxi[i]]]))
+                        ESBsurv <- NAAsurv * survey_weight(dat$selI[[idxi[i]]], sel[[selInd]], weighty, weightFy) * as.numeric(t(dat$selI[[idxi[i]]]))
                         obs$obsI[[idxi[i]]] <-
                             c(obs$obsI[[idxi[i]]], q[idxi[i]] * sum(ESBsurv)^beta[idxi[i]] * errs$time$eI[[idxi[i]]][y] * errs$rep$eI[[idxi[i]]])
                         if(is.null(obs$timeI[[idxi[i]]])){
@@ -964,24 +937,12 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                                              "ns" = ns
                                              ))
 
-                ## if(set$assessmentIntYear > 0){
-                ##     if(year > set$assessmentIntYear){
-                ##         tmp <- tacs[nrow(tacs)-set$assessmentIntYear,
-                ##                     paste0("TAC", yearsAfterAssessment)]
-                ##         TACs[y] <- as.numeric(as.character(tmp)) * errs$time$eImp[y] * errs$rep$eImp
-                ##         TACreal <- rep(TACs[y] / ntac, ntac)
-                ##     }else{
-                ##         TACs[y] <-  TACprev * errs$time$eImp[y] * errs$rep$eImp  ## * set$assessmentIntYear
-                ##         TACreal <- rep(TACs[y] / ntac, ntac)
-                ##     }
 
-                ## }else{
                 if(hcrType == "tac"){
                     tmp <- tacs[nrow(tacs), "TAC1"]
                     TACs[y] <- as.numeric(as.character(tmp)) * errs$time$eImp[y] * errs$rep$eImp
                     TACreal <- rep(TACs[y] / ntac, ntac)
                 }
-                ## }
 
             }
 
@@ -999,7 +960,6 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
         }
         ## TODO: not tested for ns > 1 & assessmentIntYear > 1
 
-        ## if(year %in% assessYears && s %in% assessmentTiming){
         if(s %in% assessmentTiming){
             ## Find F given the advice
             acol <- if(year %in% assessYears) 1 else yearsAfterAssessment + 1
@@ -1068,30 +1028,6 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
         ZAA <- MAA + FAA
         CAA[,s] <- baranov(FAA, MAA, NAAS)
         CW[y,s] <- sum(CAA[,s] * weightFy)
-        ## can't take more than what's there
-        Btmp <- sum(NAAS * weighty * sely * exp(-MAA/2))
-        ## if(CW[y,s] > 0.99 * Btmp){
-        ##     FM[y,s] <- min(get_f(0.75 * Btmp,
-        ##                                  NAA = NAAS, MAA = MAA,
-        ##                                  sel = sely,
-        ##                                  weight = weighty,
-        ##                                  seasons = s, ns = ns, y = y,
-        ##                                  h = hy, asmax = asmax, mat = maty,
-        ##                                  pzbm = pzbm, spawning = spawning,
-        ##                                  R0 = R0y, SR = dat$SR, bp = dat$pb, recBeta = dat$recBeta,
-        ##                                  recGamma = dat$recGamma, eR = eR,
-        ##                                  indage0 = indage0,
-        ##                                  lastFM = FM[y,s]),
-        ##                           set$maxF/ns)
-        ##     FAA <- FM[y,] * sely
-        ##     ZAA <- MAA + FAA
-        ##     CAA[,s] <- baranov(FAA, MAA, NAAS)
-        ##     CW[y,s] <- sum(CAA[,s] * weightFy)
-        ##     if(indtac < ntac){
-        ##         TACreal[indtac+1] <- TACreal[indtac+1] + TACreal[indtac] - CW[y,s]
-        ##     }else writeLines("Could not get full annual TAC.")
-        ##     TACreal[indtac] <- CW[y,s]
-        ## }
         if(hcrType %in% c("f", "escapement")){
             ## the realised catch is the TAC of a rule that sets F
             TACreal[indtac] <- CW[y,s]
@@ -1113,7 +1049,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                         ## survey observation: total catch in weight (spict)
                         surveyTime <- dat$surveyTimes[idxi[i]] - seasonStart[idxS[idxi[i]]]
                         NAAsurv <- exp(log(if(isTRUE(set$surveyBeforeRec)) NAASstart else NAAS) - ZAA * surveyTime)
-                        ESBsurv <- NAAsurv * weightFy * as.numeric(t(dat$selI[[idxi[i]]]))
+                        ESBsurv <- NAAsurv * survey_weight(dat$selI[[idxi[i]]], sel[[selInd]], weighty, weightFy) * as.numeric(t(dat$selI[[idxi[i]]]))
                         obs$obsI[[idxi[i]]] <-
                             c(obs$obsI[[idxi[i]]], q[idxi[i]] * sum(ESBsurv)^beta[idxi[i]] * errs$time$eI[[idxi[i]]][y] * errs$rep$eI[[idxi[i]]])
                         if(is.null(obs$timeI[[idxi[i]]])){
@@ -1230,7 +1166,6 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     obs$propMature <- rbind(obs$propMature,
                             matrix(as.numeric(by(dat$mat,dat$as2a,mean)),
                                    1, amax, byrow = TRUE))
-    ## obs$propMature <- rbind(obs$propMature, matrix(rowSums(dat$mat), 1, amax, byrow = TRUE))
     rownames(obs$propMature)[nrow(obs$propMature)] = as.character(y)
 
     ## mean stock weight
@@ -1238,7 +1173,6 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                   function(x) as.numeric(by(last_col(weight),dat$as2a,mean))) ## weight[,x]
     WAAs <- t(tmp)
     obs$WAAs <- rbind(obs$WAAs, matrix(WAAs, 1, amax, byrow = TRUE))
-    ## obs$WAAs <- rbind(obs$WAAs, matrix(rowSums(dat$weight), 1, amax, byrow = TRUE))
     rownames(obs$WAAs)[nrow(obs$WAAs)] = as.character(y)
 
     ## mean catch weight
@@ -1246,7 +1180,6 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                   function(x) as.numeric(by(last_col(weightF),dat$as2a,mean))) ## weightF[,x]
     WAAc <- t(tmp)
     obs$WAAc <- rbind(obs$WAAc, matrix(WAAc, 1, amax, byrow = TRUE))
-    ## obs$WAAc <- rbind(obs$WAAc, matrix(rowSums(dat$weightF), 1, amax, byrow = TRUE))
     rownames(obs$WAAc)[nrow(obs$WAAc)] = as.character(y)
 
     ## proportion females
