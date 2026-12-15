@@ -1,0 +1,118 @@
+## Growth-type groups (GTG)
+## ======================================================================
+##
+## With dat$ngtg > 1 the recruits are split into ngtg groups that differ in
+## Linf (Hordyk et al. 2016, LB-SPR). Every process at length (weight,
+## maturity, selectivity, fecundity, Gislason M) is evaluated at the
+## group's own length at age, and the groups keep their identity over their
+## life, so length-selective fishing removes the fast growers (Lee's
+## phenomenon) and the survivors are smaller at age.
+##
+## Layout: every quantity at age is a vector in age-season order *stacked*
+## over the groups, group 1 first: element (g - 1) * asmax + i is age-season
+## group i of GTG g. dat$asmax stays the number of age-season groups of one
+## GTG; the number of groups follows from the length of a vector
+## (n_gtg()). The groups are equally likely (the quantiles of the normal
+## distribution of Linf), so each receives 1 / ngtg of the recruits and no
+## function needs the proportions. Processes that act per element (mortality,
+## catch, biomass sums, observations by(., as2a, sum), catch at length
+## N %*% plba) need no change; only ageing, recruitment and the equilibrium
+## age distributions (the plus group) work group by group.
+
+
+#' Growth-type groups of a stock
+#'
+#' @description `gtg_groups()` returns the Linf multipliers of `ngtg`
+#'   equally likely growth-type groups: the midpoints in probability of the
+#'   normal distribution of Linf with coefficient of variation `cv`, and the
+#'   coefficient of variation of length within a group that makes up the
+#'   rest of the variance, so that the CV of length at age stays `cv`.
+#'
+#' @param ngtg Number of groups.
+#' @param cv Coefficient of variation of length at age (`dat$CVlen`).
+#'
+#' @return A list with `z` (standard normal quantiles), `mult` (Linf of
+#'   the group relative to Linf, `1 + cv * z`) and `cvw` (CV within a
+#'   group).
+#'
+#' @keywords internal
+gtg_groups <- function(ngtg, cv){
+    if(ngtg == 1) return(list(z = 0, mult = 1, cvw = cv))
+    z <- stats::qnorm((seq_len(ngtg) - 0.5) / ngtg)
+    ## variance of length within a group: the rest of cv^2
+    cvw <- cv * sqrt(max(1 - mean(z^2), 0))
+    mult <- 1 + cv * z
+    if(any(mult <= 0))
+        stop("dat$CVlen is too large for growth-type groups: the smallest ",
+             "group would have a negative Linf.", call. = FALSE)
+    list(z = z, mult = mult, cvw = cvw)
+}
+
+
+## number of growth-type groups of a vector at age
+n_gtg <- function(x, asmax){
+    n <- length(x) %/% asmax
+    if(n < 1 || n * asmax != length(x))
+        stop("A vector at age has length ", length(x), ", which is not a ",
+             "multiple of the number of age-season groups (", asmax, ").",
+             call. = FALSE)
+    n
+}
+
+
+## positions of the recruits (indage0) of every group
+gtg_rec_idx <- function(ngtg, asmax, indage0) indage0 + (seq_len(ngtg) - 1) * asmax
+
+
+#' Advance numbers-at-age by one season
+#'
+#' @description Continuous ageing step of the operating model: every
+#'   age-season group moves up one group, the last two are pooled into the
+#'   plus group and the recruitment group is emptied; with growth-type groups
+#'   (a vector stacked over the groups, see [check_dat()]) group by group.
+#'   `rec_naas()` adds the recruits, split equally over the growth-type
+#'   groups. AD-safe (used by [sim_hist()]).
+#'
+#' @param NAAS Numbers per age-season group (stacked over the growth-type
+#'   groups).
+#' @param asmax Number of age-season groups of one growth-type group.
+#' @param indage0 Index of the recruitment group.
+#' @param rec Recruitment.
+#'
+#' @return The numbers after ageing (`age_naas()`) or with the recruits
+#'   (`rec_naas()`).
+#'
+#' @name age_naas
+#' @keywords internal
+age_naas <- function(NAAS, asmax, indage0){
+    age1 <- function(N){
+        out <- c(N[1], N[1:(asmax-2)], N[asmax] + N[asmax-1])
+        out[indage0] <- 0
+        out
+    }
+    ng <- length(NAAS) %/% asmax
+    if(ng <= 1) return(age1(NAAS))
+    do.call("c", lapply(seq_len(ng), function(g)
+        age1(NAAS[(g - 1) * asmax + seq_len(asmax)])))
+}
+
+
+#' @rdname age_naas
+rec_naas <- function(NAAS, rec, asmax, indage0){
+    ng <- length(NAAS) %/% asmax
+    if(ng <= 1){
+        NAAS[indage0] <- rec
+    }else{
+        NAAS[gtg_rec_idx(ng, asmax, indage0)] <- rec / ng
+    }
+    NAAS
+}
+
+
+## the mean over the groups of a vector at age (one value per age-season
+## group)
+gtg_mean <- function(x, asmax){
+    ng <- length(x) %/% asmax
+    if(ng <= 1) return(x)
+    rowMeans(matrix(x, asmax, ng))
+}

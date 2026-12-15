@@ -106,15 +106,17 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     ## species data
     amax <- dat$amax + 1  ## age 0
     asmax <- amax * ns ## continuous max age
+    ## age-season groups of all growth-type groups (see check_dat())
+    nasg <- length(dat$as2a)
     M <- dat$M
     FM <- dat$FM
     weight <- dat$weight
     if(!inherits(weight,"matrix")){
-        weight <- matrix(weight, asmax, ny)
+        weight <- matrix(weight, nasg, ny)
     }
     weightF <- dat$weightF
     if(!inherits(weightF,"matrix")){
-        weightF <- matrix(weightF, asmax, ny)
+        weightF <- matrix(weightF, nasg, ny)
     }
     ## maturity in the spawning biomass (biomass-weighted, see check_dat())
     mat <- spawn_mat(dat)
@@ -147,7 +149,7 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     TSB <- TSB1plus <- ESB <- SSB <- CW <- rec <- matrix(0, nrow=ny, ncol=ns)
     TACs <- TSBfinal <- SSBfinal <- ESBfinal <- rep(NA, ny)
     CAA <- vector("list", ny)
-    for(i in 1:ny) CAA[[i]] <- matrix(NA, nrow = asmax, ncol = ns)
+    for(i in 1:ny) CAA[[i]] <- matrix(NA, nrow = nasg, ncol = ns)
     ## observations
     if(all(!is.na(dat$surveyTimes)) && is.numeric(nyI)){
         obsI <- timeI <- vector("list", nsurv)
@@ -182,8 +184,6 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     weightFy <- as.numeric(t(weightF[,1])) * errs$time$eW[1] * errs$rep$eW
     sely <- as.numeric(t(sel[[1]])) * errs$time$eSel[1] * errs$rep$eSel
     msely <- as.numeric(t(Msel[[1]]))
-    NAAbi2 <- NAAbi <- matrix(0, asmax, ns)
-    NAAbi[indage0,] <- R0y * spawning ## * exp(initN[1])
     Mbi <- M[1,dat$as2s] * msely * mean(errs$time$eM * errs$rep$eM) ## BEFORE: * errs$time$eM[1] * errs$rep$eM
     Fbi <- FM[1,dat$as2s] * sely  * mean(errs$time$eF * errs$rep$eF) ## TODO: F,M different in various seasons?
     ZAA <-  Mbi + Fbi
@@ -210,11 +210,11 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     Req <- eq_rec(init_dist_r(Mbi, Fbi, ns, asmax, indage0, spawning, 1), ZAA,
                   weighty, maty * fecv, pzbm, spawning, asmax, indage0, ns, dat$SR,
                   hy, ssbpr0bi, R0y, dat$bp, betay, alphay, eRbi)
+    burnin <- burnin_years(if(is.null(set)) NA else set$burnin, is.null(Req))
     if(is.null(Req)) Req <- R0y * eRbi
     NAASbi <- init_dist_r(Mbi, Fbi, ns, asmax, indage0, spawning, Req)
 
     ## Burn-in period
-    if(is.null(set)) burnin <- 5e2 else burnin <- set$burnin
     if(is.numeric(burnin) && burnin > 0){
         for(y in 1:burnin){
             Fbi <- FM[1,] * sely * mean(errs$time$eF * errs$rep$eF)
@@ -223,11 +223,7 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
             for(s in 1:ns){
                 if(spawning[s] > 0){
                     SSBtmp <- sum(NAASbi * weighty * maty * fecv * exp(-pzbm * Zbi))
-                    SSB0 <- get_ssb0(Mbi, maty * fecv, weighty, fecun = 1, asmax, ns,
-                                     spawning, R0 = R0y * mean(errs$time$eR * errs$rep$eR),
-                                     indage0 = indage0,
-                                     season = s, FM = 0, pzbm = pzbm)
-                    recbi <- spawning[s] * rec_func(h = hy, SSBPR0 = SSB0/(R0y * mean(errs$time$eR * errs$rep$eR)),
+                    recbi <- spawning[s] * rec_func(h = hy, SSBPR0 = ssbpr0bi[s],
                                                    SSB = SSBtmp,
                                                    R0 = R0y, method = dat$SR,
                                                    bp = dat$bp,
@@ -235,14 +231,10 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                                                    gamma = dat$recGamma,
                                                    alpha = alphay) * mean(errs$time$eR * errs$rep$eR)
                     if(clamp) recbi <- max(recbi, 1e-10)
-                    NAASbi[indage0] <- recbi
+                    NAASbi <- rec_naas(NAASbi, recbi, asmax, indage0)
                 }
-                ## decay model
-                NAASbi <- NAASbi * exp(-Zbi)
-                ## ageing by season or year
-                NAASbi[asmax] <- NAASbi[asmax] + NAASbi[asmax-1]
-                for(as in (asmax-1):2) NAASbi[as] <- NAASbi[as-1]
-                NAASbi[indage0] <- 0
+                ## decay and ageing
+                NAASbi <- age_naas(NAASbi * exp(-Zbi), asmax, indage0)
             }
         }
     }
@@ -257,7 +249,7 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                                            dat$R0 * mean(errs$time$eR * errs$rep$eR)),
                          initC = init_dist(Mbi, Fbi,
                                           dat$R0 * mean(errs$time$eR * errs$rep$eR),
-                                          dat$spawning,  dat$indage0),
+                                          dat$spawning,  dat$indage0, dat$asmax),
                          burnIn = NAASbi))
     }
 
@@ -326,7 +318,7 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                 }
             }
             ## observing annual M
-            obsMAA[y,] <- obsMAA[y,] + MAA[seq(s,asmax,ns)]
+            obsMAA[y,] <- obsMAA[y,] + gtg_mean(MAA, asmax)[seq(s,asmax,ns)]
 
             ## recruitment
             if(spawning[s] > 0){
@@ -350,7 +342,7 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                                                    gamma = dat$recGamma,
                                                    alpha = alphay) * errs$time$eR[y] * errs$rep$eR
                 if(clamp) rec[y,s] <- max(rec[y,s], 1e-10)
-                NAAS[indage0] <- rec[y,s]
+                NAAS <- rec_naas(NAAS, rec[y,s], asmax, indage0)
             }
 
             ## catch
@@ -399,9 +391,7 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                 SSBfinal[y] <- sum(NAAS * weighty * maty * exp(-pzbm * ZAA))
             }
             ## Continuous ageing
-            NAAS[asmax] <- NAAS[asmax] + NAAS[asmax-1]
-            for(as in (asmax-1):2) NAAS[as] <- NAAS[as-1]
-            NAAS[indage0] <- 0
+            NAAS <- age_naas(NAAS, asmax, indage0)
         }
     }
 
@@ -445,10 +435,10 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
             for(y in 1:length(idxC)){
                 obsCA[y,] <- as.numeric(by(apply(CAA[[idxC[y]]],
                                                  1, sum), as2a, sum)) *
-                    errs$time$eCmvA[y,] * as.numeric(errs$rep$eCmvA)
+                    errs$time$eCmvA[idxC[y],] * as.numeric(errs$rep$eCmvA)
                 if(!is.null(dat$plba)){
                     obsCL[y,] <- as.numeric(apply(CAA[[idxC[y]]], 1, sum) %*% dat$plba) *
-                        errs$time$eCmvL[y,] * as.numeric(errs$rep$eCmvL)
+                        errs$time$eCmvL[idxC[y],] * as.numeric(errs$rep$eCmvL)
                 }
             }
 
@@ -462,10 +452,10 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
             for(y in 1:length(idxC)){
                 obsCA[y,] <- as.numeric(by(apply(CAA[[idxC[y]]],
                                                  1, sum),as2a,sum)) *
-                    errs$time$eCmvA[y,] * as.numeric(errs$rep$eCmvA)
+                    errs$time$eCmvA[idxC[y],] * as.numeric(errs$rep$eCmvA)
                 if(!is.null(dat$plba)){
                     obsCL[y,] <- as.numeric(apply(CAA[[idxC[y]]], 1, sum) %*% dat$plba) *
-                        errs$time$eCmvL[y,] * as.numeric(errs$rep$eCmvL)
+                        errs$time$eCmvL[idxC[y],] * as.numeric(errs$rep$eCmvL)
                 }
             }
         }else{
@@ -501,9 +491,9 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
         timeC <- idxC
         ## catch observations at age
         for(y in 1:length(idxC)){
-            obsCA[y,] <- as.numeric(by(CAA[[idxC[y]]], as2a, sum)) * errs$time$eCmvA[y,] * as.numeric(errs$rep$eCmvA)
+            obsCA[y,] <- as.numeric(by(CAA[[idxC[y]]], as2a, sum)) * errs$time$eCmvA[idxC[y],] * as.numeric(errs$rep$eCmvA)
             if(!is.null(dat$plba)){
-                obsCL[y,] <- as.numeric(as.vector(CAA[[idxC[y]]]) %*% dat$plba) * errs$time$eCmvL[y,] * as.numeric(errs$rep$eCmvL)
+                obsCL[y,] <- as.numeric(as.vector(CAA[[idxC[y]]]) %*% dat$plba) * errs$time$eCmvL[idxC[y],] * as.numeric(errs$rep$eCmvL)
             }
         }
 
@@ -521,7 +511,7 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     colnames(obsCA) <- as.character(0:dat$amax)
     if(!is.null(dat$plba)){
         rownames(obsCL) <- as.character((ny-nyC+1):ny)
-        colnames(obsCL) <- as.character(1:dim(dat$plba)[2])
+        colnames(obsCL) <- as.character(dat$mids)
     }
 
 
@@ -602,6 +592,9 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
         }
     }
 
+
+    ## samples of n fish of the compositions (set$sampling)
+    obs <- sample_obs(obs, set, errs$time[["eS"]])
 
     ## return
     out <- NULL
@@ -695,6 +688,23 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     ## survey
     nsurv <- length(dat$surveyTimes)
     seasonStart <- seq(0,1-1/ns,1/ns)
+    ## the compositions of survey i of the year (at age and length, as in
+    ## init_pop()), named by year and sampled (set$sampling) before an
+    ## assessment can use them
+    survey_comps <- function(obs, i, NAAsurv){
+        selIi <- as.numeric(t(dat$selI[[i]]))
+        obs$obsIA[[i]] <- rbind(obs$obsIA[[i]],
+                                q[i] * as.numeric(by(NAAsurv * selIi, as2a, sum)) *
+                                errs$time$eImvA[[i]][y,] * errs$rep$eImvA[[i]])
+        rownames(obs$obsIA[[i]])[nrow(obs$obsIA[[i]])] <- as.character(y)
+        if(!is.null(dat$plba) && !is.null(obs$obsIL) && !is.null(errs$time$eImvL[[i]])){
+            obs$obsIL[[i]] <- rbind(obs$obsIL[[i]],
+                                    as.numeric(q[i] * (NAAsurv * selIi * errs$time$eImvL[[i]][y,] *
+                                                       as.numeric(errs$rep$eImvL[[i]])) %*% dat$plba))
+            rownames(obs$obsIL[[i]])[nrow(obs$obsIL[[i]])] <- as.character(y)
+        }
+        sample_obs(obs, set, errs$time[["eS"]], year = y, what = c("IL", "IA"), surveys = i)
+    }
     idxS <- rep(0, nsurv)
     if(all(!is.na(dat$surveyTimes))){
         for(i in 1:nsurv){
@@ -780,7 +790,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
         FM[y,] <- FM[y-1,]
     }
     NAA <- obsMAAtmp <- rep(0, amax)
-    FAA <- ZAA <- MAA <- CAA <- matrix(NA, asmax, ns)
+    FAA <- ZAA <- MAA <- CAA <- matrix(NA, length(dat$as2a), ns)
     TACs <- c(hist$TACs, NA)
     rec <- rbind(hist$rec, tmp)
     TSBfinal <- c(hist$TSBfinal, NA)
@@ -869,11 +879,11 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                                               gamma = dat$recGamma,
                                               alpha = alphay) * errs$time$eR[y] * errs$rep$eR
             rec[rec<0] <- 1e-10
-            NAAS[indage0] <- rec[y,s]
+            NAAS <- rec_naas(NAAS, rec[y,s], asmax, indage0)
         }
 
 
-        ## index observations before assessment (not implemented for obsIA yet)
+        ## index observations before assessment
         if(all(!is.na(dat$surveyTimes))){
             if(s %in% idxS){
                 idxi <- which(idxS == s)
@@ -890,6 +900,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                         }else timeIi <- floor(utils::tail(obs$timeI[[idxi[i]]],1))
                         obs$timeI[[idxi[i]]] <-
                             c(obs$timeI[[idxi[i]]], timeIi + 1 + dat$surveyTimes[idxi[i]])
+                        obs <- survey_comps(obs, idxi[i], NAAsurv)
                     }
                 }
             }
@@ -1057,13 +1068,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                         }else timeIi <- floor(utils::tail(obs$timeI[[idxi[i]]],1))
                         obs$timeI[[idxi[i]]] <-
                             c(obs$timeI[[idxi[i]]], timeIi + 1 + dat$surveyTimes[idxi[i]])
-                        ## survey observation at age
-                        obs$obsIA[[idxi[i]]] <- rbind(obs$obsIA[[idxi[i]]],
-                                                      q[idxi[i]] *
-                                                      as.numeric(by(NAAsurv * as.numeric(t(dat$selI[[idxi[i]]])), as2a,
-                                                                    sum)) *
-                                                      errs$time$eImvA[[idxi[[i]]]][y,] * errs$rep$eImvA[[idxi[[i]]]])
-                        rownames(obs$obsIA[[idxi[i]]])[nrow(obs$obsIA[[idxi[i]]])] <- as.character(y)  ## CHECK: instead of 1 (assuming one survey a year) this should allow for s surveys
+                        obs <- survey_comps(obs, idxi[i], NAAsurv)
                     }
                 }
             }
@@ -1072,7 +1077,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                                            list(time = dat$surveyTimes))
         }
         ## observing annual M
-        obsMAAtmp <- obsMAAtmp + MAA[seq(s,asmax,ns)]
+        obsMAAtmp <- obsMAAtmp + gtg_mean(MAA, asmax)[seq(s,asmax,ns)]
 
 
         ## Eponential decay
@@ -1084,9 +1089,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
             SSBfinal[y] <- sum(NAAS * weighty * maty * exp(-pzbm * ZAA))
         }
         ## Continuous ageing
-        NAAS[asmax] <- NAAS[asmax] + NAAS[asmax-1]
-        for(as in (asmax-1):2) NAAS[as] <- NAAS[as-1]
-        NAAS[indage0] <- 0
+        NAAS <- age_naas(NAAS, asmax, indage0)
     }
 
     ## catch & effort observations
@@ -1206,6 +1209,10 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     out$CW <- CW
     out$TACs <- TACs
     out$tacs <- tacs
+    ## the catch compositions of the year: named by year, samples of n fish
+    for(nm in c("obsCA", "obsCL"))
+        if(!is.null(obs[[nm]])) rownames(obs[[nm]])[nrow(obs[[nm]])] <- as.character(y)
+    obs <- sample_obs(obs, set, errs$time[["eS"]], year = y, what = c("CL", "CA"))
     out$errs <- errs
     out$obs <- obs
     out$tacs <- tacs

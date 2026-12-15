@@ -47,6 +47,7 @@ articles:
   - seasons
   - timevarying
   - conditioning
+  - articles/length-data
 - title: Management
   navbar: Management
   contents:

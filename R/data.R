@@ -166,8 +166,14 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     dat$svec <- rep(1:ns, ny)
     dat$s1vec <- seq(1, nt, ns)
     dat$s1avec <- seq(1, asmax, ns)
-    dat$as2a <- rep(1:amax, each = ns)
-    dat$as2s <- rep(1:ns, amax)
+
+    ## growth-type groups: the vectors at age are stacked over the groups
+    if(is.null(dat$ngtg)) dat$ngtg <- 1
+    ngtg <- dat$ngtg
+    if(!is.numeric(ngtg) || length(ngtg) != 1 || ngtg < 1 || ngtg != round(ngtg))
+        stop("dat$ngtg (number of growth-type groups) has to be a positive integer.")
+    dat$as2a <- rep(rep(1:amax, each = ns), ngtg)
+    dat$as2s <- rep(rep(1:ns, amax), ngtg)
 
 
     ## Parameterisation on life history parameters
@@ -197,6 +203,21 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     }else{
         LA <- NULL
     }
+    if(is.null(dat$CVlen) && !is.null(LA)) dat$CVlen <- 0.1
+    ## CV of length within an age-season group (of a growth-type group)
+    cvl <- dat$CVlen
+    if(ngtg > 1){
+        if(is.null(LA))
+            stop("Growth-type groups (dat$ngtg > 1) need the growth parameters ",
+                 "dat$Linf, dat$K and dat$t0.")
+        gg <- gtg_groups(ngtg, dat$CVlen)
+        ## group by group: Linf of group g = Linf * (1 + CVlen * z_g)
+        LA <- as.vector(outer(LA, gg$mult))
+        Linf <- rep(dat$Linf * gg$mult, each = asmax)
+        cvl <- gg$cvw
+        dat$Linfgtg <- dat$Linf * gg$mult
+        dat$CVgtg <- cvl
+    }
     dat$LA <- LA
     if(!any(names(dat) == "binwidth")){
         if(is.null(LA)){
@@ -207,14 +228,12 @@ check_dat <- function(dat = NULL, verbose = TRUE){
 
     ## age-length key
     if(!is.null(LA)){
-        if(!any(names(dat) == "CVlen")){
-            dat$CVlen <- 0.1
-        }
         ## up to 4 SD above Linf, so that the averages over the length
         ## classes are not truncated for the old fish (it used to end at
         ## 1.2 * Linf, which cut ~9% of the oldest fish at CVlen = 0.15)
-        mids <- seq((binwidth/2), dat$Linf * max(1.2, 1 + 4 * dat$CVlen),
-                    by = binwidth)
+        lmax <- dat$Linf * max(1.2, 1 + 4 * dat$CVlen)
+        if(ngtg > 1) lmax <- max(lmax, max(dat$Linfgtg) * (1 + 4 * cvl))
+        mids <- seq((binwidth/2), lmax, by = binwidth)
         dat$mids <- mids
         highs <- mids + binwidth/2
         lows <- mids - binwidth/2
@@ -222,8 +241,8 @@ check_dat <- function(dat = NULL, verbose = TRUE){
             return(stats::pnorm(highs, mnl, sdl) - stats::pnorm(lows, mnl, sdl))
         }
         vlprobs <- Vectorize(lbprobs, vectorize.args=c("mnl","sdl"))
-        LA2 <- array(LA, dim = c(asmax,1))
-        plba <- apply(apply(LA2, c(1), function(x) vlprobs(x, x * dat$CVlen)), c(1), t)
+        LA2 <- array(LA, dim = c(length(LA), 1))
+        plba <- apply(apply(LA2, c(1), function(x) vlprobs(x, x * cvl)), c(1), t)
         tmp <- rowSums(plba)
         plba <- plba / tmp
     }else plba <- NULL
@@ -277,16 +296,16 @@ check_dat <- function(dat = NULL, verbose = TRUE){
         if(!any(names(dat) == "weight")) dat$weight <- NA
     }else if(!dat$fixProcs || is.null(dat$weight)){
         if(length(lwa) == 1 && length(lwb) == 1){
-            dat$weight <- lwa * len_moment(LA, dat$CVlen, lwb)
+            dat$weight <- lwa * len_moment(LA, cvl, lwb)
         }else if((length(lwa) == 1 && length(lwb) == ny) ||
                  (length(lwa) == ny && length(lwb) == 1) ||
                  (length(lwa) == ny && length(lwb) == ny)){
             lwa <- rep_len(lwa, ny); lwb <- rep_len(lwb, ny)
-            dat$weight <- sapply(1:dat$ny, function(x) lwa[x] * len_moment(LA, dat$CVlen, lwb[x]))
+            dat$weight <- sapply(1:dat$ny, function(x) lwa[x] * len_moment(LA, cvl, lwb[x]))
         }else stop("Length of lwa and lwb is neither 1 nor ny. Don't know what to do.")
     }
     ## at age: a vector in age-season order, or one column per year
-    dat$weight <- at_age_weight(dat$weight, amax, ns, "weight")
+    dat$weight <- at_age_weight(dat$weight, amax, ns, "weight", ngtg)
 
 
     ## weight at age (fishery)
@@ -317,15 +336,15 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     }else if(!dat$fixProcs || is.null(dat$weightF)){
         weightF.lw <- TRUE
         if(length(lwaF) == 1 && length(lwbF) == 1){
-            dat$weightF <- lwaF * len_moment(LA, dat$CVlen, lwbF)
+            dat$weightF <- lwaF * len_moment(LA, cvl, lwbF)
         }else if((length(lwaF) == 1 && length(lwbF) == ny) ||
                  (length(lwaF) == ny && length(lwbF) == 1) ||
                  (length(lwaF) == ny && length(lwbF) == ny)){
             lwaF <- rep_len(lwaF, ny); lwbF <- rep_len(lwbF, ny)
-            dat$weightF <- sapply(1:dat$ny, function(x) lwaF[x] * len_moment(LA, dat$CVlen, lwbF[x]))
+            dat$weightF <- sapply(1:dat$ny, function(x) lwaF[x] * len_moment(LA, cvl, lwbF[x]))
         }else stop("Length of lwaF and lwbF is neither 1 nor ny. Don't know what to do.")
     }
-    dat$weightF <- at_age_weight(dat$weightF, amax, ns, "weightF")
+    dat$weightF <- at_age_weight(dat$weightF, amax, ns, "weightF", ngtg)
 
 
     ## maturity
@@ -354,7 +373,7 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     if(any(is.null(LA),is.null(Lm50),is.null(Lm95))){
         if(!any(names(dat) == "mat")) dat$mat <- NA
     }else if(!dat$fixProcs) dat$mat <- get_mat(Lm50, Lm95, mids, plba)
-    dat$mat <- at_age_vec(dat$mat, amax, ns, "mat")
+    dat$mat <- at_age_vec(dat$mat, amax, ns, "mat", ngtg)
 
 
     ## selectivity
@@ -381,10 +400,10 @@ check_dat <- function(dat = NULL, verbose = TRUE){
 
     ## a list of vectors in age-season order, one per year (or one for all)
     if(!is.list(dat$sel)){
-        dat$sel <- at_age_vec(dat$sel, amax, ns, "sel")
+        dat$sel <- at_age_vec(dat$sel, amax, ns, "sel", ngtg)
         if(any(is.finite(dat$sel))) dat$sel <- dat$sel / max(dat$sel, na.rm = TRUE)
     }
-    dat$sel <- at_age_list(dat$sel, amax, ns, "sel")
+    dat$sel <- at_age_list(dat$sel, amax, ns, "sel", ngtg)
     if(length(dat$sel) < ny && length(dat$sel) != 1) stop("Selectivity at age ('dat$sel') has incorrect dimensions. dat$sel has to be a matrix with dimensions: maximum age + 1 (age 0) x the number of seasons (rows x columns), or a list of such matrices with one element per year (at least dat$ny)!")
 
 
@@ -410,7 +429,7 @@ check_dat <- function(dat = NULL, verbose = TRUE){
             dat$weightF <- dat$weightF * fac(1)
         }else{
             wF <- dat$weightF
-            if(!is.matrix(wF)) wF <- matrix(wF, asmax, ny)
+            if(!is.matrix(wF)) wF <- matrix(wF, length(wF), ny)
             dat$weightF <- sapply(1:ny, function(y) wF[, y] * fac(y))
         }
     }
@@ -450,7 +469,7 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     Mgislason <- NULL
     if(!any(names(dat) == "Msel")){
         if(is.null(LA)){
-            dat$Msel <- list(rep(1, asmax))
+            dat$Msel <- list(rep(1, asmax * ngtg))
         }else{
             if(verbose) writeLines("No natural mortality at age provided. Setting M-at-age based on the Gislason's (2010) empirical formula.")
             Mgislason <- get_msel(Linf, K, mids, plba, scale = FALSE)
@@ -458,7 +477,7 @@ check_dat <- function(dat = NULL, verbose = TRUE){
         }
     }
     ## a list of vectors in age-season order, one per year (or one for all)
-    dat$Msel <- at_age_list(dat$Msel, amax, ns, "Msel")
+    dat$Msel <- at_age_list(dat$Msel, amax, ns, "Msel", ngtg)
     if(length(dat$Msel) < ny && length(dat$Msel) != 1) stop("Natural mortality at age (dat$Msel) has incorrect dimensions. dat$Msel has to be a matrix with dimensions: maximum age + 1 (age 0) x the number of seasons (rows x columns), or a list of such matrices with one element per year (at least dat$ny)!")
     if(!dat$fixProcs){
         ## one scaling for all years, so that changes over time remain
@@ -640,7 +659,7 @@ check_dat <- function(dat = NULL, verbose = TRUE){
             dat$selI[[i]] <- dat$sel[[1]]
         }
     }
-    dat$selI <- at_age_list(dat$selI, amax, ns, "selI")
+    dat$selI <- at_age_list(dat$selI, amax, ns, "selI", ngtg)
 
     ## catchability
     if(!any(names(dat) == "q")) dat$q <- 0.005

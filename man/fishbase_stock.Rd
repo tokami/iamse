@@ -66,8 +66,10 @@ maturity studies (females and unsexed preferred), otherwise from the
 growth studies, otherwise Froese and Binohlan (2000),
 \eqn{\log_{10} L_m = 0.8979 \log_{10} L_\infty - 0.0782}.
 \verb{Lm95 = 1.1 Lm50} (assumption).}
-\item{\code{amax}}{The maximum age of FishBase (estimate, longevity in the
-wild or the growth studies), rounded up; otherwise the age at 95\% of
+\item{\code{amax}}{The maximum age of FishBase, rounded up: the observed
+longevity in the wild, otherwise the median maximum age of the growth
+studies, otherwise the (modelled) estimate; a message reports sources
+that differ by a factor of 2 or more. Without any, the age at 95\% of
 \code{Linf}, \eqn{t_0 + 3 / K}.}
 \item{\code{M}}{Then et al. (2015) from the maximum age,
 \eqn{M = 4.899 t_{max}^{-0.916}}, or, if the maximum age was not in

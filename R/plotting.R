@@ -967,13 +967,15 @@ plot_iamse_lh <- function(dat, years = NULL, cols = NULL){
     ag <- length(age)
     pick <- function(x, y){
         if(is.list(x)) x <- x[[min(y, length(x))]]
-        if(is.matrix(x) && ncol(x) == ny && nrow(x) == ag) return(x[, y])
-        as_age_season(x)
+        if(is.matrix(x) && ncol(x) == ny && nrow(x) %% ag == 0)
+            return(gtg_mean(x[, y], ag))
+        ## with growth-type groups: the mean over the groups
+        gtg_mean(as_age_season(x), ag)
     }
     Mrow <- function(y) dat$M[min(y, nrow(dat$M)), (seq_len(ag) - 1) %% ns + 1] * ns
     proc <- function(y) list(M = Mrow(y) * pick(dat$Msel, y),
                              Selectivity = pick(dat$sel, y),
-                             Maturity = as_age_season(dat$mat),
+                             Maturity = pick(dat$mat, y),
                              Weight = pick(dat$weight, y))
     if(is.null(years)){
         key <- vapply(seq_len(ny), function(y)

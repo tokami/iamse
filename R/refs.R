@@ -383,7 +383,7 @@ sbr <- function(FM, dat, out = 0, year = NULL) {
             if(spawning[s] > 0)
                 phi <- phi + spawning[s] *
                     sum(N * weight * mat * exp(-pzbm * ZAA))
-            N[indage0] <- spawning[s]
+            N <- rec_naas(N, spawning[s], asmax, indage0)
             yield <- yield + sum(FAA / ZAA * N * (1 - exp(-ZAA)) * weightF)
             N <- age_naas(N * exp(-ZAA), asmax, indage0)
         }

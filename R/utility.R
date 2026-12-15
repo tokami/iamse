@@ -540,6 +540,9 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
         }
     }
     eE <- errs.in$eE[x]
+    ## seeds of the samples of the compositions (set$sampling); drawn last and
+    ## only with sampling, so that the other noise does not change
+    eS <- errs.in[["eS"]][x]
 
     if(is.null(eF) || all(is.na(eF))) eF <- gen_noise(n, noise$F[1], noise$F[2],
                                                       bias.cor = noise$F[3],
@@ -623,6 +626,9 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
     if(is.null(eE) || all(is.na(eE))) eE <- gen_noise(n, noise$E[1], noise$E[2],
                                                       bias.cor = noise$E[3],
                                                       hist = tail(hist.errs$eE,1))
+    if(!rep && use_sampling(set) && (is.null(eS) || all(is.na(eS))))
+        eS <- sample.int(2147483646L, n, replace = TRUE)
+    if(rep || !use_sampling(set)) eS <- NULL
 
 
     if(!is.null(hist) && "errs" %in% names(hist) && !rep){
@@ -653,6 +659,7 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
             errs$eImvL[[i]] = rbind(hist.errs$eImvL[[i]], eImvL[[i]])
         }
         errs$eE <- c(hist.errs$eE, eE)
+        errs[["eS"]] <- c(hist.errs[["eS"]], eS)
     }else{
         errs <- list(eF = eF,
                      eR = eR,
@@ -672,6 +679,7 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
                      eImvA = eImvA,
                      eImvL = eImvL,
                      eE = eE)
+        errs[["eS"]] <- eS
     }
 
     return(errs)
@@ -1105,14 +1113,11 @@ pred_catch <- function(logFM,
                            R0 = R0, method = SR, bp = bp,
                            beta = recBeta, gamma = recGamma)
             rec[rec<0] <- 1e-10
-            NAAtmp[indage0] <- rec * spawning[s] * eR
+            NAAtmp <- rec_naas(NAAtmp, rec * spawning[s] * eR, asmax, indage0)
         }
         Ctmp <- Ctmp + sum(baranov(FAA, MAA, NAAtmp) * weightF)
         ## Aging
-        NAAtmp <- NAAtmp * exp(-Ztmp)
-        NAAtmp[asmax] <- NAAtmp[asmax] + NAAtmp[asmax-1]
-        for(as in (asmax-1):2) NAAtmp[as] <- NAAtmp[as-1]
-        NAAtmp[indage0] <- 0
+        NAAtmp <- age_naas(NAAtmp * exp(-Ztmp), asmax, indage0)
     }
 
     ## total biomass at the end of the period (escapement)
@@ -1365,13 +1370,15 @@ get_msel <- function(Linf, K, mids, plba, a = 0.55, b = 1.61, c = 1.44,
     }
     n <- max(c(length(a),length(b),length(c)))
     sel <- vector("list", n)
+    ## Linf may be one value per row of plba (growth-type groups); it enters
+    ## as a factor Linf^c of the group
     for(i in 1:n){
-        selL <- exp(a[i] - b[i] * log(mids) + c[i] * log(Linf) + log(K))
+        selL <- exp(a[i] - b[i] * log(mids) + log(K))
         if(!useBelow10) {
-            selL[mids < 10] <- exp(a[i] - b[i] * log(10) + c[i] * log(Linf) + log(K))
+            selL[mids < 10] <- exp(a[i] - b[i] * log(10) + log(K))
         }
 
-        selA <- apply(t(plba) * selL, 2, sum)
+        selA <- apply(t(plba) * selL, 2, sum) * Linf^c[i]
         if(scale){
             maxM <- max(selA)
         }else{
@@ -1441,11 +1448,8 @@ get_ssb0 <- function (M, mat, weight, fecun = 1,
     ## earlier spawning seasons of the year (without them an unfished stock
     ## with several spawning seasons settled slightly above R0)
     for(k in seq_len(season - 1)){
-        NAAS[indage0] <- R0 * spawning[k]
-        NAAS <- NAAS * exp(-ZAA)
-        NAAS[asmax] <- NAAS[asmax] + NAAS[asmax-1]
-        for(as in (asmax-1):2) NAAS[as] <- NAAS[as-1]
-        NAAS[indage0] <- 0
+        NAAS <- rec_naas(NAAS, R0 * spawning[k], asmax, indage0)
+        NAAS <- age_naas(NAAS * exp(-ZAA), asmax, indage0)
     }
 
     ## SSB0: discounted by the mortality before spawning, like every
@@ -1561,6 +1565,15 @@ init_dist_r <- function(M, FM=NULL, ns, asmax, indage0, spawning, R0=1){
     if(is.null(FM)){
         FM <- 0
     }
+    ## growth-type groups: each group with 1 / ngtg of the recruits
+    ng <- length(M) %/% asmax
+    if(ng > 1){
+        FM <- rep_len(FM, length(M))
+        return(unlist(lapply(seq_len(ng), function(g){
+            i <- (g - 1) * asmax + seq_len(asmax)
+            init_dist_r(M[i], FM[i], ns, asmax, indage0, spawning, R0 / ng)
+        })))
+    }
 
     NAA2 <- NAA <- matrix(0, asmax, ns)
     NAA[indage0,] <- R0 * spawning
@@ -1655,11 +1668,14 @@ get_leslie_r <- function(dat){
     if(is.matrix(spo)) spo <- spo[, ncol(spo)]
     ssbpr0 <- sum(nper * spo)
 
-    ## age of the groups at spawning (time since birth)
-    age <- (seq_len(asmax) - 1 + pzbm) / ns
-    ## the plus group: individuals of all ages >= age[asmax], surviving
-    ## exp(-ns * MAA[asmax]) per year
-    pplus <- exp(-ns * MAA[asmax])
+    ## age of the groups at spawning (time since birth); with growth-type
+    ## groups the vectors are stacked over the groups
+    ng <- n_gtg(MAA, asmax)
+    age <- rep((seq_len(asmax) - 1 + pzbm) / ns, ng)
+    ## the plus group (of each growth-type group): individuals of all ages
+    ## >= age[asmax], surviving exp(-ns * MAA[asmax]) per year
+    plusi <- seq_len(ng) * asmax
+    pplus <- exp(-ns * MAA[plusi])
 
     ## recruits per spawning output at low stock size (at the scale of the
     ## stock: breakpoints are absolute)
@@ -1673,10 +1689,10 @@ get_leslie_r <- function(dat){
 
     el <- function(r){
         disc <- exp(-r * age)
-        disc[asmax] <- disc[asmax] * (1 - pplus) / (1 - pplus * exp(-r))
+        disc[plusi] <- disc[plusi] * (1 - pplus) / (1 - pplus * exp(-r))
         alpha * sum(disc * nper * spo) - 1
     }
-    lower <- max(log(pplus), -10) + 1e-8
+    lower <- max(log(max(pplus)), -10) + 1e-8
     upper <- 1
     while(el(upper) > 0 && upper < 100) upper <- upper * 2
     r <- stats::uniroot(el, c(lower, upper), tol = 1e-12)$root
@@ -1684,7 +1700,7 @@ get_leslie_r <- function(dat){
     ## generation time: mean age of the spawners; the plus group at its mean
     ## age, age[asmax] + pplus / (1 - pplus)
     agep <- age
-    agep[asmax] <- age[asmax] + pplus / (1 - pplus)
+    agep[plusi] <- age[plusi] + pplus / (1 - pplus)
     list(r = r, gt = sum(agep * nper * spo) / ssbpr0)
 }
 
@@ -1832,7 +1848,7 @@ eq_rec <- function(NAAS1, ZAA, weight, mat, pzbm, spawning, asmax, indage0, ns,
             R <- R + spawning[s] * Rs
         }
         ## one season with recruitment 1, as in the season loop
-        N[indage0] <- spawning[s]
+        N <- rec_naas(N, spawning[s], asmax, indage0)
         N <- N * exp(-ZAA)
         N <- age_naas(N, asmax, indage0)
     }
@@ -1903,8 +1919,12 @@ as_age_season <- function(x){
 NULL
 
 #' @rdname at_age
-at_age_vec <- function(x, amax, ns, name = "x"){
+at_age_vec <- function(x, amax, ns, name = "x", ngtg = 1){
     asmax <- amax * ns
+    ## one growth-type group's values are the same for all groups
+    if(ngtg > 1 && (is.numeric(x) || is.logical(x)) && !is.matrix(x) &&
+       length(x) == asmax * ngtg) return(as.numeric(x))
+    if(ngtg > 1) return(rep(at_age_vec(x, amax, ns, name), ngtg))
     if(is.matrix(x)){
         if(nrow(x) == amax && ncol(x) == ns) return(as.numeric(t(x)))
         if(length(x) == asmax && min(dim(x)) == 1) return(as.numeric(x))
@@ -1923,19 +1943,25 @@ at_age_vec <- function(x, amax, ns, name = "x"){
 }
 
 #' @rdname at_age
-at_age_list <- function(x, amax, ns, name = "x"){
+at_age_list <- function(x, amax, ns, name = "x", ngtg = 1){
     if(!is.list(x)) x <- list(x)
-    lapply(x, at_age_vec, amax = amax, ns = ns, name = name)
+    lapply(x, at_age_vec, amax = amax, ns = ns, name = name, ngtg = ngtg)
 }
 
 #' @rdname at_age
-at_age_weight <- function(x, amax, ns, name = "x"){
+at_age_weight <- function(x, amax, ns, name = "x", ngtg = 1){
     asmax <- amax * ns
-    if(is.matrix(x) && nrow(x) == asmax && !(nrow(x) == amax && ncol(x) == ns)){
+    if(is.matrix(x) && nrow(x) == asmax * ngtg &&
+       !(nrow(x) == amax && ncol(x) == ns)){
         storage.mode(x) <- "double"
         return(x)
     }
-    at_age_vec(x, amax, ns, name)
+    if(ngtg > 1 && is.matrix(x) && nrow(x) == asmax &&
+       !(nrow(x) == amax && ncol(x) == ns)){
+        storage.mode(x) <- "double"
+        return(x[rep(seq_len(asmax), ngtg), , drop = FALSE])
+    }
+    at_age_vec(x, amax, ns, name, ngtg)
 }
 
 
@@ -2051,6 +2077,9 @@ fec_vec <- function(fecun, as2a){
     if(length(fecun) == 1) return(rep(fecun, asmax))
     if(length(fecun) == asmax) return(fecun)
     if(length(fecun) == amax) return(fecun[as2a])
+    ## one growth-type group's values, the same for all groups
+    if(length(fecun) > amax && asmax %% length(fecun) == 0)
+        return(rep(fecun, asmax / length(fecun)))
     stop("Fecundity (dat$fecun) has to be a single value, one value per age ",
          "(", amax, ") or one per age-season group (", asmax, ").")
 }
@@ -2167,4 +2196,18 @@ mc_cores <- function(ncores){
 #' @keywords internal
 survey_weight <- function(selI, sel, weight, weightF){
     if(isTRUE(all.equal(as.numeric(selI), as.numeric(sel)))) weightF else weight
+}
+
+
+
+## Years of burn-in: a given number, or (NA) none if the start is the exact
+## equilibrium of the first year and 500 if it is not (no closed-form
+## equilibrium recruitment: eq_rec() returned NULL). Used by init_pop() and
+## sim_hist(), which must agree.
+burnin_years <- function(burnin, no.eq){
+    if(is.null(burnin) || length(burnin) != 1 || is.na(burnin))
+        return(if(no.eq) 500L else 0L)
+    if(!is.numeric(burnin) || burnin < 0)
+        stop("set$burnin has to be NA or a non-negative number.")
+    as.integer(round(burnin))
 }

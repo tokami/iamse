@@ -4,8 +4,38 @@
 
 using namespace Rcpp;
 
-// [[Rcpp::export]]
-NumericVector init_dist(NumericVector MAA, NumericVector FAA, double R0, NumericVector spawning, int indage0){
+// Growth-type groups (see R/gtg.R): vectors at age are stacked over the
+// groups, nas age-season groups each; every group receives 1 / ngtg of the
+// recruits. nas = 0 means a single group.
+int n_groups(int n, int nas){
+  if(nas <= 0 || n <= nas) return 1;
+  return n / nas;
+}
+
+// ageing by one season, group by group (as age_naas() in R)
+void age_c(NumericVector& N, int nas, int indage0){
+  int ng = n_groups(N.size(), nas);
+  int na = N.size() / ng;
+  for(int g=0; g<ng; g++){
+    int o = g * na;
+    N(o+na-1) = N(o+na-1) + N(o+na-2);
+    for(int a=(na-2); a>0; a--){
+      N(o+a) = N(o+a-1);
+    }
+    N(o+indage0-1) = 0;
+  }
+}
+
+// recruitment, split equally over the groups (as rec_naas() in R)
+void rec_c(NumericVector& N, double rec, int nas, int indage0){
+  int ng = n_groups(N.size(), nas);
+  int na = N.size() / ng;
+  for(int g=0; g<ng; g++){
+    N(g*na + indage0-1) = rec / ng;
+  }
+}
+
+NumericVector init_dist1(NumericVector MAA, NumericVector FAA, double R0, NumericVector spawning, int indage0){
 
   int asmax = MAA.size();
   int ns = spawning.size();
@@ -68,6 +98,25 @@ NumericVector init_dist(NumericVector MAA, NumericVector FAA, double R0, Numeric
 }
 
 
+// Equilibrium numbers per age-season group (unfished at FAA = 0) for the
+// recruitment R0; with growth-type groups (nas > 0 and longer vectors) group
+// by group. Must stay identical to init_dist_r() in R/utility.R.
+// [[Rcpp::export]]
+NumericVector init_dist(NumericVector MAA, NumericVector FAA, double R0,
+                        NumericVector spawning, int indage0, int nas = 0){
+  int ng = n_groups(MAA.size(), nas);
+  if(ng == 1) return init_dist1(MAA, FAA, R0, spawning, indage0);
+  NumericVector out(MAA.size());
+  for(int g=0; g<ng; g++){
+    NumericVector Mg(nas), Fg(nas);
+    for(int a=0; a<nas; a++){ Mg(a) = MAA(g*nas+a); Fg(a) = FAA(g*nas+a); }
+    NumericVector Ng = init_dist1(Mg, Fg, R0 / ng, spawning, indage0);
+    for(int a=0; a<nas; a++) out(g*nas+a) = Ng(a);
+  }
+  return out;
+}
+
+
 // Recruitment from the stock-recruitment function for spawning biomass SSB.
 // SPR (unfished spawning biomass per recruit) is only used by "bevholt".
 // Used both by sim_pop() and by eq_rec_cpp(), so the two cannot diverge.
@@ -98,22 +147,18 @@ double srfun(std::string SR, double SSB, double SPR, double R0, double h,
 // for the Beverton-Holt function.
 double spr_season(NumericVector MAA, NumericVector mat, NumericVector weight,
                  NumericVector spawning, int indage0, int s, double fecun,
-                 double pzbm){
+                 double pzbm, int nas){
   int asmax = MAA.size();
   NumericVector F0(asmax);
-  NumericVector N = init_dist(MAA, F0, 1.0, spawning, indage0);
+  NumericVector N = init_dist(MAA, F0, 1.0, spawning, indage0, nas);
   // the season loop up to the start of season s, with the recruits of the
   // earlier spawning seasons (as get_ssb0() in R)
   for(int k=0; k<s; k++){
-    N(indage0-1) = spawning(k);
+    rec_c(N, spawning(k), nas, indage0);
     for(int a=0; a<asmax; a++){
       N(a) = N(a) * exp(-MAA(a));
     }
-    N(asmax-1) += N(asmax-2);
-    for(int a=(asmax-2); a>0; a--){
-      N(a) = N(a-1);
-    }
-    N(indage0-1) = 0;
+    age_c(N, nas, indage0);
   }
   double SPR = 0.0;
   for(int a=0; a<asmax; a++){
@@ -138,13 +183,13 @@ double spr_season(NumericVector MAA, NumericVector mat, NumericVector weight,
 double eq_rec_cpp(NumericVector MAA, NumericVector FAA, NumericVector mat,
              NumericVector weight, double pzbm, NumericVector spawning,
              int indage0, std::string SR, double R0, double h, double bp,
-             double recBeta, double recGamma){
+             double recBeta, double recGamma, int nas = 0){
 
   int asmax = MAA.size();
   int ns = spawning.size();
   double fecun = 1.0;
   NumericVector ZAA = MAA + FAA;
-  NumericVector N = init_dist(MAA, FAA, 1.0, spawning, indage0);
+  NumericVector N = init_dist(MAA, FAA, 1.0, spawning, indage0, nas);
   NumericVector phi(ns);
   NumericVector spr(ns);
 
@@ -154,16 +199,12 @@ double eq_rec_cpp(NumericVector MAA, NumericVector FAA, NumericVector mat,
     for(int a=0; a<asmax; a++){
       phi(s) += N(a) * mat(a) * weight(a) * exp(-pzbm * ZAA(a));
     }
-    spr(s) = spr_season(MAA, mat, weight, spawning, indage0, s, fecun, pzbm);
-    N(indage0-1) = spawning(s);
+    spr(s) = spr_season(MAA, mat, weight, spawning, indage0, s, fecun, pzbm, nas);
+    rec_c(N, spawning(s), nas, indage0);
     for(int a=0; a<asmax; a++){
       N(a) = N(a) * exp(-ZAA(a));
     }
-    N(asmax-1) = N(asmax-1) + N(asmax-2);
-    for(int a=(asmax-2); a>0; a--){
-      N(a) = N(a-1);
-    }
-    N(indage0-1) = 0;
+    age_c(N, nas, indage0);
   }
 
   // search interval: R0 * exp(-30) to R0 * exp(30)
@@ -239,7 +280,9 @@ List sim_pop(double logFM, List dat, List set, int out) {
   int ns = as<int>(dat["ns"]);
   int amax = as<int>(dat["amax"]);
   amax = amax + 1;
-  int asmax = amax * ns;
+  // age-season groups of one growth-type group (nas) and of all (asmax)
+  int nas = amax * ns;
+  int asmax = as<IntegerVector>(dat["as2a"]).size();
   double R0 = as<double>(dat["R0"]);
   double h = as<double>(dat["h"]);
   double bp = as<double>(dat["bp"]);
@@ -390,8 +433,8 @@ List sim_pop(double logFM, List dat, List set, int out) {
     weighte(a) = weight(a) * eRepW;
   }
   double Req = eq_rec_cpp(MAAe, FAAe, mate, weighte, pzbm, spawning, indage0, SR,
-                     R0 * eRepR0, h * eRepH, bp, recBeta, recGamma);
-  NumericVector NAAS = init_dist(MAAe, FAAe, Req, spawning, indage0);
+                     R0 * eRepR0, h * eRepH, bp, recBeta, recGamma, nas);
+  NumericVector NAAS = init_dist(MAAe, FAAe, Req, spawning, indage0, nas);
 
   // for(int a=0; a<asmax; a++){
   //   std::cout << "NAAS(" << a << "): " << NAAS(a) << std::endl;
@@ -442,19 +485,15 @@ List sim_pop(double logFM, List dat, List set, int out) {
       // SR
       if(SR == "bevholt"){
         double R0t = R0y * eTimeR0(y) * eRepR0;
-        NAAStmp = init_dist(MAA, F0, R0t, spawning, indage0);
+        NAAStmp = init_dist(MAA, F0, R0t, spawning, indage0, nas);
         // the season loop up to the start of season s, with the recruits
         // of the earlier spawning seasons (as get_ssb0() in R)
         for(int k=0; k<s; k++){
-          NAAStmp(indage0-1) = R0t * spawning(k);
+          rec_c(NAAStmp, R0t * spawning(k), nas, indage0);
           for(int a=0; a<asmax; a++){
             NAAStmp(a) = NAAStmp(a) * exp(-MAA(a));
           }
-          NAAStmp(asmax-1) += NAAStmp(asmax-2);
-          for(int a=(asmax-2); a>0; a--){
-            NAAStmp(a) = NAAStmp(a-1);
-          }
-          NAAStmp(indage0-1) = 0;
+          age_c(NAAStmp, nas, indage0);
         }
         SPR = 0.0;
         for(int a=0; a<asmax; a++){
@@ -465,8 +504,9 @@ List sim_pop(double logFM, List dat, List set, int out) {
         SPRvec(y) = SPR;
       }
       rec = srfun(SR, SSB, SPR, R0y, hy, bp, recBeta, recGamma);
-      NAAS(indage0-1) = rec * spawning(s) * eTimeR(y) * eRepR;
-      recvec(y) = NAAS(indage0-1);
+      double recs = rec * spawning(s) * eTimeR(y) * eRepR;
+      rec_c(NAAS, recs, nas, indage0);
+      recvec(y) = recs;
 
       // for(int a=0; a<asmax; a++){
       //    std::cout << "NAAS("<< a <<"," << s << ","<< y << "): " << NAAS(a) << std::endl;
@@ -496,11 +536,7 @@ List sim_pop(double logFM, List dat, List set, int out) {
           ESB(y) += ESBage(a);
         }
       }
-      NAAS(asmax-1) = NAAS(asmax-1) + NAAS(asmax-2);
-      for(int a=(asmax-2); a>0; a--){
-        NAAS(a) = NAAS(a-1);
-      }
-      NAAS(indage0-1) = 0;
+      age_c(NAAS, nas, indage0);
     }
   }
 

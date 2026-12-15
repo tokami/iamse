@@ -26,8 +26,8 @@ test_that("fb_params() takes medians of the studies and the FishBase estimates",
     expect_equal(c(d$lwa, d$lwb), c(0.007, 3.05))       ## estimate first
     expect_equal(d$Lm50, 55)                            ## female/unsexed, < Linf
     expect_equal(d$Lm95, 1.1 * 55)
-    expect_equal(d$amax, 20)
-    expect_equal(d$M, 4.899 * 20^(-0.916))
+    expect_equal(d$amax, 22)                            ## observed longevity first
+    expect_equal(d$M, 4.899 * 22^(-0.916))
     ## Jan, Feb, Mar (season 1) and Dec (season 4) spawning months
     expect_equal(d$spawning, c(4, 0, 0, 1) / 5)
     expect_equal(c(d$Ls50, d$Ls95), c(d$Lm50, d$Lm95))
@@ -37,6 +37,28 @@ test_that("fb_params() takes medians of the studies and the FishBase estimates",
     dat <- check_dat(d, verbose = FALSE)
     expect_equal(dat$ns, 4)
     expect_true(all(is.finite(dat$weight)))
+})
+
+test_that("fb_params() prefers the observed maximum age and reports disagreement", {
+    ## sprat: estimate 21 years, observed 6
+    tabs <- fb.tabs()
+    tabs$estimate$AgeMax <- 21
+    tabs$species$LongevityWild <- 6
+    expect_message(d <- fb_params(tabs, "Sprattus test"), "differ")
+    expect_equal(d$amax, 6)
+    expect_match(attr(d, "sources")$source[attr(d, "sources")$parameter == "amax"],
+                 "in the wild")
+    ## without the observed one: the growth studies, then the estimate
+    tabs$species$LongevityWild <- NA
+    tabs$popgrowth$tmax <- c(5, 7, NA, NA)
+    expect_message(d <- fb_params(tabs, "Sprattus test"), "differ")
+    expect_equal(d$amax, 6)
+    tabs$popgrowth$tmax <- NA
+    expect_silent(d <- fb_params(tabs, "Sprattus test"))
+    expect_equal(d$amax, 21)
+    ## no message if amax is given
+    tabs$species$LongevityWild <- 6
+    expect_silent(fb_params(tabs, "Sprattus test", extra = list(amax = 5)))
 })
 
 test_that("fb_params() falls back on empirical relationships", {

@@ -126,3 +126,24 @@ test_that("the noise of the recruitment shape parameters follows the year", {
     sh <- sim_hist(prep_hist(s$dat, s$set, s$set$errs), rowSums(s$dat$FM))
     expect_equal(sh$rec, rowSums(ip2$rec), tolerance = 1e-12)
 })
+
+test_that("the default burn-in is none with an equilibrium start, 500 without", {
+    expect_identical(burnin_years(NA, FALSE), 0L)
+    expect_identical(burnin_years(NA, TRUE), 500L)
+    expect_identical(burnin_years(NULL, TRUE), 500L)
+    expect_identical(burnin_years(20, FALSE), 20L)
+    expect_error(burnin_years(-1, FALSE), "non-negative")
+    expect_true(is.na(check_set()$burnin))
+    ## Beverton-Holt: the default equals a long burn-in
+    s0 <- ip.setup(2, burnin = NA)
+    s1 <- ip.setup(2, burnin = 300)
+    expect_equal(init_pop(s0$dat, s0$set, verbose = FALSE)$TSBfinal,
+                 init_pop(s1$dat, s1$set, verbose = FALSE)$TSBfinal, tolerance = 1e-8)
+    ## hockey-stick starts unfished: the default burn-in settles it
+    h0 <- ip.setup(1, SR = "hockey-stick", burnin = NA, f = 0.3,
+                   extra = list(bp = 1e5))
+    h1 <- ip.setup(1, SR = "hockey-stick", burnin = 500, f = 0.3,
+                   extra = list(bp = 1e5))
+    expect_equal(init_pop(h0$dat, h0$set, verbose = FALSE)$TSBfinal,
+                 init_pop(h1$dat, h1$set, verbose = FALSE)$TSBfinal)
+})

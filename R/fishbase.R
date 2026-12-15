@@ -29,8 +29,10 @@
 #'     growth studies, otherwise Froese and Binohlan (2000),
 #'     \eqn{\log_{10} L_m = 0.8979 \log_{10} L_\infty - 0.0782}.
 #'     `Lm95 = 1.1 Lm50` (assumption).}
-#'   \item{`amax`}{The maximum age of FishBase (estimate, longevity in the
-#'     wild or the growth studies), rounded up; otherwise the age at 95% of
+#'   \item{`amax`}{The maximum age of FishBase, rounded up: the observed
+#'     longevity in the wild, otherwise the median maximum age of the growth
+#'     studies, otherwise the (modelled) estimate; a message reports sources
+#'     that differ by a factor of 2 or more. Without any, the age at 95% of
 #'     `Linf`, \eqn{t_0 + 3 / K}.}
 #'   \item{`M`}{Then et al. (2015) from the maximum age,
 #'     \eqn{M = 4.899 t_{max}^{-0.916}}, or, if the maximum age was not in
@@ -266,10 +268,23 @@ fb_params <- function(tabs, name, ns = 1, ny = 35, Ls50 = NULL, Ls95 = NULL,
     Lm95 <- set.par("Lm95", min(1.1 * Lm50, 0.99 * Linf), "assumption: 1.1 Lm50")
 
     ## maximum age and natural mortality
-    tmax <- first(col(est, "AgeMax"), col(tabs$species, "LongevityWild"),
-                  if(length(col(pg, "tmax")) > 0) stats::median(col(pg, "tmax")))
+    ## the observed longevity first: the AgeMax of the estimates table is
+    ## modelled and can be far off (sprat: 21 years, observed 6)
+    ages <- c(wild = first(col(tabs$species, "LongevityWild")),
+              growth = if(length(col(pg, "tmax")) > 0)
+                           stats::median(col(pg, "tmax")) else NA_real_,
+              estimate = first(col(est, "AgeMax")))
+    tmax <- unname(first(ages[is.finite(ages)]))
+    fa <- ages[is.finite(ages)]
+    tsrc <- c(wild = "FishBase longevity in the wild",
+              growth = "FishBase max. age, median of the growth studies",
+              estimate = "FishBase max. age (estimate)")[names(fa)[1]]
+    if(is.null(extra$amax) && length(fa) > 1 && max(fa) >= 2 * min(fa))
+        message("The maximum ages of FishBase for ", name, " differ: ",
+                paste0(names(fa), " ", fa, collapse = ", "), ". Using ",
+                tmax, " (", tsrc, "); give 'amax' (and 'M') to override.")
     if(is.null(extra$amax) && is.finite(tmax)){
-        amax <- set.par("amax", ceiling(tmax), "FishBase max. age")
+        amax <- set.par("amax", ceiling(tmax), tsrc)
         M <- set.par("M", 4.899 * tmax^(-0.916), "Then et al. (2015), max. age")
     }else{
         amax <- set.par("amax", ceiling(t0 + 3 / K), "age at 95% Linf (t0 + 3/K)")

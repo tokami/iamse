@@ -7,11 +7,11 @@
 \alias{at_age_weight}
 \title{Normalise an input at age to a vector in age-season order}
 \usage{
-at_age_vec(x, amax, ns, name = "x")
+at_age_vec(x, amax, ns, name = "x", ngtg = 1)
 
-at_age_list(x, amax, ns, name = "x")
+at_age_list(x, amax, ns, name = "x", ngtg = 1)
 
-at_age_weight(x, amax, ns, name = "x")
+at_age_weight(x, amax, ns, name = "x", ngtg = 1)
 }
 \arguments{
 \item{x}{input at age}

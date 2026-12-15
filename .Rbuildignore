@@ -7,3 +7,4 @@
 ^Meta$
 ^README\.Rmd$
 ^data-raw$
+^vignettes/articles$

@@ -21,14 +21,29 @@
 #'   `ImvA`, `ImvL` the multivariate noise of the catch and index
 #'   observations at age and length.
 #'
+#' Sampling of the compositions: by default the catch and survey
+#'   observations at length and age (`obsCL`, `obsCA`, `obsIL`, `obsIA`) are
+#'   the expected numbers with the log-normal noise above. `set$sampling`
+#'   samples fish from them instead: a list with elements `CL`, `CA`, `IL`,
+#'   `IA` (catch and survey at length and age), each `list(n, theta)` with
+#'   `n` fish per year (per survey) and, optionally, `theta` the precision
+#'   of a Dirichlet-multinomial sample (default `Inf`: multinomial; smaller
+#'   values give overdispersed samples, an effective sample size of roughly
+#'   \eqn{(n + n\theta)/(n + \theta)}). The observation is then the number
+#'   of fish sampled per length class or age, e.g.
+#'   `set$sampling <- list(CL = list(n = 200), IA = list(n = 100, theta = 20))`.
+#'   All rules of a replicate see the same samples.
+#'
 #' Simulation:
 #' \describe{
 #'   \item{nysim, nrep}{Number of projection years (35) and replicates (50).}
 #'   \item{seed}{Seed of the simulations (`NA`: one is drawn by
 #'     [run_mse()]).}
-#'   \item{burnin}{Years simulated before the historical period, starting
-#'     from the equilibrium of the first year, to settle the stock under the
-#'     historical noise (500).}
+#'   \item{burnin}{Years simulated before the historical period under the
+#'     conditions of the first year. `NA` (default): none if the stock starts
+#'     at its exact equilibrium for the initial F (stock-recruitment functions
+#'     with a closed-form equilibrium), 500 otherwise (hockey-stick, bent
+#'     hyperbola, which start from the unfished stock).}
 #'   \item{recordLast}{`0` (default) records the biomasses `TSBfinal`,
 #'     `SSBfinal`, `ESBfinal` at the start of the year, `1` at its end.}
 #'   \item{surveyBeforeRec}{Logical; whether the surveys take place before
@@ -138,7 +153,7 @@ check_set <- function(set = NULL) {
     if(is.null(set$stab)) set$stab <- FALSE
 
     ## burn in period
-    if(is.null(set$burnin)) set$burnin <- 5e2
+    if(is.null(set$burnin)) set$burnin <- NA
 
     ## seed
     if(is.null(set$seed)) set$seed <- NA
@@ -151,6 +166,14 @@ check_set <- function(set = NULL) {
     if(is.null(set$recordLast)) set$recordLast <- 0
 
     if(is.null(set$surveyBeforeRec)) set$surveyBeforeRec <- FALSE
+
+    ## sampling of the compositions (validated here, see sample_spec())
+    if(!is.null(set$sampling)){
+        if(!is.list(set$sampling) ||
+           !all(names(set$sampling) %in% c("CL", "CA", "IL", "IA")))
+            stop("set$sampling has to be a list with elements CL, CA, IL and/or IA.")
+        for(w in names(set$sampling)) sample_spec(set, w)
+    }
 
 
     ## return

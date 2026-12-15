@@ -152,3 +152,87 @@ test_that("sim_hist() has correct gradients and recovers a known F", {
         expect_lt(max(abs(exp(opt$par) / Ftrue - 1)), 1e-4, label = lbl)
     }
 })
+
+
+## Growth-type groups (R/gtg.R): the vectors at age are stacked over the
+## groups, each with 1 / ngtg of the recruits. The same pins as above.
+gtg.dat <- function(ns, ny, ngtg = 5, ...){
+    d <- test_stock()
+    d$CVlen <- 0.1; d$ny <- ny; d$ns <- ns; d$ngtg <- ngtg
+    for(nm in names(list(...))) d[[nm]] <- list(...)[[nm]]
+    check_dat(d, verbose = FALSE)
+}
+
+test_that("with growth-type groups the equilibria are each group's", {
+    for(ns in c(1, 4)){
+        dat <- gtg.dat(ns, 10)
+        if(ns > 1) dat$spawning <- seq_len(ns) / sum(seq_len(ns))
+        nas <- dat$asmax; i0 <- dat$indage0; ng <- dat$ngtg
+        expect_length(dat$weight, nas * ng)
+        M <- dat$M[1, dat$as2s] * dat$Msel[[1]]
+        idw <- init_dist_weights(ns, nas, i0, dat$spawning)
+        for(f in c(0, 0.5)){
+            FAA <- f / ns * dat$sel[[1]]
+            ## reference: the single-group loop, group by group
+            tr <- unlist(lapply(seq_len(ng), function(g){
+                i <- (g - 1) * nas + seq_len(nas)
+                om.equilibrium(M[i] + FAA[i], nas, ns, i0, dat$spawning, dat$R0 / ng)
+            }))
+            lbl <- paste0("ns = ", ns, ", F = ", f)
+            expect_lt(reldiff(tr, init_dist_r(M, FAA, ns, nas, i0, dat$spawning, dat$R0)),
+                      1e-12, label = lbl)
+            expect_lt(reldiff(tr, init_dist(M, FAA, dat$R0, dat$spawning, i0, nas)),
+                      1e-12, label = lbl)
+            expect_lt(reldiff(tr, init_dist_ad(M, FAA, idw, nas, i0, ns, dat$R0)),
+                      1e-12, label = lbl)
+        }
+    }
+})
+
+test_that("with growth-type groups sim_pop(), init_pop() and sim_hist() agree", {
+    nyr <- 400
+    for(ns in c(1, 4)) for(case in c("plain", "pzbm-fecundity")){
+        d <- if(case == "plain") gtg.dat(ns, nyr) else
+                 gtg.dat(ns, nyr, pzbm = 0.5, fecun = seq(0.3, 3, length.out = 9))
+        set <- check_set()
+        set$recordLast <- 1; set$burnin <- 300
+        set$refYears <- nyr; set$refYearsMSY <- 20
+        set <- with.errs(d, set, nyr, 1)
+        f <- 0.3
+        sp <- sim_pop(log(f), d, set, out = 0)
+        d$FM <- matrix(f / ns, nyr, ns)
+        ip <- init_pop(d, set, verbose = FALSE)
+        expect_lt(reldiff(tail(sp$ESB, 1), tail(ip$ESBfinal, 1)), 1e-6,
+                  label = paste0("sim_pop, ns = ", ns, ", ", case))
+    }
+    ny <- 20
+    set.seed(3); Fann <- 0.25 * exp(cumsum(rnorm(ny, 0, 0.12)))
+    for(ns in c(1, 4)){
+        dat <- gtg.dat(ns, ny)
+        dat$FM <- matrix(Fann / ns, ny, ns)
+        set <- with.errs(dat, cons.set(TRUE), ny, 11)
+        pop <- init_pop(dat, set, verbose = FALSE)
+        sh <- sim_hist(prep_hist(dat, set, set$errs), Fann)
+        lbl <- paste0("sim_hist, ns = ", ns)
+        expect_lt(reldiff(pop$ESBfinal, sh$esb), 1e-13, label = lbl)
+        expect_lt(reldiff(rowSums(pop$CW), sh$cw), 1e-13, label = lbl)
+        expect_lt(reldiff(rowSums(pop$rec), sh$rec), 1e-13, label = lbl)
+    }
+})
+
+test_that("sim_hist() with growth-type groups has correct gradients", {
+    skip_if_not_installed("RTMB")
+    skip_on_cran()
+    ny <- 8
+    dat <- gtg.dat(2, ny, ngtg = 3)
+    set <- with.errs(dat, cons.set(TRUE), ny, 5)
+    pre <- prep_hist(dat, set, set$errs)
+    target <- sim_hist(pre, rep(0.4, ny))$esb
+    f <- function(p) sum((log(sim_hist(pre, exp(p$logF))$esb) - log(target))^2)
+    obj <- RTMB::MakeADFun(f, list(logF = log(rep(0.3, ny))), silent = TRUE)
+    g <- obj$gr(obj$par)
+    fd <- sapply(seq_along(obj$par), function(i){
+        e <- rep(0, length(obj$par)); e[i] <- 1e-6
+        (obj$fn(obj$par + e) - obj$fn(obj$par - e)) / 2e-6 })
+    expect_lt(max(abs(g - fd)) / max(abs(g)), 1e-5)
+})

@@ -64,3 +64,62 @@ test_that("the survey biomass uses the catch weight only with the fishery's sele
         else expect_true(all(ip$obs$obsI[[1]] < dat$q * ip$TSBfinal))
     }
 })
+
+test_that("compositions can be samples of n fish", {
+    s <- small.setup(nrep = 2, nysim = 4)
+    s$set$hcr <- list(s$set$hcr, def_hcr_ref(consF = 0.1, set. = s$set))
+    set <- s$set
+    set$sampling <- list(CL = list(n = 150), CA = list(n = 80, theta = 5),
+                         IL = list(n = 60), IA = list(n = 50))
+    set <- check_set(set)
+    dat <- s$dat
+    ## without sampling the noise and results are those of before
+    set0 <- s$set
+    r0 <- run_mse(dat, set0, verbose = FALSE)
+    r1 <- run_mse(dat, set, verbose = FALSE)
+    expect_equal(r0[[1]][[1]]$TSB, r1[[1]][[1]]$TSB)
+    ## no seeds of samples without sampling (`$eS` would partially match eSel)
+    expect_null(r0[[1]][[1]]$errs$time[["eS"]])
+    expect_length(r1[[1]][[1]]$errs$time[["eS"]], dat$ny + set$nysim)
+    o <- r1[[1]][[1]]$obs
+    ## every year (history and projection) a sample of n fish
+    expect_true(all(rowSums(o$obsCL) == 150))
+    expect_true(all(rowSums(o$obsCA) == 80))
+    expect_equal(nrow(o$obsCL), dat$nyC + set$nysim)
+    expect_true(all(o$obsCL == round(o$obsCL)))
+    for(i in seq_along(o$obsIL)){
+        il <- o$obsIL[[i]]; ia <- o$obsIA[[i]]
+        expect_true(all(rowSums(il) %in% c(0, 60)))
+        expect_true(all(rowSums(ia) %in% c(0, 50)))
+        ## every survey has compositions in the projection too
+        expect_true(any(rownames(il) == as.character(dat$ny + set$nysim)))
+        expect_true(any(rownames(ia) == as.character(dat$ny + set$nysim)))
+    }
+    ## the same samples for all rules (common random numbers)
+    expect_equal(r1[[1]][[1]]$obs$obsCL[1:dat$nyC, ], r1[[2]][[1]]$obs$obsCL[1:dat$nyC, ])
+    ## the main random stream is not touched: the same seed, the same noise
+    expect_equal(r0[[1]][[1]]$errs$time$eR, r1[[1]][[1]]$errs$time$eR)
+    ## the samples follow the expected composition
+    ex <- r0[[1]][[1]]$obs$obsCL
+    p <- colSums(ex) / sum(ex)
+    expect_gt(cor(p, colSums(o$obsCL) / sum(o$obsCL)), 0.95)
+    ## validation
+    expect_error(check_set(list(sampling = list(XL = list(n = 1)))), "CL, CA")
+    expect_error(check_set(list(sampling = list(CL = list(n = 0)))), "number of fish")
+})
+
+test_that("sample_comp() is multinomial, or overdispersed with theta", {
+    x <- c(0, 10, 30, 60)
+    a <- sample_comp(x, list(n = 1000, theta = Inf), 1)
+    expect_equal(sum(a), 1000); expect_equal(a[1], 0)
+    expect_identical(a, sample_comp(x, list(n = 1000, theta = Inf), 1))
+    ## the seed of the sample does not change the main stream
+    set.seed(9); u1 <- runif(1)
+    set.seed(9); sample_comp(x, list(n = 10, theta = Inf), 3); u2 <- runif(1)
+    expect_equal(u1, u2)
+    ## theta: larger variance of the proportions than multinomial
+    v <- function(theta) var(sapply(1:300, function(i)
+        sample_comp(x, list(n = 200, theta = theta), i)[4] / 200))
+    expect_gt(v(5), 2 * v(Inf))
+    expect_equal(sample_comp(c(0, 0), list(n = 5, theta = Inf), 1), c(0, 0))
+})

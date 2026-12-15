@@ -37,6 +37,34 @@
   Missing reference points (e.g. `Blim`) are an error that names them.
 * `est_cons_mets()` samples the same replicates for all rules and passes
   further arguments to `est_metrics()`.
+* `set$burnin` defaults to `NA`: no burn-in when the stock starts at its
+  exact equilibrium for the initial F (all stock-recruitment functions with a
+  closed-form equilibrium), 500 years otherwise (hockey-stick, bent
+  hyperbola). The results are the same, the history is faster.
+  `condition_on_spict()`/`condition_on_sam()` follow the same rule.
+* `fishbase_stock()` takes the maximum age (and so M) from the observed
+  longevity in the wild first, then the growth studies, then the modelled
+  estimate of FishBase (sprat: 6 instead of 21 years), and reports sources
+  that differ by a factor of 2 or more.
+* Growth-type groups (`dat$ngtg`, Hordyk et al. 2016): the recruits are
+  split into equally likely groups that differ in Linf, and every process at
+  length (weight, maturity, selectivity, fecundity, Gislason M) is evaluated
+  at the group's own length at age, for life. Length-selective fishing then
+  removes the fast growers (Lee's phenomenon), the catch length composition
+  comes from the groups' own lengths, and the reference points include the
+  effect. All vectors at age are stacked over the groups; `ngtg = 1`
+  (default) is the model as before. Implemented in all four engines
+  (`init_pop()`/`advance_pop()`, `sim_pop()`, `sim_hist()`, the equilibria).
+* `set$sampling` samples `n` fish per year from the catch and survey
+  compositions at length and age (multinomial or Dirichlet-multinomial),
+  with the same samples for all rules of a replicate.
+* Survey compositions at age and length are recorded in the projection for
+  every survey (before, only at age and only for surveys after the
+  assessment). `obsCL` has the length-class midpoints as column names, as
+  `obsIL`.
+* New article "Length data: iamse and an individual-based model"
+  (`vignettes/articles/length-data.Rmd`), with the IBM results of fishdynr
+  precomputed by `data-raw/ibm_lfd.R`.
 * `plot_iamse_tradeoff()` plots `c("catch", "risk")` by default and labels
   the axes with the metric's description.
 
