@@ -977,7 +977,7 @@ plot_iamse_conditioning <- function(res, years = NULL,
                             col = muted, font = 3)
     }
 
-    sam <- inherits(res, "iamse.cond.sam")
+    sam <- inherits(res, "iamse.cond.age")
     op <- iamse_par(mfrow = if(sam) c(2, 2) else c(3, 2),
                     mar = c(3.4, 4.4, 1.4, 1), oma = c(0, 0, 2, 0))
     on.exit(graphics::par(op))

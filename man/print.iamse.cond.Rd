@@ -2,12 +2,12 @@
 % Please edit documentation in R/conditioning.R, R/conditioning_sam.R
 \name{print.iamse.cond}
 \alias{print.iamse.cond}
-\alias{print.iamse.cond.sam}
+\alias{print.iamse.cond.age}
 \title{Print a conditioned operating model}
 \usage{
 \method{print}{iamse.cond}(x, ...)
 
-\method{print}{iamse.cond.sam}(x, ...)
+\method{print}{iamse.cond.age}(x, ...)
 }
 \arguments{
 \item{x}{an object of class \code{iamse.cond}}

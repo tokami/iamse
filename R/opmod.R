@@ -34,6 +34,15 @@
 #'   the noise (`errs`); and the observations (`obs`). Otherwise a single
 #'   number, see `out.opt`.
 #'
+#'   The catch at age `obs$obsCA` is annual (years x ages). With catches
+#'   observed per season (`dat$catchSeasons == dat$ns`, `ns > 1`),
+#'   `obs$obsCAS` holds it per season: a list of `ns` matrices (years x
+#'   ages), each with noise of its own (`errs$time$eCmvAS`, see
+#'   `caas_errs()`), and `obsCA` is their sum (without `set$sampling`). The
+#'   weights, maturity and natural mortality at age per season are in
+#'   `WAAsS`, `WAAcS`, `propMatureS` and `obsMAAS` (same layout). Otherwise
+#'   these are `NULL`.
+#'
 #' @seealso [advance_pop()], [run_mse()]
 #'
 #' @examples
@@ -145,6 +154,8 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     errs <- list()
     errs$time <- get_errs(dat, set, 1:dat$ny)
     errs$rep <- get_errs(dat, set, 1, rep = TRUE)
+    ## seasonal catch at age: drawn last, only with seasonal catches
+    errs$time$eCmvAS <- caas_errs(dat, set, 1:dat$ny)
 
     ## Flags
     mselFlag <- inherits(Msel, "list") && length(Msel) > 1
@@ -169,6 +180,12 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
         obsCL <- NULL
     }
     obsCA <- matrix(0, nrow = length(idxC), ncol = amax)
+    ## seasonal catch at age (one matrix per season), with seasonal catches
+    seasCA <- ns > 1 && nsC == ns
+    obsCAS <- if(seasCA) replicate(ns, obsCA, simplify = FALSE) else NULL
+    ## natural mortality at age per season (with seasonal catches)
+    obsMAAS <- if(seasCA) replicate(ns, matrix(0, nrow = ny, ncol = amax),
+                                    simplify = FALSE) else NULL
     obsIA <- vector("list", nsurv)
     for(i in 1:nsurv) obsIA[[i]] <- matrix(0, nrow = ny, ncol = amax)
     if(lenobs){
@@ -271,6 +288,10 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
         mselInd <- ifelse(mselFlag, y, 1)
         MAA <- M[y,dat$as2s] * as.numeric(t(Msel[[mselInd]])) * errs$time$eM[y] * errs$rep$eM
         ZAA <- MAA + FAA
+        if(full && seasCA){
+            ms <- at_seasons(MAA, ns, dat$asmax, spawning)
+            for(s in 1:ns) obsMAAS[[s]][y,] <- ms[,s]
+        }
         maty <- as.numeric(t(mat)) * errs$time$eMat[y] * errs$rep$eMat
         weighty <- as.numeric(t(weight[,y])) * errs$time$eW[y] * errs$rep$eW
         weightFy <- as.numeric(t(weightF[,y])) * errs$time$eW[y] * errs$rep$eW
@@ -475,11 +496,14 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
             obsC <- as.numeric(t(CW[idxC,] *
                                  errs$time$eC[idxC] * errs$rep$eC))
             timeC <- rep(idxC, each = ns) + rep(seasonStart, nyC)
-            ## catch observations at age (TODO: seasonal CAA observations not yet implemented, TODO: what is target format?)
+            ## catch observations at age per season (noise of its own),
+            ## the annual ones are their sum
             for(y in 1:length(idxC)){
-                obsCA[y,] <- sum_at_age(apply(CAA[[idxC[y]]],
-                                                 1, sum), as2a) *
-                    errs$time$eCmvA[idxC[y],] * as.numeric(errs$rep$eCmvA)
+                caas <- season_at_age(CAA[[idxC[y]]], as2a)
+                for(s in 1:ns)
+                    obsCAS[[s]][y,] <- caas[,s] * errs$time$eCmvAS[[s]][idxC[y],] *
+                        as.numeric(errs$rep$eCmvA)
+                obsCA[y,] <- Reduce(`+`, lapply(obsCAS, function(m) m[y,]))
                 if(lenobs){
                     obsCL[y,] <- as.numeric(apply(CAA[[idxC[y]]], 1, sum) %*% dat$plba) *
                         errs$time$eCmvL[idxC[y],] * as.numeric(errs$rep$eCmvL)
@@ -565,6 +589,24 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     rownames(WAAc) = as.character((ny-nyC+1):ny)
     colnames(WAAc) = as.character(0:dat$amax)
 
+    ## per season (with seasonal catches): lists of years x ages matrices
+    WAAsS <- WAAcS <- propMatureS <- NULL
+    if(seasCA){
+        seas <- function(f) lapply(1:ns, function(s){
+            m <- t(vapply(idxC, function(x) f(x)[,s], numeric(amax)))
+            dimnames(m) <- list(as.character(idxC), as.character(0:dat$amax))
+            m
+        })
+        obsMAAS <- lapply(obsMAAS, function(m){
+            m <- m[idxC, , drop = FALSE]
+            dimnames(m) <- list(as.character(idxC), as.character(0:dat$amax))
+            m
+        })
+        WAAsS <- seas(function(x) at_seasons(weight[,x], ns, dat$asmax, spawning))
+        WAAcS <- seas(function(x) at_seasons(weightF[,x], ns, dat$asmax, spawning))
+        propMatureS <- seas(function(x) at_seasons(dat$mat, ns, dat$asmax, spawning))
+    }
+
     ## proportion females
     propFemale <- matrix(0.0, length(idxC), amax)
     rownames(propFemale) <- as.character((ny-nyC+1):ny)
@@ -583,6 +625,11 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                 obsE = obsE,
                 timeE = timeE,
                 obsCA = obsCA,
+                obsCAS = obsCAS,
+                obsMAAS = obsMAAS,
+                WAAsS = WAAsS,
+                WAAcS = WAAcS,
+                propMatureS = propMatureS,
                 obsCL = obsCL,
                 obsIA = obsIA,
                 obsIL = obsIL,
@@ -599,6 +646,10 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
         attributes(obs$obsCA)$dimnames[[j]][ nchar(atti$dimnames[[j]]) < maxi] <- paste0(sapply(maxi - nchar(atti$dimnames[[j]])[nchar(atti$dimnames[[j]]) < maxi], function(x)
             rep("0",x)),
             atti$dimnames[[j]][ nchar(atti$dimnames[[j]]) < maxi])
+    }
+    if(seasCA){
+        for(s in 1:ns) dimnames(obs$obsCAS[[s]]) <- dimnames(obs$obsCA)
+        attr(obs$obsCAS, "spawning") <- spawning
     }
     if(lenobs){
         atti <- attributes(obs$obsCL)
@@ -782,6 +833,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     ## of the history (drawing it every year made it a yearly noise)
     errs$rep <- if(!is.null(hist$errs$rep)) hist$errs$rep else
                     get_errs(dat, set, 1, hist, rep = TRUE)
+    errs$time$eCmvAS <- caas_errs(dat, set, ysim, hist)
 
     ## Flags
     mselFlag <- inherits(Msel, "list") && length(Msel) > 1
@@ -1127,8 +1179,21 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
             if(!is.null(obs$timeC))
                 timeCi <- floor(utils::tail(obs$timeC,1)) else timeCi <- ny-nyC+1
             obs$timeC <- c(obs$timeC, timeCi + 1 + rep(seasonStart, ny))
-            ## catch observations at age (SAM, SMS) ## TODO: seasonal CAA not yet implemented
-            obs$obsCA <- rbind(obs$obsCA, sum_at_age(apply(CAA, 1, sum), as2a) * errs$time$eCmvA[y,] * as.numeric(errs$rep$eCmvA))
+            ## catch observations at age (SAM, SMS): per season (noise of
+            ## its own), the annual ones are their sum
+            if(!is.null(obs$obsCAS)){
+                caas <- season_at_age(CAA, as2a)
+                tot <- 0
+                for(s in seq_along(obs$obsCAS)){
+                    cs <- caas[,s] * errs$time$eCmvAS[[s]][y,] * as.numeric(errs$rep$eCmvA)
+                    obs$obsCAS[[s]] <- rbind(obs$obsCAS[[s]], cs)
+                    tot <- tot + cs
+                }
+                obs$obsCA <- rbind(obs$obsCA, tot)
+            }else{
+                obs$obsCA <- rbind(obs$obsCA, sum_at_age(apply(CAA, 1, sum), as2a) *
+                                              errs$time$eCmvA[y,] * as.numeric(errs$rep$eCmvA))
+            }
             if(lenobs){
                 obs$obsCL <- rbind(obs$obsCL, as.numeric(apply(CAA, 1, sum) %*% dat$plba) * errs$time$eCmvL[y,] * as.numeric(errs$rep$eCmvL))
             }
@@ -1208,6 +1273,22 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     obs$landFrac = rbind(obs$landFrac, matrix(1.0, 1, amax))
     rownames(obs$landFrac)[nrow(obs$landFrac)] <- as.character(y)
 
+    ## per season (with seasonal catches)
+    if(!is.null(obs$obsCAS)){
+        add <- function(l, x){
+            x <- at_seasons(x, ns, dat$asmax, spawning)
+            for(s in seq_along(l)){
+                l[[s]] <- rbind(l[[s]], x[,s])
+                rownames(l[[s]])[nrow(l[[s]])] <- as.character(y)
+            }
+            l
+        }
+        obs$obsMAAS <- add(obs$obsMAAS, MAA)
+        obs$WAAsS <- add(obs$WAAsS, last_col(weight))
+        obs$WAAcS <- add(obs$WAAcS, last_col(weightF))
+        obs$propMatureS <- add(obs$propMatureS, dat$mat)
+    }
+
     ## return
     out <- NULL
     out$lastNAA <- NAAS
@@ -1227,6 +1308,8 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     ## the catch compositions of the year: named by year, samples of n fish
     for(nm in c("obsCA", "obsCL"))
         if(!is.null(obs[[nm]])) rownames(obs[[nm]])[nrow(obs[[nm]])] <- as.character(y)
+    for(s in seq_along(obs$obsCAS))
+        rownames(obs$obsCAS[[s]])[nrow(obs$obsCAS[[s]])] <- as.character(y)
     obs <- sample_obs(obs, set, errs$time[["eS"]], year = y, what = c("CL", "CA"))
     out$errs <- errs
     out$obs <- obs

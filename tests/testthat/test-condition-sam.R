@@ -77,14 +77,14 @@ test_that("condition_on_sam() fits, and run_mse()'s history reproduces it", {
     expect_null(plot_iamse_conditioning(res))
 })
 
-test_that("sam_sel() maps SAM's ages onto the age-season groups", {
+test_that("faa_sel() maps SAM's ages onto the age-season groups", {
     dat <- check_dat(list(ns = 2, amax = 4, Linf = 50, K = 0.4, M = 0.3),
                      verbose = FALSE)
     faa <- rbind(c(0.1, 0.4, 0.5), c(0.2, 0.2, 0.4))   ## ages 1-3
-    sel <- sam_sel(faa, 1:3, dat)
+    sel <- faa_sel(faa, 1:3, dat)
     expect_length(sel, 2)
     expect_equal(sel[[1]], c(0, 0, 0.2, 0.2, 0.8, 0.8, 1, 1, 1, 1))
-    expect_equal(sam_sel(faa, 1:3, dat, mean = TRUE)[[1]],
+    expect_equal(faa_sel(faa, 1:3, dat, mean = TRUE)[[1]],
                  c(0, 0, 0.35, 0.35, 0.65, 0.65, 1, 1, 1, 1))
 })
 

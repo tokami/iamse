@@ -161,6 +161,27 @@ sum_at_age <- function(x, as2a){
 
 #' @rdname sum_at_age
 #' @keywords internal
+season_at_age <- function(x, as2a){
+    ## one column per season (column of x): ages x seasons
+    x <- matrix(as.numeric(x), nrow = length(as2a))
+    unname(rowsum(x, as2a, reorder = TRUE))
+}
+
+#' @rdname sum_at_age
+#' @keywords internal
+at_seasons <- function(x, ns, asmax, spawning){
+    ## a quantity of the age-season groups by age (since birth) and calendar
+    ## season: ages x seasons. The cohort born in the (main) spawning season
+    ## ssp occupies group a * ns + ((s - ssp) mod ns) + 1 in season s; mean
+    ## over the growth-type groups
+    ssp <- which.max(spawning)
+    x <- gtg_mean(as.numeric(x), asmax)
+    vapply(seq_len(ns), function(s) x[seq(((s - ssp) %% ns) + 1, asmax, ns)],
+           numeric(asmax %/% ns))
+}
+
+#' @rdname sum_at_age
+#' @keywords internal
 mean_at_age <- function(x, as2a){
     unname(as.numeric(rowsum(as.numeric(x), as2a, reorder = TRUE))) / tabulate(as2a)
 }

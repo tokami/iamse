@@ -32,7 +32,8 @@
 #'   \eqn{(n + n\theta)/(n + \theta)}). The observation is then the number
 #'   of fish sampled per length class or age, e.g.
 #'   `set$sampling <- list(CL = list(n = 200), IA = list(n = 100, theta = 20))`.
-#'   All rules of a replicate see the same samples.
+#'   All rules of a replicate see the same samples. `CA` also samples the
+#'   seasonal catch at age (`obsCAS`), `n` fish per season.
 #'
 #' Compositions at length: with the length-based processes (`dat$plba`),
 #'   the catch and survey observations at length (`obsCL`, `obsIL`) are made

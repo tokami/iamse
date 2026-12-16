@@ -1,5 +1,32 @@
 # iamse 0.2.0 (development version)
 
+## New features
+
+* smsR connector (the seasonal stock assessment model SMS, package `smsR`,
+  <https://github.com/nissandjac/smsR>, in Suggests): `def_hcr_smsr()` fits
+  smsR to the catch and survey indices at age and advises the catch of a
+  short-term forecast at status quo F, a target F (`rule = "f"`) or a target
+  spawning stock biomass (`rule = "escape"`); `condition_on_smsr()` and
+  `get_smsr_targets()` condition the operating model on an smsR fit like
+  `condition_on_sam()`. Both conditioning functions share `cond_age()`; their
+  results have the class `iamse.cond.age`, and `sam_sel()` is now
+  `faa_sel()`.
+* Seasonal catch at age: with catches observed per season
+  (`dat$catchSeasons == dat$ns`, `ns > 1`), `init_pop()` and `advance_pop()`
+  return `obs$obsCAS`, a list of one years x ages matrix per season, and the
+  weights, maturity and natural mortality at age per season (`WAAsS`,
+  `WAAcS`, `propMatureS`, `obsMAAS`). Each season has catch-at-age noise of
+  its own (`errs$time$eCmvAS`, `caas_errs()`), drawn after all other noise,
+  and `obs$obsCA` is the sum of the seasons. This changes `obsCA` (and so SAM
+  rules) of runs with seasonal catches; runs without them do not change.
+  `set$sampling$CA` samples `n` fish per season.
+* `def_hcr_smsr()` fits the seasonal smsR model when the operating model
+  observes the catch per season (`seasonal = FALSE`: annual), with the
+  recruitment season from `dat$spawning` and the season of each survey from
+  its time. A fit counts as converged when `nlminb()` converged and the
+  gradient of the parameters off smsR's bounds is below 0.1
+  (`pdHess = TRUE` also requires a positive definite Hessian).
+
 ## Breaking changes
 
 * `stocklist` is rebuilt (`data-raw/stocklist.R`): European anchovy

@@ -117,7 +117,11 @@ sample_obs <- function(obs, set, eS, year = NULL,
         m
     }
     if("CL" %in% what) obs$obsCL <- one(obs$obsCL, "CL", 1)
-    if("CA" %in% what) obs$obsCA <- one(obs$obsCA, "CA", 2)
+    if("CA" %in% what){
+        obs$obsCA <- one(obs$obsCA, "CA", 2)
+        ## seasonal catch at age: n fish per season, a stream per season
+        for(s in seq_along(obs$obsCAS)) obs$obsCAS[[s]] <- one(obs$obsCAS[[s]], "CA", 300 + s)
+    }
     sv <- function(l) if(is.null(surveys)) seq_along(l) else intersect(surveys, seq_along(l))
     if("IL" %in% what)
         for(i in sv(obs$obsIL)) obs$obsIL[[i]] <- one(obs$obsIL[[i]], "IL", 100 + i)
