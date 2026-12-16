@@ -123,3 +123,25 @@ test_that("sample_comp() is multinomial, or overdispersed with theta", {
     expect_gt(v(5), 2 * v(Inf))
     expect_equal(sample_comp(c(0, 0), list(n = 5, theta = Inf), 1), c(0, 0))
 })
+
+test_that("survey numbers decay with the time since the start of the season (ns > 1)", {
+    ## two surveys in season 1 of 4 (at 0 and 0.2 years), no fishing, the
+    ## same M at all ages: N(0.2) / N(0) = exp(-0.2 M) at every age
+    dat <- stocklist$cod
+    dat$ns <- 4; dat$ny <- 3
+    dat$FM <- matrix(0, 3, 4)
+    dat$Msel <- matrix(1, dat$amax + 1, 4)
+    dat$M <- 0.4
+    dat$surveyTimes <- c(0, 0.2)
+    dat$q <- c(1, 1)
+    dat$selI <- list(rep(1, dat$amax + 1), rep(1, dat$amax + 1))
+    dat$surveyBeforeAssessment <- c(TRUE, TRUE)
+    dat <- check_dat(dat, verbose = FALSE)
+    for(before in c(TRUE, FALSE)){
+        set <- check_set()
+        set$surveyBeforeRec <- before
+        pop <- init_pop(dat, set, verbose = FALSE)
+        r <- pop$obs$obsIA[[2]][3, 2:10] / pop$obs$obsIA[[1]][3, 2:10]
+        expect_equal(unname(r), rep(exp(-0.2 * 0.4), 9), tolerance = 1e-10)
+    }
+})

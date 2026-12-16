@@ -303,8 +303,9 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                 if(s %in% idxS){
                     idxi <- which(idxS == s)
                     for(i in 1:length(idxi)){
+                        ## time since the start of the season, in years; ZAA is per season
                         surveyTime <- surveyTimes[idxi[i]] - seasonStart[idxS[idxi[i]]]
-                        NAAsurv <- exp(log(NAAS) - ZAA * surveyTime)
+                        NAAsurv <- exp(log(NAAS) - ZAA * surveyTime * ns)
                         ESBsurv <- NAAsurv * survey_weight(dat$selI[[idxi[i]]], sel[[selInd]], weighty, weightFy) * as.numeric(t(dat$selI[[idxi[i]]]))
                         ## Total index (for spict)
                         obsI[[idxi[i]]] <- c(obsI[[idxi[i]]], q[idxi[i]] * sum(ESBsurv)^betaI[idxi[i]] * errs$time$eI[[idxi[i]]][y] * errs$rep$eI[[idxi[i]]])
@@ -366,8 +367,9 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                 if(s %in% idxS){
                     idxi <- which(idxS == s)
                     for(i in 1:length(idxi)){
+                        ## time since the start of the season, in years; ZAA is per season
                         surveyTime <- surveyTimes[idxi[i]] - seasonStart[idxS[idxi[i]]]
-                        NAAsurv <- exp(log(NAAS) - ZAA * surveyTime)
+                        NAAsurv <- exp(log(NAAS) - ZAA * surveyTime * ns)
                         ESBsurv <- NAAsurv * survey_weight(dat$selI[[idxi[i]]], sel[[selInd]], weighty, weightFy) * as.numeric(t(dat$selI[[idxi[i]]]))
                         ## Total index (for spict)
                         obsI[[idxi[i]]] <- c(obsI[[idxi[i]]], q[idxi[i]] * sum(ESBsurv)^betaI[idxi[i]] * errs$time$eI[[idxi[i]]][y] * errs$rep$eI[[idxi[i]]])
@@ -901,8 +903,9 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                 for(i in 1:length(idxi)){
                     if(dat$surveyBeforeAssessment[idxi[i]]){
                         ## survey observation: total catch in weight (spict)
+                        ## time since the start of the season, in years; ZAA is per season
                         surveyTime <- dat$surveyTimes[idxi[i]] - seasonStart[idxS[idxi[i]]]
-                        NAAsurv <- exp(log(if(isTRUE(set$surveyBeforeRec)) NAASstart else NAAS) - ZAA * surveyTime)
+                        NAAsurv <- exp(log(if(isTRUE(set$surveyBeforeRec)) NAASstart else NAAS) - ZAA * surveyTime * ns)
                         ESBsurv <- NAAsurv * survey_weight(dat$selI[[idxi[i]]], sel[[selInd]], weighty, weightFy) * as.numeric(t(dat$selI[[idxi[i]]]))
                         obs$obsI[[idxi[i]]] <-
                             c(obs$obsI[[idxi[i]]], q[idxi[i]] * sum(ESBsurv)^beta[idxi[i]] * errs$time$eI[[idxi[i]]][y] * errs$rep$eI[[idxi[i]]])
@@ -1069,8 +1072,9 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                 for(i in 1:length(idxi)){
                     if(!dat$surveyBeforeAssessment[idxi[i]]){
                         ## survey observation: total catch in weight (spict)
+                        ## time since the start of the season, in years; ZAA is per season
                         surveyTime <- dat$surveyTimes[idxi[i]] - seasonStart[idxS[idxi[i]]]
-                        NAAsurv <- exp(log(if(isTRUE(set$surveyBeforeRec)) NAASstart else NAAS) - ZAA * surveyTime)
+                        NAAsurv <- exp(log(if(isTRUE(set$surveyBeforeRec)) NAASstart else NAAS) - ZAA * surveyTime * ns)
                         ESBsurv <- NAAsurv * survey_weight(dat$selI[[idxi[i]]], sel[[selInd]], weighty, weightFy) * as.numeric(t(dat$selI[[idxi[i]]]))
                         obs$obsI[[idxi[i]]] <-
                             c(obs$obsI[[idxi[i]]], q[idxi[i]] * sum(ESBsurv)^beta[idxi[i]] * errs$time$eI[[idxi[i]]][y] * errs$rep$eI[[idxi[i]]])

@@ -2127,7 +2127,8 @@ fecun_of <- function(dat) fec_vec(dat$fecun, dat$as2a)
 #'   selectivity, with the lengths at 50% and 95%.
 #'
 #' @param mu Mean lengths of the groups.
-#' @param cv Coefficient of variation of length within a group.
+#' @param cv Coefficient of variation of length within a group (one value, or
+#'   one per element of `mu`).
 #' @param b Exponent.
 #' @param nz Number of quadrature nodes. Default `401`.
 #' @param plba Probability of the length classes (columns) given the group
@@ -2146,7 +2147,8 @@ len_moment <- function(mu, cv, b, nz = 401){
     z <- seq(-8, 8, length.out = nz)
     pz <- stats::dnorm(z)
     pz <- pz / sum(pz)
-    vapply(mu, function(m) sum(pz * pmax(m * (1 + cv * z), 0)^b), numeric(1))
+    cv <- rep_len(cv, length(mu))   ## one CV, or one per group (gtgNodes = "slice")
+    vapply(seq_along(mu), function(i) sum(pz * pmax(mu[i] * (1 + cv[i] * z), 0)^b), numeric(1))
 }
 
 #' @rdname len_averages

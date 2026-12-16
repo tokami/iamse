@@ -4,23 +4,32 @@
 \alias{gtg_groups}
 \title{Growth-type groups of a stock}
 \usage{
-gtg_groups(ngtg, cv)
+gtg_groups(ngtg, cv, nodes = c("midpoint", "slice"))
 }
 \arguments{
 \item{ngtg}{Number of groups.}
 
 \item{cv}{Coefficient of variation of length at age (\code{dat$CVlen}).}
+
+\item{nodes}{\code{"midpoint"} or \code{"slice"}, see above (\code{dat$gtgNodes}).}
 }
 \value{
-A list with \code{z} (standard normal quantiles), \code{mult} (Linf of
-the group relative to Linf, \code{1 + cv * z}) and \code{cvw} (CV within a
-group).
+A list with \code{z} (standard normal nodes), \code{mult} (Linf of
+the group relative to Linf, \code{1 + cv * z}) and \code{cvw} (CV of length within
+a group: one value, or one per group with \code{nodes = "slice"}).
 }
 \description{
 \code{gtg_groups()} returns the Linf multipliers of \code{ngtg}
-equally likely growth-type groups: the midpoints in probability of the
-normal distribution of Linf with coefficient of variation \code{cv}, and the
-coefficient of variation of length within a group that makes up the
-rest of the variance, so that the CV of length at age stays \code{cv}.
+equally likely growth-type groups of the normal distribution of Linf
+with coefficient of variation \code{cv}, and the coefficient of variation of
+length within each group that makes up the rest of the variance, so that
+the CV of length at age stays \code{cv}.
+
+With \code{nodes = "midpoint"} (default) a group sits at the midpoint in
+probability of its slice, \code{qnorm((i - 0.5) / ngtg)}, and all groups have
+the same CV within. With \code{nodes = "slice"} it sits at the mean of the
+normal within its equal-probability slice and has that slice's own
+variance (larger in the outer slices), so that the mixture keeps the
+tails of the normal distribution (the construction of TropFishR2).
 }
 \keyword{internal}

@@ -184,3 +184,62 @@ test_that("check_dat(NULL) is a usable generic stock", {
     expect_null(d$lwa)
     expect_equal(d$weight, c(1, 2, 3, 4))
 })
+
+test_that("dat$MLinf: Gislason M with each group's or the stock's Linf", {
+    d <- stocklist$cod
+    d$ngtg <- 7; d$ny <- 2; d$FM <- matrix(0.1, 2, 1)
+    expect_error(check_dat(modifyList(d, list(MLinf = "age")), verbose = FALSE), "MLinf")
+    grp <- check_dat(d, verbose = FALSE)
+    pop <- check_dat(modifyList(d, list(MLinf = "population")), verbose = FALSE)
+    expect_equal(grp$MLinf, "group")
+    ## the default is unchanged: the group Linf enters as Linf_g^1.44
+    Lg <- rep(grp$Linfgtg, each = grp$asmax)
+    expect_equal(grp$Msel[[1]] / adult_mean(grp$Msel[[1]], grp$mat),
+                 get_msel(Lg, grp$K, grp$mids, grp$plba, scale = FALSE)[[1]] /
+                 adult_mean(get_msel(Lg, grp$K, grp$mids, grp$plba, scale = FALSE)[[1]],
+                            grp$mat), tolerance = 1e-12)
+    ## the adult average M is d$M in both
+    Ma <- function(dat) dat$ns * dat$M[1, dat$as2s] * dat$Msel[[1]]
+    expect_equal(adult_mean(Ma(pop), pop$mat), d$M, tolerance = 1e-10)
+    ## at an adult age, M of the fastest vs the slowest group: nearly the same
+    ## with the group Linf, by (L_fast / L_slow)^-1.61 with the stock's Linf
+    a <- which(grp$as2a == 10)[1]
+    fast <- 6 * grp$asmax + a
+    r_grp <- Ma(grp)[fast] / Ma(grp)[a]
+    r_pop <- Ma(pop)[fast] / Ma(pop)[a]
+    expect_gt(r_grp, 0.9)
+    expect_lt(r_pop, 0.75)
+    expect_equal(r_pop, (grp$LA[fast] / grp$LA[a])^-1.61, tolerance = 0.05)
+    ## the same with one group
+    d1 <- modifyList(d, list(ngtg = 1))
+    expect_equal(check_dat(modifyList(d1, list(MLinf = "population")), verbose = FALSE)$Msel,
+                 check_dat(d1, verbose = FALSE)$Msel, tolerance = 1e-12)
+})
+
+test_that("dat$Mstep = 'mean' averages Gislason M within the time step", {
+    d <- stocklist$cod
+    d$ngtg <- 3; d$ny <- 2; d$MLinf <- "population"
+    expect_error(check_dat(modifyList(d, list(Mstep = "end")), verbose = FALSE), "Mstep")
+    cum_m <- function(ns, ms){
+        x <- modifyList(d, list(ns = ns, Mstep = ms, FM = matrix(0.05 / ns, 2, ns)))
+        x <- check_dat(x, verbose = FALSE)
+        expect_equal(x$Mstep, ms)
+        Ma <- x$ns * x$M[1, x$as2s] * x$Msel[[1]]
+        ## cumulative M of group 2 to the end of age 0 and age 2
+        ix <- x$asmax + seq_len(x$asmax)
+        cm <- cumsum(Ma[ix] / ns)
+        c(cm[ns], cm[3 * ns])
+    }
+    q_mid <- cum_m(4, "mid"); q_mean <- cum_m(4, "mean"); y_mean <- cum_m(12, "mean")
+    ## the default is the M at the mid-step length; "mean" is larger for the
+    ## young fish (M convex in length) and does not depend on the time step
+    expect_equal(check_dat(modifyList(d, list(ns = 4, FM = matrix(0.0125, 2, 4))),
+                           verbose = FALSE)$Mstep, "mid")
+    expect_gt(q_mean[1], q_mid[1])
+    expect_equal(q_mean, y_mean, tolerance = 2e-3)
+    expect_gt(abs(q_mid[1] - y_mean[1]) / y_mean[1], 4 * abs(q_mean[1] - y_mean[1]) / y_mean[1])
+    ## the adult average is still dat$M
+    x <- check_dat(modifyList(d, list(ns = 4, Mstep = "mean", FM = matrix(0.0125, 2, 4))),
+                   verbose = FALSE)
+    expect_equal(adult_mean(x$ns * x$M[1, x$as2s] * x$Msel[[1]], x$mat), d$M, tolerance = 1e-10)
+})

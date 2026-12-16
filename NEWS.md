@@ -165,6 +165,25 @@
 
 ## New features
 
+* `dat$MLinf` chooses the Linf of the Gislason natural mortality with
+  growth-type groups: `"group"` (default, as before), each group's own Linf,
+  which makes M almost a function of age; `"population"`, the stock's Linf,
+  so M depends only on length and the fast growers of a cohort die more
+  slowly. Low F estimated by length-based methods is sensitive to the
+  difference (`dev/survey_lbi/`).
+
+* `dat$Mstep = "mean"` averages the Gislason natural mortality of a time step
+  along the growth within the step, instead of taking it at the mid-step
+  length (`"mid"`, default, as before). The survival of small fish, whose M
+  changes fast with length, then no longer depends on the length of the time
+  step.
+
+* `dat$gtgNodes = "slice"` places each growth-type group at the conditional
+  mean of its equal-probability slice of Linf and adds the spread within the
+  slice to its CV of length (`gtg_groups(nodes = "slice")`), so the mixture
+  keeps the population's CV of Linf in its tails. `"midpoint"` (default) is
+  the old behaviour.
+
 * `condition_on_sam()` conditions the operating model on a fitted SAM
   assessment (package stockassessment): the historic fishing mortality is
   fitted to SAM's spawning stock biomass, the selectivity of each year is
@@ -304,6 +323,15 @@
   automatic limits ignore non-finite confidence intervals instead of failing.
 
 ## Bug fixes
+
+* With several seasons (`dat$ns > 1`), the survey observations
+  (`obsI`, `obsIA`, `obsIL`) applied only `1 / ns` of the mortality between
+  the start of the season and the survey: the time since the start of the
+  season (in years) multiplied the mortality *per season*. A survey in the
+  middle of a quarter saw the fish after an eighth of the quarter's Z
+  instead of half. The young fish (high M) were over-represented in the
+  survey, about two-fold for cod at 20 cm. With one season per year nothing
+  changes.
 
 * `est_ref_levels()` and `est_productivity()` with `ncores > 1` failed on
   Windows, where `parallel::mclapply()` cannot fork; they now run serially

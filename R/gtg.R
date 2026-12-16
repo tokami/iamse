@@ -23,24 +23,44 @@
 #' Growth-type groups of a stock
 #'
 #' @description `gtg_groups()` returns the Linf multipliers of `ngtg`
-#'   equally likely growth-type groups: the midpoints in probability of the
-#'   normal distribution of Linf with coefficient of variation `cv`, and the
-#'   coefficient of variation of length within a group that makes up the
-#'   rest of the variance, so that the CV of length at age stays `cv`.
+#'   equally likely growth-type groups of the normal distribution of Linf
+#'   with coefficient of variation `cv`, and the coefficient of variation of
+#'   length within each group that makes up the rest of the variance, so that
+#'   the CV of length at age stays `cv`.
+#'
+#'   With `nodes = "midpoint"` (default) a group sits at the midpoint in
+#'   probability of its slice, `qnorm((i - 0.5) / ngtg)`, and all groups have
+#'   the same CV within. With `nodes = "slice"` it sits at the mean of the
+#'   normal within its equal-probability slice and has that slice's own
+#'   variance (larger in the outer slices), so that the mixture keeps the
+#'   tails of the normal distribution (the construction of TropFishR2).
 #'
 #' @param ngtg Number of groups.
 #' @param cv Coefficient of variation of length at age (`dat$CVlen`).
+#' @param nodes `"midpoint"` or `"slice"`, see above (`dat$gtgNodes`).
 #'
-#' @return A list with `z` (standard normal quantiles), `mult` (Linf of
-#'   the group relative to Linf, `1 + cv * z`) and `cvw` (CV within a
-#'   group).
+#' @return A list with `z` (standard normal nodes), `mult` (Linf of
+#'   the group relative to Linf, `1 + cv * z`) and `cvw` (CV of length within
+#'   a group: one value, or one per group with `nodes = "slice"`).
 #'
 #' @keywords internal
-gtg_groups <- function(ngtg, cv){
+gtg_groups <- function(ngtg, cv, nodes = c("midpoint", "slice")){
+    nodes <- match.arg(nodes)
     if(ngtg == 1) return(list(z = 0, mult = 1, cvw = cv))
-    z <- stats::qnorm((seq_len(ngtg) - 0.5) / ngtg)
-    ## variance of length within a group: the rest of cv^2
-    cvw <- cv * sqrt(max(1 - mean(z^2), 0))
+    if(nodes == "midpoint"){
+        z <- stats::qnorm((seq_len(ngtg) - 0.5) / ngtg)
+        ## variance of length within a group: the rest of cv^2
+        cvw <- cv * sqrt(max(1 - mean(z^2), 0))
+    }else{
+        ## conditional mean and variance of a standard normal in each slice
+        q <- stats::qnorm(seq(0, 1, length.out = ngtg + 1))
+        dq <- stats::dnorm(q)
+        qd <- ifelse(is.finite(q), q * dq, 0)
+        z <- ngtg * (dq[-(ngtg + 1)] - dq[-1])
+        v <- 1 + ngtg * (qd[-(ngtg + 1)] - qd[-1]) - z^2
+        ## the sd of length within group g relative to its mean length
+        cvw <- cv * sqrt(pmax(v, 0)) / (1 + cv * z)
+    }
     mult <- 1 + cv * z
     if(any(mult <= 0))
         stop("dat$CVlen is too large for growth-type groups: the smallest ",

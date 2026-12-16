@@ -32,6 +32,18 @@
 #'     fishery (default: the maturity parameters); alternatively `sel` at
 #'     age.}
 #'   \item{`M`, `Msel`}{Natural mortality, see below.}
+#'   \item{`MLinf`}{Which Linf enters the Gislason natural mortality with
+#'     growth-type groups: `"group"` (default), each group's own Linf;
+#'     `"population"`, the Linf of the stock (`dat$Linf`). See below.}
+#'   \item{`gtgNodes`}{How the growth-type groups split the normal
+#'     distribution of Linf: `"midpoint"` (default) or `"slice"` (each
+#'     group at the mean of its equal-probability slice, with the slice's own
+#'     variance, which keeps the tails), see [gtg_groups()].}
+#'   \item{`Mstep`}{The Gislason natural mortality of a time step:
+#'     `"mid"` (default) at the length in the middle of the step, `"mean"`
+#'     averaged along the growth within the step (8 points), as a continuous
+#'     M would act. Matters for small fish, whose M changes fast with length,
+#'     and for long time steps.}
 #'   \item{`FM`, `depl`}{Historical fishing mortality, see below, and the
 #'     target depletion of [est_depletion()] (0.5).}
 #'   \item{`SR`, `h`, `R0`}{Stock-recruitment function (`"bevholt"`), see
@@ -63,6 +75,19 @@
 #'   `dat$fixProcs`). Without `dat$M`, the Gislason natural mortality at age
 #'   is used as it is and `dat$M` is its adult average. A matrix `dat$M`
 #'   (years x seasons) gives the adult average per season.
+#'
+#'   Gislason et al. (2010) predict
+#'   \eqn{M = e^{0.55} L^{-1.61} L_\infty^{1.44} K}. With growth-type groups
+#'   (`dat$ngtg > 1`), `dat$MLinf = "group"` (default) uses each group's own
+#'   Linf: a fast grower is longer at a given age, which lowers its M, but
+#'   has the larger Linf, which raises it, so M depends almost only on age
+#'   (\eqn{\propto L_{\infty,g}^{-0.17}}). `dat$MLinf = "population"` uses
+#'   the stock's Linf for all groups: M depends only on length, so at a given
+#'   age the fast growers die more slowly and the survivors of a cohort shift
+#'   towards them (natural mortality from size-dependent predation). The two
+#'   are the same with one group. Length-based assessments may assume either
+#'   (e.g. TropFishR2's `m_gislason(by = "length")` is the population form),
+#'   and estimates of low F are sensitive to the difference.
 #'
 #'   Inputs at age: `mat`, `weight`, `weightF`, the elements of `sel`,
 #'   `Msel` and `selI` can be given as a matrix with one row per age (0 to
@@ -210,13 +235,17 @@ check_dat <- function(dat = NULL, verbose = TRUE){
         if(is.null(LA))
             stop("Growth-type groups (dat$ngtg > 1) need the growth parameters ",
                  "dat$Linf, dat$K and dat$t0.")
-        gg <- gtg_groups(ngtg, dat$CVlen)
+        if(is.null(dat$gtgNodes)) dat$gtgNodes <- "midpoint"
+        if(!(length(dat$gtgNodes) == 1 && dat$gtgNodes %in% c("midpoint", "slice")))
+            stop("dat$gtgNodes must be \"midpoint\" or \"slice\".", call. = FALSE)
+        gg <- gtg_groups(ngtg, dat$CVlen, dat$gtgNodes)
         ## group by group: Linf of group g = Linf * (1 + CVlen * z_g)
         LA <- as.vector(outer(LA, gg$mult))
         Linf <- rep(dat$Linf * gg$mult, each = asmax)
-        cvl <- gg$cvw
+        ## CV within: one value, or one per group (stacked like LA)
+        cvl <- if(length(gg$cvw) > 1) rep(gg$cvw, each = asmax) else gg$cvw
         dat$Linfgtg <- dat$Linf * gg$mult
-        dat$CVgtg <- cvl
+        dat$CVgtg <- gg$cvw
     }
     dat$LA <- LA
     if(!any(names(dat) == "binwidth")){
@@ -232,7 +261,7 @@ check_dat <- function(dat = NULL, verbose = TRUE){
         ## classes are not truncated for the old fish (it used to end at
         ## 1.2 * Linf, which cut ~9% of the oldest fish at CVlen = 0.15)
         lmax <- dat$Linf * max(1.2, 1 + 4 * dat$CVlen)
-        if(ngtg > 1) lmax <- max(lmax, max(dat$Linfgtg) * (1 + 4 * cvl))
+        if(ngtg > 1) lmax <- max(lmax, max(dat$Linfgtg * (1 + 4 * gg$cvw)))
         mids <- seq((binwidth/2), lmax, by = binwidth)
         dat$mids <- mids
         highs <- mids + binwidth/2
@@ -241,10 +270,13 @@ check_dat <- function(dat = NULL, verbose = TRUE){
             return(stats::pnorm(highs, mnl, sdl) - stats::pnorm(lows, mnl, sdl))
         }
         vlprobs <- Vectorize(lbprobs, vectorize.args=c("mnl","sdl"))
-        LA2 <- array(LA, dim = c(length(LA), 1))
-        plba <- apply(apply(LA2, c(1), function(x) vlprobs(x, x * cvl)), c(1), t)
-        tmp <- rowSums(plba)
-        plba <- plba / tmp
+        plba_of <- function(la){
+            sdl <- la * rep_len(cvl, length(la))
+            pl <- t(vapply(seq_along(la), function(i) lbprobs(la[i], sdl[i]),
+                           numeric(length(mids))))
+            pl / rowSums(pl)
+        }
+        plba <- plba_of(LA)
     }else plba <- NULL
     dat$plba <- plba
 
@@ -467,12 +499,39 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     ## length is used as it is, and M is its adult average.
     ## Without growth parameters and Msel, M is the same at all ages.
     Mgislason <- NULL
+    ## Linf in the Gislason M: each growth-type group's own (default) or the
+    ## stock's (M depends only on length)
+    if(is.null(dat$MLinf)) dat$MLinf <- "group"
+    if(!(length(dat$MLinf) == 1 && dat$MLinf %in% c("group", "population")))
+        stop("dat$MLinf must be \"group\" or \"population\".", call. = FALSE)
+    LinfM <- if(dat$MLinf == "population") dat$Linf else Linf
+    ## the Gislason M of a time step: at the length in the middle of the step
+    ## (default) or averaged along the growth within the step ("mean", on
+    ## n_sub points), so that the survival over the step is that of the mean
+    ## M experienced, also when M changes fast with length (small fish)
+    if(is.null(dat$Mstep)) dat$Mstep <- "mid"
+    if(!(length(dat$Mstep) == 1 && dat$Mstep %in% c("mid", "mean")))
+        stop("dat$Mstep must be \"mid\" or \"mean\".", call. = FALSE)
+    gislason <- function(){
+        if(dat$Mstep == "mid") return(get_msel(LinfM, K, mids, plba, scale = FALSE))
+        n_sub <- 8
+        off <- ((seq_len(n_sub) - 0.5) / n_sub - 0.5) / ns
+        acc <- NULL
+        for(o in off){
+            la <- dat$Linf * (1 - exp(-dat$K * (as.vector(t(ages)) + o - dat$t0)))
+            if(ngtg > 1) la <- as.vector(outer(la, gg$mult))
+            m <- get_msel(LinfM, K, mids, plba_of(la), scale = FALSE)
+            acc <- if(is.null(acc)) lapply(m, function(v) v / n_sub) else
+                Map(function(a, v) a + v / n_sub, acc, m)
+        }
+        acc
+    }
     if(!any(names(dat) == "Msel")){
         if(is.null(LA)){
             dat$Msel <- list(rep(1, asmax * ngtg))
         }else{
             if(verbose) writeLines("No natural mortality at age provided. Setting M-at-age based on the Gislason's (2010) empirical formula.")
-            Mgislason <- get_msel(Linf, K, mids, plba, scale = FALSE)
+            Mgislason <- gislason()
             dat$Msel <- Mgislason
         }
     }
@@ -501,7 +560,7 @@ check_dat <- function(dat = NULL, verbose = TRUE){
         if(!any(names(dat) == "M")){
             if(verbose) writeLines("No natural mortality provided. Setting time-invariant M corresponding to annual M based Gislason's formula and growth parameters.")
             if(is.null(Mgislason))
-                Mgislason <- get_msel(Linf, K, mids, plba, scale = FALSE)
+                Mgislason <- gislason()
             Mad <- adult_mean(Mgislason[[1]], dat$mat)
             dat$M <- matrix(Mad / ns, nrow = ny, ncol = ns)
         }else if(length(dat$M) == 1 && !dat$fixProcs){
