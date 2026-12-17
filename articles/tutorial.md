@@ -64,7 +64,7 @@ dat <- check_dat(dat0)
 ## Length-weight exponent for catch weight-at-age missing: dat$lwbF. Setting dat$lwbF equal to stock length-weight exponent: dat$lwb
 ## No natural mortality at age provided. Setting M-at-age based on the Gislason's (2010) empirical formula.
 str(dat, 1)
-## List of 67
+## List of 69
 ##  $ species               : chr "Gadus morhua"
 ##  $ ny                    : num 35
 ##  $ ns                    : num 1
@@ -104,6 +104,8 @@ str(dat, 1)
 ##  $ sel                   :List of 1
 ##  $ matw                  : num [1:26] 7.42e-11 6.17e-08 2.47e-05 4.28e-03 1.10e-01 ...
 ##  $ fecun                 : num [1:26] 1 1 1 1 1 1 1 1 1 1 ...
+##  $ MLinf                 : chr "group"
+##  $ Mstep                 : chr "mid"
 ##  $ Msel                  :List of 1
 ##  $ depl                  : num 0.5
 ##  $ depl.quant            : chr "Bmsy"
@@ -299,7 +301,7 @@ str(resMSE[[1]][[1]], 1)
 ##  $ TACs    : num [1:55] NA NA NA NA NA NA NA NA NA NA ...
 ##  $ tacs    :'data.frame':    20 obs. of  42 variables:
 ##  $ errs    :List of 2
-##  $ obs     :List of 16
+##  $ obs     :List of 21
 ##  $ refs    :'data.frame':    55 obs. of  8 variables:
 
 ## For example, TAC time series for a given HCR and replicate

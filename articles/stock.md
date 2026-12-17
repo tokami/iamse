@@ -190,6 +190,18 @@ round(M.age[seq(1, dat$asmax, by = dat$ns)], 2)   # in season 1, ages 0 to amax
 ## [1] 4.69 1.32 0.69 0.49 0.40 0.35 0.32 0.30 0.29
 ```
 
+With growth-type groups (`dat$ngtg > 1`), Gislason’s formula \\M =
+e^{0.55} L^{-1.61} L\_\infty^{1.44} K\\ takes each group’s own Linf by
+default (`dat$MLinf = "group"`): fast growers are longer but have a
+larger Linf, so M depends almost only on age. With
+`dat$MLinf = "population"` all groups use the stock’s Linf, M depends
+only on length, and the fast growers of a cohort live longer.
+
+M is evaluated at the length in the middle of each time step. With
+`dat$Mstep = "mean"` it is averaged along the growth within the step, so
+that the survival of small fish, whose M changes fast, does not depend
+on the number of seasons.
+
 Without `dat$M`, the Gislason natural mortality is used as it is. A
 matrix `dat$M` (years × seasons) gives the adult natural mortality of
 each season and year; see [Intra-annual

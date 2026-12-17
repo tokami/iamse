@@ -220,8 +220,8 @@ str(pop$obs[c("obsC", "timeC", "obsI", "timeI")])
 ##  $ obsC : num [1:120] 26179812 47885839 96539567 76208347 34263673 ...
 ##  $ timeC: num [1:120] 1 1.25 1.5 1.75 2 2.25 2.5 2.75 3 3.25 ...
 ##  $ obsI :List of 2
-##   ..$ : num [1:30] 14994338 14989181 14691415 14220829 13641161 ...
-##   ..$ : num [1:30] 14685269 14568724 14223234 13742755 13171769 ...
+##   ..$ : num [1:30] 13485614 13467018 13182785 12740215 12197346 ...
+##   ..$ : num [1:30] 13119214 12967238 12608309 12125563 11558708 ...
 ##  $ timeI:List of 2
 ##   ..$ : num [1:30] 1.12 2.12 3.12 4.12 5.12 ...
 ##   ..$ : num [1:30] 1.62 2.62 3.62 4.62 5.62 ...
@@ -268,7 +268,7 @@ dat$ref$Blim <- 0.5 * dat$ref$Bmsy
 Fannual <- round(refs["Fmsy", "annual"], 2)
 c(quarterly = dat$ref$Fmsy[1], annual = Fannual)
 ## quarterly    annual 
-##  1.019941  2.050000
+##  1.024481  2.050000
 ```
 
 [`def_hcr_ref()`](https://tokami.github.io/iamse/reference/def_hcr_ref.md)
@@ -297,15 +297,15 @@ plot_iamse(dat, set, res)
 
 mets <- est_metrics(res, dat, set, mets = c("catch", "risk"))
 sapply(mets, function(x) x[, "mu"])
-##         noF      refFmsy   consF_2.05
-## catch 0.000 9.470236e+08 841302910.17
-## risk  0.015 1.850000e-01         0.56
+##          noF      refFmsy   consF_2.05
+## catch 0.0000 9.473875e+08 841302910.17
+## risk  0.0175 1.975000e-01         0.57
 ```
 
 The annual model’s \\F\_{MSY}\\ produces 11% less catch, and the
-probability of falling below \\B\_{lim}\\ is 0.56 instead of 0.18: on
-the flat top of the yield curve, overestimating \\F\_{MSY}\\ costs
-little catch and a lot of risk.
+probability of falling below \\B\_{lim}\\ is 0.57 instead of 0.2: on the
+flat top of the yield curve, overestimating \\F\_{MSY}\\ costs little
+catch and a lot of risk.
 
 ## Current limitations
 

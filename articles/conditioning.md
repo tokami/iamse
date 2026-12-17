@@ -12,9 +12,11 @@ follow it. Life-history parameters and selectivity are taken as given;
 fishing mortality is the only quantity estimated. The operating model is
 taped with RTMB, so the estimation uses exact gradients.
 
-The same works with an age-structured SAM assessment,
-[`condition_on_sam()`](https://tokami.github.io/iamse/reference/condition_on_sam.md);
-see [the last section](#conditioning-on-a-sam-assessment).
+The same works with the age-structured assessments SAM,
+[`condition_on_sam()`](https://tokami.github.io/iamse/reference/condition_on_sam.md)
+(see [the section on SAM](#conditioning-on-a-sam-assessment)), and smsR,
+[`condition_on_smsr()`](https://tokami.github.io/iamse/reference/condition_on_smsr.md)
+(see [the last section](#conditioning-on-an-smsr-assessment)).
 
 This article
 
@@ -450,3 +452,108 @@ With `sel = "year"`,
 [`est_ref_levels()`](https://tokami.github.io/iamse/reference/est_ref_levels.md)
 computes reference points for each year with a different selectivity,
 which takes longer; `sel = "mean"` gives a single set.
+
+## Conditioning on an smsR assessment
+
+smsR is the seasonal single-species version of the stock assessment
+model SMS. Like SAM, it estimates fishing mortality at age, spawning
+stock biomass and recruitment, and
+[`condition_on_smsr()`](https://tokami.github.io/iamse/reference/condition_on_smsr.md)
+works exactly like
+[`condition_on_sam()`](https://tokami.github.io/iamse/reference/condition_on_sam.md),
+with the same arguments (`sel`, `rec`, `rescale.R0`, `method`, …) and
+the same result. Two things differ:
+
+- smsR’s F at age is seasonal; the operating model gets the **annual** F
+  at age, the sum over smsR’s seasons. How the operating model
+  distributes F over its own seasons stays that of `dat$FM`, so smsR’s
+  seasonal pattern of fishing is not transferred.
+- smsR’s F is not a random walk, so the default standard deviation of
+  the operating model’s random walk of log F (`sdF`) is that of the
+  year-to-year changes of smsR’s largest F at age.
+
+smsR’s recruitment is the number at its youngest age in the season of
+recruitment;
+[`get_smsr_targets()`](https://tokami.github.io/iamse/reference/get_smsr_targets.md)
+aligns it with the operating model’s recruits. As with SAM, the life
+history stays that of `dat`, and the catch is a diagnostic, not a
+target.
+
+Here smsR is fitted to the catch and survey numbers at age of the
+simulated stock from above. The internal
+[`smsr_data()`](https://tokami.github.io/iamse/reference/smsr_data.md)
+builds smsR’s input from the operating model’s observations, as the rule
+[`def_hcr_smsr()`](https://tokami.github.io/iamse/reference/def_hcr_smsr.md)
+does in the projection; with an operating model that observes catches
+per season (`catchSeasons == ns > 1`) the fit would be seasonal, here it
+is annual.
+
+``` r
+
+setM <- check_set()
+setM$seed <- 1
+setM$recordLast <- 1
+setM$noise$time$R <- c(0.5, 0.3, 1)
+setM$noise$time$CmvA <- c(0.1, 0, 1)   ## catch at age
+setM$noise$time$ImvA <- c(0.2, 0, 1)   ## survey at age
+popM <- init_pop(dat, setM, verbose = FALSE)
+
+dfM <- iamse:::smsr_data(popM$obs)
+## runAssessment() prints the optimiser's trace and a message
+invisible(capture.output(suppressMessages(
+  smsfit <- smsR::runAssessment(dfM, smsR::getParms(dfM), silent = TRUE))))
+smsfit$opt$convergence   ## 0: converged
+## [1] 0
+```
+
+``` r
+
+resM <- condition_on_smsr(dat, setM, smsfit, nrep = 1, verbose = FALSE)
+resM
+## Operating model conditioned on an smsR assessment
+##   replicates        : 1 (all converged)
+##   historic years    : 35 (1-35 of 35 assessment years)
+##   method / sel      : rw / year
+##   F random walk sd  : 0.0888
+##   fitted   log rmse : SSB, shape 0.0205
+##                       recruitment, shape 0.0583
+##   R0 scaled by      : 1.087
+##   unfitted log rmse : catch 0.0996
+##   F last year       : 0.197 (operating model) vs 0.189 (assessment, largest F at age)
+```
+
+``` r
+
+plot_iamse_conditioning(resM)
+```
+
+![](conditioning_files/figure-html/unnamed-chunk-28-1.png)
+
+The fishing mortality of the operating model compared with the truth of
+this simulation:
+
+``` r
+
+round(exp(mean(log(resM$FM[1, ] / Ftrue))), 2)   ## geometric mean F / Ftrue
+## [1] 1.04
+```
+
+The MSE then follows as for SAM: estimate the reference points again
+from `resM$dat` (selectivity and `R0` have changed), switch off the
+noise of the historical F, and pass `resM$errs` and `resM$FM`:
+
+``` r
+
+datM <- est_ref_levels(resM$dat, setM)
+setM$noise$time$F <- c(0, 0, 1)
+setM$errs <- resM$errs
+setM$hcr <- list(def_hcr_ref(set. = setM), def_hcr_smsr())
+resMSE <- run_mse(datM, setM, fest = resM$FM)
+```
+
+[`def_hcr_smsr()`](https://tokami.github.io/iamse/reference/def_hcr_smsr.md)
+fits smsR to the operating model’s observations in every assessment year
+of the projection and, by default (`rule = "sq"`), advises the catch at
+status quo F; see [its
+documentation](https://tokami.github.io/iamse/reference/def_hcr_smsr.html)
+for the F-target and escapement rules.

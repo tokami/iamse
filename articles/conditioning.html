@@ -104,8 +104,9 @@ age-structured operating model follow it. Life-history parameters and
 selectivity are taken as given; fishing mortality is the only quantity
 estimated. The operating model is taped with RTMB, so the estimation
 uses exact gradients.</p>
-<p>The same works with an age-structured SAM assessment,
-<code><a href="../reference/condition_on_sam.html">condition_on_sam()</a></code>; see <a href="#conditioning-on-a-sam-assessment">the last section</a>.</p>
+<p>The same works with the age-structured assessments SAM,
+<code><a href="../reference/condition_on_sam.html">condition_on_sam()</a></code> (see <a href="#conditioning-on-a-sam-assessment">the section on SAM</a>), and
+smsR, <code><a href="../reference/condition_on_smsr.html">condition_on_smsr()</a></code> (see <a href="#conditioning-on-an-smsr-assessment">the last section</a>).</p>
 <p>This article</p>
 <ol style="list-style-type: decimal">
 <li>sets up a stock and a SPiCT fit,</li>
@@ -497,6 +498,91 @@ before the MSE; the rest is as above:</p>
 <p>With <code>sel = "year"</code>, <code><a href="../reference/est_ref_levels.html">est_ref_levels()</a></code>
 computes reference points for each year with a different selectivity,
 which takes longer; <code>sel = "mean"</code> gives a single set.</p>
+</div>
+<div class="section level2">
+<h2 id="conditioning-on-an-smsr-assessment">Conditioning on an smsR assessment<a class="anchor" aria-label="anchor" href="#conditioning-on-an-smsr-assessment"></a>
+</h2>
+<p>smsR is the seasonal single-species version of the stock assessment
+model SMS. Like SAM, it estimates fishing mortality at age, spawning
+stock biomass and recruitment, and <code><a href="../reference/condition_on_smsr.html">condition_on_smsr()</a></code>
+works exactly like <code><a href="../reference/condition_on_sam.html">condition_on_sam()</a></code>, with the same
+arguments (<code>sel</code>, <code>rec</code>, <code>rescale.R0</code>,
+<code>method</code>, …) and the same result. Two things differ:</p>
+<ul>
+<li>smsR’s F at age is seasonal; the operating model gets the
+<strong>annual</strong> F at age, the sum over smsR’s seasons. How the
+operating model distributes F over its own seasons stays that of
+<code>dat$FM</code>, so smsR’s seasonal pattern of fishing is not
+transferred.</li>
+<li>smsR’s F is not a random walk, so the default standard deviation of
+the operating model’s random walk of log F (<code>sdF</code>) is that of
+the year-to-year changes of smsR’s largest F at age.</li>
+</ul>
+<p>smsR’s recruitment is the number at its youngest age in the season of
+recruitment; <code><a href="../reference/get_smsr_targets.html">get_smsr_targets()</a></code> aligns it with the
+operating model’s recruits. As with SAM, the life history stays that of
+<code>dat</code>, and the catch is a diagnostic, not a target.</p>
+<p>Here smsR is fitted to the catch and survey numbers at age of the
+simulated stock from above. The internal <code><a href="../reference/smsr_data.html">smsr_data()</a></code> builds
+smsR’s input from the operating model’s observations, as the rule
+<code><a href="../reference/def_hcr_smsr.html">def_hcr_smsr()</a></code> does in the projection; with an operating
+model that observes catches per season
+(<code>catchSeasons == ns &gt; 1</code>) the fit would be seasonal, here
+it is annual.</p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">setM</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/check_set.html">check_set</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">setM</span><span class="op">$</span><span class="va">seed</span> <span class="op">&lt;-</span> <span class="fl">1</span></span>
+<span><span class="va">setM</span><span class="op">$</span><span class="va">recordLast</span> <span class="op">&lt;-</span> <span class="fl">1</span></span>
+<span><span class="va">setM</span><span class="op">$</span><span class="va">noise</span><span class="op">$</span><span class="va">time</span><span class="op">$</span><span class="va">R</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.3</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">setM</span><span class="op">$</span><span class="va">noise</span><span class="op">$</span><span class="va">time</span><span class="op">$</span><span class="va">CmvA</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>   <span class="co">## catch at age</span></span>
+<span><span class="va">setM</span><span class="op">$</span><span class="va">noise</span><span class="op">$</span><span class="va">time</span><span class="op">$</span><span class="va">ImvA</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.2</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>   <span class="co">## survey at age</span></span>
+<span><span class="va">popM</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/init_pop.html">init_pop</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">setM</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">dfM</span> <span class="op">&lt;-</span> <span class="fu">iamse</span><span class="fu">:::</span><span class="fu"><a href="../reference/smsr_data.html">smsr_data</a></span><span class="op">(</span><span class="va">popM</span><span class="op">$</span><span class="va">obs</span><span class="op">)</span></span>
+<span><span class="co">## runAssessment() prints the optimiser's trace and a message</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/capture.output.html" class="external-link">capture.output</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span></span>
+<span>  <span class="va">smsfit</span> <span class="op">&lt;-</span> <span class="fu">smsR</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/smsR/man/runAssessment.html" class="external-link">runAssessment</a></span><span class="op">(</span><span class="va">dfM</span>, <span class="fu">smsR</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/smsR/man/getParms.html" class="external-link">getParms</a></span><span class="op">(</span><span class="va">dfM</span><span class="op">)</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">smsfit</span><span class="op">$</span><span class="va">opt</span><span class="op">$</span><span class="va">convergence</span>   <span class="co">## 0: converged</span></span>
+<span><span class="co">## [1] 0</span></span></code></pre></div>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">resM</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/condition_on_smsr.html">condition_on_smsr</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">setM</span>, <span class="va">smsfit</span>, nrep <span class="op">=</span> <span class="fl">1</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">resM</span></span>
+<span><span class="co">## Operating model conditioned on an smsR assessment</span></span>
+<span><span class="co">##   replicates        : 1 (all converged)</span></span>
+<span><span class="co">##   historic years    : 35 (1-35 of 35 assessment years)</span></span>
+<span><span class="co">##   method / sel      : rw / year</span></span>
+<span><span class="co">##   F random walk sd  : 0.0888</span></span>
+<span><span class="co">##   fitted   log rmse : SSB, shape 0.0205</span></span>
+<span><span class="co">##                       recruitment, shape 0.0583</span></span>
+<span><span class="co">##   R0 scaled by      : 1.087</span></span>
+<span><span class="co">##   unfitted log rmse : catch 0.0996</span></span>
+<span><span class="co">##   F last year       : 0.197 (operating model) vs 0.189 (assessment, largest F at age)</span></span></code></pre></div>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_iamse_conditioning.html">plot_iamse_conditioning</a></span><span class="op">(</span><span class="va">resM</span><span class="op">)</span></span></code></pre></div>
+<div style="background:white; padding:0.5rem; display:inline-block;">
+<div class="rimage default">
+<img src="conditioning_files/figure-html/unnamed-chunk-28-1.png" alt="" width="672" class="plot">
+</div>
+</div>
+<p>The fishing mortality of the operating model compared with the truth
+of this simulation:</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">resM</span><span class="op">$</span><span class="va">FM</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span> <span class="op">/</span> <span class="va">Ftrue</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>   <span class="co">## geometric mean F / Ftrue</span></span>
+<span><span class="co">## [1] 1.04</span></span></code></pre></div>
+<p>The MSE then follows as for SAM: estimate the reference points again
+from <code>resM$dat</code> (selectivity and <code>R0</code> have
+changed), switch off the noise of the historical F, and pass
+<code>resM$errs</code> and <code>resM$FM</code>:</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">datM</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_ref_levels.html">est_ref_levels</a></span><span class="op">(</span><span class="va">resM</span><span class="op">$</span><span class="va">dat</span>, <span class="va">setM</span><span class="op">)</span></span>
+<span><span class="va">setM</span><span class="op">$</span><span class="va">noise</span><span class="op">$</span><span class="va">time</span><span class="op">$</span><span class="cn">F</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">setM</span><span class="op">$</span><span class="va">errs</span> <span class="op">&lt;-</span> <span class="va">resM</span><span class="op">$</span><span class="va">errs</span></span>
+<span><span class="va">setM</span><span class="op">$</span><span class="va">hcr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="../reference/def_hcr_ref.html">def_hcr_ref</a></span><span class="op">(</span>set. <span class="op">=</span> <span class="va">setM</span><span class="op">)</span>, <span class="fu"><a href="../reference/def_hcr_smsr.html">def_hcr_smsr</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">resMSE</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/run_mse.html">run_mse</a></span><span class="op">(</span><span class="va">datM</span>, <span class="va">setM</span>, fest <span class="op">=</span> <span class="va">resM</span><span class="op">$</span><span class="va">FM</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="../reference/def_hcr_smsr.html">def_hcr_smsr()</a></code> fits smsR to the operating model’s
+observations in every assessment year of the projection and, by default
+(<code>rule = "sq"</code>), advises the catch at status quo F; see <a href="https://tokami.github.io/iamse/reference/def_hcr_smsr.html">its
+documentation</a> for the F-target and escapement rules.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

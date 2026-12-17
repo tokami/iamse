@@ -66,6 +66,15 @@ the recruitment (`rec`), the spawning potential ratio (`SPR`) and the
 unfished spawning biomass (`SSB0`) per year; `TACs`; the noise (`errs`);
 and the observations (`obs`). Otherwise a single number, see `out.opt`.
 
+The catch at age `obs$obsCA` is annual (years x ages). With catches
+observed per season (`dat$catchSeasons == dat$ns`, `ns > 1`),
+`obs$obsCAS` holds it per season: a list of `ns` matrices (years x
+ages), each with noise of its own (`errs$time$eCmvAS`, see
+[`caas_errs()`](https://tokami.github.io/iamse/reference/caas_errs.md)),
+and `obsCA` is their sum (without `set$sampling`). The weights, maturity
+and natural mortality at age per season are in `WAAsS`, `WAAcS`,
+`propMatureS` and `obsMAAS` (same layout). Otherwise these are `NULL`.
+
 ## See also
 
 [`advance_pop()`](https://tokami.github.io/iamse/reference/advance_pop.md),

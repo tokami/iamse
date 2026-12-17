@@ -38,7 +38,8 @@ logistic_len(L, L50, L95)
 
 - cv:
 
-  Coefficient of variation of length within a group.
+  Coefficient of variation of length within a group (one value, or one
+  per element of `mu`).
 
 - b:
 

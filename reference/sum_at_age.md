@@ -14,6 +14,10 @@ and `by(x, as2a, mean)`, which were most of the time of
 ``` r
 sum_at_age(x, as2a)
 
+season_at_age(x, as2a)
+
+at_seasons(x, ns, asmax, spawning)
+
 mean_at_age(x, as2a)
 ```
 

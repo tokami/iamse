@@ -116,7 +116,8 @@ values give overdispersed samples, an effective sample size of roughly
 \((n + n\theta)/(n + \theta)\)). The observation is then the number
 of fish sampled per length class or age, e.g.
 <code>set$sampling &lt;- list(CL = list(n = 200), IA = list(n = 100, theta = 20))</code>.
-All rules of a replicate see the same samples.</p>
+All rules of a replicate see the same samples. <code>CA</code> also samples the
+seasonal catch at age (<code>obsCAS</code>), <code>n</code> fish per season.</p>
 <p>Compositions at length: with the length-based processes (<code>dat$plba</code>),
 the catch and survey observations at length (<code>obsCL</code>, <code>obsIL</code>) are made
 by default (<code>set$lengthComps = TRUE</code>). They are the largest

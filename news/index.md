@@ -2,6 +2,46 @@
 
 ## iamse 0.2.0 (development version)
 
+### New features
+
+- smsR connector (the seasonal stock assessment model SMS, package
+  `smsR`, <https://github.com/nissandjac/smsR>, in Suggests):
+  [`def_hcr_smsr()`](https://tokami.github.io/iamse/reference/def_hcr_smsr.md)
+  fits smsR to the catch and survey indices at age and advises the catch
+  of a short-term forecast at status quo F, a target F (`rule = "f"`) or
+  a target spawning stock biomass (`rule = "escape"`);
+  [`condition_on_smsr()`](https://tokami.github.io/iamse/reference/condition_on_smsr.md)
+  and
+  [`get_smsr_targets()`](https://tokami.github.io/iamse/reference/get_smsr_targets.md)
+  condition the operating model on an smsR fit like
+  [`condition_on_sam()`](https://tokami.github.io/iamse/reference/condition_on_sam.md).
+  Both conditioning functions share
+  [`cond_age()`](https://tokami.github.io/iamse/reference/cond_age.md);
+  their results have the class `iamse.cond.age`, and `sam_sel()` is now
+  [`faa_sel()`](https://tokami.github.io/iamse/reference/faa_sel.md).
+- Seasonal catch at age: with catches observed per season
+  (`dat$catchSeasons == dat$ns`, `ns > 1`),
+  [`init_pop()`](https://tokami.github.io/iamse/reference/init_pop.md)
+  and
+  [`advance_pop()`](https://tokami.github.io/iamse/reference/advance_pop.md)
+  return `obs$obsCAS`, a list of one years x ages matrix per season, and
+  the weights, maturity and natural mortality at age per season
+  (`WAAsS`, `WAAcS`, `propMatureS`, `obsMAAS`). Each season has
+  catch-at-age noise of its own (`errs$time$eCmvAS`,
+  [`caas_errs()`](https://tokami.github.io/iamse/reference/caas_errs.md)),
+  drawn after all other noise, and `obs$obsCA` is the sum of the
+  seasons. This changes `obsCA` (and so SAM rules) of runs with seasonal
+  catches; runs without them do not change. `set$sampling$CA` samples
+  `n` fish per season.
+- [`def_hcr_smsr()`](https://tokami.github.io/iamse/reference/def_hcr_smsr.md)
+  fits the seasonal smsR model when the operating model observes the
+  catch per season (`seasonal = FALSE`: annual), with the recruitment
+  season from `dat$spawning` and the season of each survey from its
+  time. A fit counts as converged when
+  [`nlminb()`](https://rdrr.io/r/stats/nlminb.html) converged and the
+  gradient of the parameters off smsR’s bounds is below 0.1
+  (`pdHess = TRUE` also requires a positive definite Hessian).
+
 ### Breaking changes
 
 - `stocklist` is rebuilt (`data-raw/stocklist.R`): European anchovy
@@ -214,6 +254,25 @@
 
 ### New features
 
+- `dat$MLinf` chooses the Linf of the Gislason natural mortality with
+  growth-type groups: `"group"` (default, as before), each group’s own
+  Linf, which makes M almost a function of age; `"population"`, the
+  stock’s Linf, so M depends only on length and the fast growers of a
+  cohort die more slowly. Low F estimated by length-based methods is
+  sensitive to the difference (`dev/survey_lbi/`).
+
+- `dat$Mstep = "mean"` averages the Gislason natural mortality of a time
+  step along the growth within the step, instead of taking it at the
+  mid-step length (`"mid"`, default, as before). The survival of small
+  fish, whose M changes fast with length, then no longer depends on the
+  length of the time step.
+
+- `dat$gtgNodes = "slice"` places each growth-type group at the
+  conditional mean of its equal-probability slice of Linf and adds the
+  spread within the slice to its CV of length
+  (`gtg_groups(nodes = "slice")`), so the mixture keeps the population’s
+  CV of Linf in its tails. `"midpoint"` (default) is the old behaviour.
+
 - [`condition_on_sam()`](https://tokami.github.io/iamse/reference/condition_on_sam.md)
   conditions the operating model on a fitted SAM assessment (package
   stockassessment): the historic fishing mortality is fitted to SAM’s
@@ -366,6 +425,15 @@
   intervals instead of failing.
 
 ### Bug fixes
+
+- With several seasons (`dat$ns > 1`), the survey observations (`obsI`,
+  `obsIA`, `obsIL`) applied only `1 / ns` of the mortality between the
+  start of the season and the survey: the time since the start of the
+  season (in years) multiplied the mortality *per season*. A survey in
+  the middle of a quarter saw the fish after an eighth of the quarter’s
+  Z instead of half. The young fish (high M) were over-represented in
+  the survey, about two-fold for cod at 20 cm. With one season per year
+  nothing changes.
 
 - [`est_ref_levels()`](https://tokami.github.io/iamse/reference/est_ref_levels.md)
   and

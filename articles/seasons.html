@@ -290,8 +290,8 @@ take place, as fractions of the year:</p>
 <span><span class="co">##  $ obsC : num [1:120] 26179812 47885839 96539567 76208347 34263673 ...</span></span>
 <span><span class="co">##  $ timeC: num [1:120] 1 1.25 1.5 1.75 2 2.25 2.5 2.75 3 3.25 ...</span></span>
 <span><span class="co">##  $ obsI :List of 2</span></span>
-<span><span class="co">##   ..$ : num [1:30] 14994338 14989181 14691415 14220829 13641161 ...</span></span>
-<span><span class="co">##   ..$ : num [1:30] 14685269 14568724 14223234 13742755 13171769 ...</span></span>
+<span><span class="co">##   ..$ : num [1:30] 13485614 13467018 13182785 12740215 12197346 ...</span></span>
+<span><span class="co">##   ..$ : num [1:30] 13119214 12967238 12608309 12125563 11558708 ...</span></span>
 <span><span class="co">##  $ timeI:List of 2</span></span>
 <span><span class="co">##   ..$ : num [1:30] 1.12 2.12 3.12 4.12 5.12 ...</span></span>
 <span><span class="co">##   ..$ : num [1:30] 1.62 2.62 3.62 4.62 5.62 ...</span></span></code></pre></div>
@@ -339,7 +339,7 @@ model’s value.</p>
 <span><span class="va">Fannual</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">refs</span><span class="op">[</span><span class="st">"Fmsy"</span>, <span class="st">"annual"</span><span class="op">]</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>quarterly <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">Fmsy</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, annual <span class="op">=</span> <span class="va">Fannual</span><span class="op">)</span></span>
 <span><span class="co">## quarterly    annual </span></span>
-<span><span class="co">##  1.019941  2.050000</span></span></code></pre></div>
+<span><span class="co">##  1.024481  2.050000</span></span></code></pre></div>
 <p><code><a href="../reference/def_hcr_ref.html">def_hcr_ref()</a></code> defines reference rules: no fishing,
 fishing at the operating model’s <span class="math inline">\(F_{MSY}\)</span>, and fishing at a fixed F.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
@@ -360,11 +360,11 @@ fishing at the operating model’s <span class="math inline">\(F_{MSY}\)</span>,
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mets</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_metrics.html">est_metrics</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">dat</span>, <span class="va">set</span>, mets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"catch"</span>, <span class="st">"risk"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">mets</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span>, <span class="st">"mu"</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">##         noF      refFmsy   consF_2.05</span></span>
-<span><span class="co">## catch 0.000 9.470236e+08 841302910.17</span></span>
-<span><span class="co">## risk  0.015 1.850000e-01         0.56</span></span></code></pre></div>
+<span><span class="co">##          noF      refFmsy   consF_2.05</span></span>
+<span><span class="co">## catch 0.0000 9.473875e+08 841302910.17</span></span>
+<span><span class="co">## risk  0.0175 1.975000e-01         0.57</span></span></code></pre></div>
 <p>The annual model’s <span class="math inline">\(F_{MSY}\)</span>
-produces 11% less catch, and the probability of falling below <span class="math inline">\(B_{lim}\)</span> is 0.56 instead of 0.18: on the
+produces 11% less catch, and the probability of falling below <span class="math inline">\(B_{lim}\)</span> is 0.57 instead of 0.2: on the
 flat top of the yield curve, overestimating <span class="math inline">\(F_{MSY}\)</span> costs little catch and a lot of
 risk.</p>
 </div>

@@ -75,6 +75,28 @@ Main inputs (defaults in parentheses):
 
   Natural mortality, see below.
 
+- `MLinf`:
+
+  Which Linf enters the Gislason natural mortality with growth-type
+  groups: `"group"` (default), each group's own Linf; `"population"`,
+  the Linf of the stock (`dat$Linf`). See below.
+
+- `gtgNodes`:
+
+  How the growth-type groups split the normal distribution of Linf:
+  `"midpoint"` (default) or `"slice"` (each group at the mean of its
+  equal-probability slice, with the slice's own variance, which keeps
+  the tails), see
+  [`gtg_groups()`](https://tokami.github.io/iamse/reference/gtg_groups.md).
+
+- `Mstep`:
+
+  The Gislason natural mortality of a time step: `"mid"` (default) at
+  the length in the middle of the step, `"mean"` averaged along the
+  growth within the step (8 points), as a continuous M would act.
+  Matters for small fish, whose M changes fast with length, and for long
+  time steps.
+
 - `FM`, `depl`:
 
   Historical fishing mortality, see below, and the target depletion of
@@ -123,6 +145,19 @@ mortality, which is scaled so that its adult average is 1 (unless
 `dat$fixProcs`). Without `dat$M`, the Gislason natural mortality at age
 is used as it is and `dat$M` is its adult average. A matrix `dat$M`
 (years x seasons) gives the adult average per season.
+
+Gislason et al. (2010) predict \\M = e^{0.55} L^{-1.61} L\_\infty^{1.44}
+K\\. With growth-type groups (`dat$ngtg > 1`), `dat$MLinf = "group"`
+(default) uses each group's own Linf: a fast grower is longer at a given
+age, which lowers its M, but has the larger Linf, which raises it, so M
+depends almost only on age (\\\propto L\_{\infty,g}^{-0.17}\\).
+`dat$MLinf = "population"` uses the stock's Linf for all groups: M
+depends only on length, so at a given age the fast growers die more
+slowly and the survivors of a cohort shift towards them (natural
+mortality from size-dependent predation). The two are the same with one
+group. Length-based assessments may assume either (e.g. TropFishR2's
+`m_gislason(by = "length")` is the population form), and estimates of
+low F are sensitive to the difference.
 
 Inputs at age: `mat`, `weight`, `weightF`, the elements of `sel`, `Msel`
 and `selI` can be given as a matrix with one row per age (0 to `amax`)

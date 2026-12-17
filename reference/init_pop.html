@@ -131,6 +131,14 @@ its noise); the recruitment (<code>rec</code>), the spawning potential ratio
 (<code>SPR</code>) and the unfished spawning biomass (<code>SSB0</code>) per year; <code>TACs</code>;
 the noise (<code>errs</code>); and the observations (<code>obs</code>). Otherwise a single
 number, see <code>out.opt</code>.</p>
+<p>The catch at age <code>obs$obsCA</code> is annual (years x ages). With catches
+observed per season (<code>dat$catchSeasons == dat$ns</code>, <code>ns &gt; 1</code>),
+<code>obs$obsCAS</code> holds it per season: a list of <code>ns</code> matrices (years x
+ages), each with noise of its own (<code>errs$time$eCmvAS</code>, see
+<code><a href="caas_errs.html">caas_errs()</a></code>), and <code>obsCA</code> is their sum (without <code>set$sampling</code>). The
+weights, maturity and natural mortality at age per season are in
+<code>WAAsS</code>, <code>WAAcS</code>, <code>propMatureS</code> and <code>obsMAAS</code> (same layout). Otherwise
+these are <code>NULL</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

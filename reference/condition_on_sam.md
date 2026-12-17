@@ -118,8 +118,9 @@ condition_on_sam(
 
 ## Value
 
-An object of class `iamse.cond.sam` (and `iamse.cond`): a list with `FM`
-(`nrep x dat$ny` annual fishing mortality, for the `fest` argument of
+An object of class `iamse.cond.sam` (and `iamse.cond.age`,
+`iamse.cond`): a list with `FM` (`nrep x dat$ny` annual fishing
+mortality, for the `fest` argument of
 [`run_mse()`](https://tokami.github.io/iamse/reference/run_mse.md)),
 `errs` (for `set$errs`), `ssbs` (spawning stock biomass at the start of
 the year), `ssb`, `esb`, `cw`, `rec` (`nrep x dat$ny`), `obs` (see

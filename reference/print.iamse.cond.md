@@ -8,7 +8,7 @@ Print a conditioned operating model
 # S3 method for class 'iamse.cond'
 print(x, ...)
 
-# S3 method for class 'iamse.cond.sam'
+# S3 method for class 'iamse.cond.age'
 print(x, ...)
 ```
 

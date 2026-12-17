@@ -189,7 +189,7 @@ depletion.
 ## Conditioning
 
 Condition the historic fishing mortality of the operating model on a
-SPiCT or SAM assessment.
+SPiCT, SAM or smsR assessment.
 
 - [`condition_on_spict()`](https://tokami.github.io/iamse/reference/condition_on_spict.md)
   : Condition an operating model on a SPiCT assessment
@@ -201,8 +201,12 @@ SPiCT or SAM assessment.
   : Condition an operating model on a SAM assessment
 - [`get_sam_targets()`](https://tokami.github.io/iamse/reference/get_sam_targets.md)
   : Extract annual conditioning targets from a SAM fit
+- [`condition_on_smsr()`](https://tokami.github.io/iamse/reference/condition_on_smsr.md)
+  : Condition an operating model on an smsR assessment
+- [`get_smsr_targets()`](https://tokami.github.io/iamse/reference/get_smsr_targets.md)
+  : Extract annual conditioning targets from an smsR fit
 - [`print(`*`<iamse.cond>`*`)`](https://tokami.github.io/iamse/reference/print.iamse.cond.md)
-  [`print(`*`<iamse.cond.sam>`*`)`](https://tokami.github.io/iamse/reference/print.iamse.cond.md)
+  [`print(`*`<iamse.cond.age>`*`)`](https://tokami.github.io/iamse/reference/print.iamse.cond.md)
   : Print a conditioned operating model
 - [`spict_reportmode1_ok()`](https://tokami.github.io/iamse/reference/spict_reportmode1_ok.md)
   : Can the installed spict run a management scenario under reportmode
@@ -233,6 +237,8 @@ more rules into `set$hcr` as a list.
   : Define a reference harvest control rule
 - [`def_hcr_sam()`](https://tokami.github.io/iamse/reference/def_hcr_sam.md)
   : Define a SAM-based harvest control rule
+- [`def_hcr_smsr()`](https://tokami.github.io/iamse/reference/def_hcr_smsr.md)
+  : Define an smsR-based harvest control rule
 - [`def_hcr_spict()`](https://tokami.github.io/iamse/reference/def_hcr_spict.md)
   : Define a SPiCT-based harvest control rule
 - [`def_hcr_spict_ices()`](https://tokami.github.io/iamse/reference/def_hcr_spict_ices.md)
