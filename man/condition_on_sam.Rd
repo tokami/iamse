@@ -77,7 +77,8 @@ deviations; default: \code{set$noise$time$R[1]}, or 0.6 if that is 0}
 \item{verbose}{print progress}
 }
 \value{
-An object of class \code{iamse.cond.sam} (and \code{iamse.cond}): a list
+An object of class \code{iamse.cond.sam} (and \code{iamse.cond.age},
+\code{iamse.cond}): a list
 with \code{FM} (\verb{nrep x dat$ny} annual fishing mortality, for the \code{fest}
 argument of \code{\link[=run_mse]{run_mse()}}), \code{errs} (for \code{set$errs}), \code{ssbs} (spawning
 stock biomass at the start of the year), \code{ssb}, \code{esb}, \code{cw}, \code{rec}

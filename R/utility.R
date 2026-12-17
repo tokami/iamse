@@ -691,6 +691,50 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
 }
 
 
+#' Noise of the seasonal catch at age
+#'
+#' @description `caas_errs()` returns the noise over time of the catch at
+#'   age per season (`obs$obsCAS`), `errs$time$eCmvAS`: a list with one
+#'   matrix (years x ages) per season, each drawn like `eCmvA`
+#'   (`set$noise$time$CmvA`), independently between the seasons. Only with
+#'   catches observed per season (`dat$catchSeasons == dat$ns`, `ns > 1`);
+#'   otherwise `NULL`.
+#'
+#' @details It is drawn after all other noise of [get_errs()] (by
+#'   [init_pop()], [advance_pop()] and `draw_proj_errs()`), so that the
+#'   random stream of runs without seasonal catches does not change. Given
+#'   noise (`set$errs$time$eCmvAS`, rows by `x`) is used instead.
+#'
+#' @param dat stock data list
+#' @param set settings list
+#' @param x years (rows) of the noise
+#' @param hist the state so far; its `errs$time$eCmvAS` is extended
+#'
+#' @return `NULL` or a list of `dat$ns` matrices.
+#'
+#' @keywords internal
+caas_errs <- function(dat, set, x, hist = NULL){
+    ns <- dat$ns
+    if(!(ns > 1 && isTRUE(dat$catchSeasons == ns))) return(NULL)
+    noise <- set$noise$time$CmvA
+    given <- set$errs$time$eCmvAS
+    past <- hist$errs$time$eCmvAS
+    lapply(seq_len(ns), function(s){
+        e <- NULL
+        if(!is.null(given) && length(given) >= s && is.matrix(given[[s]]) &&
+           all(x <= nrow(given[[s]])))
+            e <- given[[s]][x, , drop = FALSE]
+        if(is.null(e) || all(is.na(e))){
+            e <- gen_noise(length(x), noise[1], noise[2], bias.cor = noise[3],
+                           mv = TRUE, dat = dat, by.asmax = FALSE,
+                           hist = if(is.null(past)) NULL else utils::tail(past[[s]], 1))
+            e <- matrix(e, nrow = length(x))
+        }
+        if(is.null(past)) e else rbind(past[[s]], e)
+    })
+}
+
+
 #' Estimate depletion under alternative fishing mortalities
 #'
 #' `est_depletion()` evaluates the depletion level (typically biomass relative
@@ -2127,7 +2171,8 @@ fecun_of <- function(dat) fec_vec(dat$fecun, dat$as2a)
 #'   selectivity, with the lengths at 50% and 95%.
 #'
 #' @param mu Mean lengths of the groups.
-#' @param cv Coefficient of variation of length within a group.
+#' @param cv Coefficient of variation of length within a group (one value, or
+#'   one per element of `mu`).
 #' @param b Exponent.
 #' @param nz Number of quadrature nodes. Default `401`.
 #' @param plba Probability of the length classes (columns) given the group
@@ -2146,7 +2191,8 @@ len_moment <- function(mu, cv, b, nz = 401){
     z <- seq(-8, 8, length.out = nz)
     pz <- stats::dnorm(z)
     pz <- pz / sum(pz)
-    vapply(mu, function(m) sum(pz * pmax(m * (1 + cv * z), 0)^b), numeric(1))
+    cv <- rep_len(cv, length(mu))   ## one CV, or one per group (gtgNodes = "slice")
+    vapply(seq_along(mu), function(i) sum(pz * pmax(mu[i] * (1 + cv[i] * z), 0)^b), numeric(1))
 }
 
 #' @rdname len_averages

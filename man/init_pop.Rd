@@ -39,6 +39,15 @@ its noise); the recruitment (\code{rec}), the spawning potential ratio
 (\code{SPR}) and the unfished spawning biomass (\code{SSB0}) per year; \code{TACs};
 the noise (\code{errs}); and the observations (\code{obs}). Otherwise a single
 number, see \code{out.opt}.
+
+The catch at age \code{obs$obsCA} is annual (years x ages). With catches
+observed per season (\code{dat$catchSeasons == dat$ns}, \code{ns > 1}),
+\code{obs$obsCAS} holds it per season: a list of \code{ns} matrices (years x
+ages), each with noise of its own (\code{errs$time$eCmvAS}, see
+\code{caas_errs()}), and \code{obsCA} is their sum (without \code{set$sampling}). The
+weights, maturity and natural mortality at age per season are in
+\code{WAAsS}, \code{WAAcS}, \code{propMatureS} and \code{obsMAAS} (same layout). Otherwise
+these are \code{NULL}.
 }
 \description{
 \code{init_pop()} simulates the stock over the \code{dat$ny} historical

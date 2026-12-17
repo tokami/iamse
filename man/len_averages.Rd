@@ -16,7 +16,8 @@ logistic_len(L, L50, L95)
 \arguments{
 \item{mu}{Mean lengths of the groups.}
 
-\item{cv}{Coefficient of variation of length within a group.}
+\item{cv}{Coefficient of variation of length within a group (one value, or
+one per element of \code{mu}).}
 
 \item{b}{Exponent.}
 

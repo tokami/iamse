@@ -2,10 +2,16 @@
 % Please edit documentation in R/gtg.R
 \name{sum_at_age}
 \alias{sum_at_age}
+\alias{season_at_age}
+\alias{at_seasons}
 \alias{mean_at_age}
 \title{Sums and means at age}
 \usage{
 sum_at_age(x, as2a)
+
+season_at_age(x, as2a)
+
+at_seasons(x, ns, asmax, spawning)
 
 mean_at_age(x, as2a)
 }

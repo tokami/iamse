@@ -229,6 +229,7 @@ draw_proj_errs <- function(dat, set, pop, nysim){
     setp$errs <- NULL
     ## history + projection (get_errs() appends to the history)
     all <- get_errs(dat, setp, seq_len(nysim), hist = pop)
+    all$eCmvAS <- caas_errs(dat, setp, seq_len(nysim), hist = pop)
     last.n <- function(x){
         if(is.null(x)) return(NULL)
         if(is.list(x)) return(lapply(x, last.n))

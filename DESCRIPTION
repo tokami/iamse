@@ -28,12 +28,14 @@ Suggests:
     rfishbase,
     rmarkdown,
     RTMB,
+    smsR,
     spict,
     stockassessment,
     testthat (>= 3.0.0)
 Remotes:
     DTUAqua/spict/spict,
-    stockassessment=fishfollower/SAM/stockassessment
+    stockassessment=fishfollower/SAM/stockassessment,
+    nissandjac/smsR
 LazyData: true
 VignetteBuilder: knitr
 URL: https://tokami.github.io/iamse/

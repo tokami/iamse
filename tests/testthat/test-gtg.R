@@ -88,3 +88,25 @@ test_that("reference points with growth-type groups", {
     expect_lt(r9$Fmsy, r1$Fmsy)
     expect_true(is.finite(get_leslie_r(check_dat(d, verbose = FALSE))$r))
 })
+
+test_that("gtgNodes = 'slice' keeps the CV and the tails of the normal", {
+    for(n in c(3, 7, 21)){
+        g <- gtg_groups(n, 0.1, "slice")
+        expect_length(g$cvw, n)
+        expect_equal(mean(g$mult), 1, tolerance = 1e-12)
+        ## total variance of length relative to Linf: between + within groups
+        expect_equal(mean((g$mult - 1)^2) + mean((g$cvw * g$mult)^2), 0.1^2, tolerance = 1e-10)
+    }
+    ## the mixture's upper tail at 2.8 sd is closer to the normal's than with
+    ## the midpoints
+    tail_p <- function(g) mean(stats::pnorm(1.28, g$mult, g$mult * g$cvw, lower.tail = FALSE))
+    p_norm <- stats::pnorm(2.8, lower.tail = FALSE)
+    expect_lt(abs(tail_p(gtg_groups(7, 0.1, "slice")) / p_norm - 1),
+              abs(tail_p(gtg_groups(7, 0.1)) / p_norm - 1))
+    d <- stocklist$cod; d$ny <- 2; d$ngtg <- 7; d$FM <- matrix(0.1, 2, 1)
+    expect_error(check_dat(modifyList(d, list(gtgNodes = "x")), verbose = FALSE), "gtgNodes")
+    ds <- check_dat(modifyList(d, list(gtgNodes = "slice")), verbose = FALSE)
+    expect_length(ds$CVgtg, 7)
+    expect_equal(rowSums(ds$plba), rep(1, nrow(ds$plba)), tolerance = 1e-12)
+    expect_equal(check_dat(d, verbose = FALSE)$gtgNodes, "midpoint")
+})

@@ -50,6 +50,18 @@ given. Not if \code{mat} or \code{sel} is given at age.}
 fishery (default: the maturity parameters); alternatively \code{sel} at
 age.}
 \item{\code{M}, \code{Msel}}{Natural mortality, see below.}
+\item{\code{MLinf}}{Which Linf enters the Gislason natural mortality with
+growth-type groups: \code{"group"} (default), each group's own Linf;
+\code{"population"}, the Linf of the stock (\code{dat$Linf}). See below.}
+\item{\code{gtgNodes}}{How the growth-type groups split the normal
+distribution of Linf: \code{"midpoint"} (default) or \code{"slice"} (each
+group at the mean of its equal-probability slice, with the slice's own
+variance, which keeps the tails), see \code{\link[=gtg_groups]{gtg_groups()}}.}
+\item{\code{Mstep}}{The Gislason natural mortality of a time step:
+\code{"mid"} (default) at the length in the middle of the step, \code{"mean"}
+averaged along the growth within the step (8 points), as a continuous
+M would act. Matters for small fish, whose M changes fast with length,
+and for long time steps.}
 \item{\code{FM}, \code{depl}}{Historical fishing mortality, see below, and the
 target depletion of \code{\link[=est_depletion]{est_depletion()}} (0.5).}
 \item{\code{SR}, \code{h}, \code{R0}}{Stock-recruitment function (\code{"bevholt"}), see
@@ -81,6 +93,19 @@ mortality, which is scaled so that its adult average is 1 (unless
 \code{dat$fixProcs}). Without \code{dat$M}, the Gislason natural mortality at age
 is used as it is and \code{dat$M} is its adult average. A matrix \code{dat$M}
 (years x seasons) gives the adult average per season.
+
+Gislason et al. (2010) predict
+\eqn{M = e^{0.55} L^{-1.61} L_\infty^{1.44} K}. With growth-type groups
+(\code{dat$ngtg > 1}), \code{dat$MLinf = "group"} (default) uses each group's own
+Linf: a fast grower is longer at a given age, which lowers its M, but
+has the larger Linf, which raises it, so M depends almost only on age
+(\eqn{\propto L_{\infty,g}^{-0.17}}). \code{dat$MLinf = "population"} uses
+the stock's Linf for all groups: M depends only on length, so at a given
+age the fast growers die more slowly and the survivors of a cohort shift
+towards them (natural mortality from size-dependent predation). The two
+are the same with one group. Length-based assessments may assume either
+(e.g. TropFishR2's \code{m_gislason(by = "length")} is the population form),
+and estimates of low F are sensitive to the difference.
 
 Inputs at age: \code{mat}, \code{weight}, \code{weightF}, the elements of \code{sel},
 \code{Msel} and \code{selI} can be given as a matrix with one row per age (0 to

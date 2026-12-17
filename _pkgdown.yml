@@ -74,13 +74,15 @@ reference:
   - get_ssb0
   - get_leslie_r
 - title: Conditioning
-  desc: Condition the historic fishing mortality of the operating model on a SPiCT or SAM assessment.
+  desc: Condition the historic fishing mortality of the operating model on a SPiCT, SAM or smsR assessment.
   contents:
   - condition_on_spict
   - check_spict_dat
   - get_spict_targets
   - condition_on_sam
   - get_sam_targets
+  - condition_on_smsr
+  - get_smsr_targets
   - print.iamse.cond
   - spict_reportmode1_ok
 - title: Harvest control rules

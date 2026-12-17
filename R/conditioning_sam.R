@@ -78,16 +78,17 @@ get_sam_targets <- function(fit, dat, verbose = TRUE){
 }
 
 
-#' @name sam_sel
+#' @name faa_sel
 #'
-#' @title Selectivity of the operating model from SAM's F at age
+#' @title Selectivity of the operating model from an assessment's F at age
 #'
-#' @description Converts F at age of a SAM fit into the selectivity of the
-#'   operating model: F at age relative to its maximum, for every
-#'   age-season group of the age (ages below SAM's youngest age: 0; above
-#'   its oldest: the oldest).
+#' @description Converts annual F at age of an age-based assessment (SAM,
+#'   smsR) into the selectivity of the operating model: F at age relative to
+#'   its maximum, for every age-season group of the age (ages below the
+#'   assessment's youngest age: 0; above its oldest: the oldest).
 #'
-#' @param faa F at age, years x ages (from [get_sam_targets()])
+#' @param faa F at age, years x ages (from [get_sam_targets()] or
+#'   [get_smsr_targets()])
 #' @param ages the ages of the columns of `faa`
 #' @param dat stock data list
 #' @param mean logical; one selectivity, averaged over the years
@@ -96,10 +97,10 @@ get_sam_targets <- function(fit, dat, verbose = TRUE){
 #'   of `faa` (or one with `mean = TRUE`).
 #'
 #' @keywords internal
-sam_sel <- function(faa, ages, dat, mean = FALSE){
+faa_sel <- function(faa, ages, dat, mean = FALSE){
     omage <- dat$as2a - 1
     col <- match(pmin(pmax(omage, min(ages)), max(ages)), ages)
-    if(any(is.na(col))) stop("The ages of the SAM fit are not consecutive.")
+    if(any(is.na(col))) stop("The ages of the assessment are not consecutive.")
     sel <- lapply(seq_len(nrow(faa)), function(y){
         s <- as.numeric(faa[y, col])
         s[omage < min(ages)] <- 0
@@ -195,7 +196,8 @@ sam_sel <- function(faa, ages, dat, mean = FALSE){
 #' @param est.sdB,maxtries,gr.tol see [condition_on_spict()]
 #' @param verbose print progress
 #'
-#' @return An object of class `iamse.cond.sam` (and `iamse.cond`): a list
+#' @return An object of class `iamse.cond.sam` (and `iamse.cond.age`,
+#'   `iamse.cond`): a list
 #'   with `FM` (`nrep x dat$ny` annual fishing mortality, for the `fest`
 #'   argument of [run_mse()]), `errs` (for `set$errs`), `ssbs` (spawning
 #'   stock biomass at the start of the year), `ssb`, `esb`, `cw`, `rec`
@@ -221,13 +223,48 @@ condition_on_sam <- function(dat, set = NULL, fit, nrep = 1,
     method <- match.arg(method)
     sel <- match.arg(sel)
     if(is.null(set)) set <- check_set()
-    ny <- dat$ny
 
     obs <- get_sam_targets(fit, dat, verbose = verbose)
 
+    cond_age(dat, set, obs, model = "SAM", nrep = nrep, method = method,
+             sel = sel, rec = rec, rescale.R0 = rescale.R0, sdB = sdB,
+             sdF = sdF, sdF1 = sdF1, sdFobs = sdFobs, sdRobs = sdRobs,
+             sdR = sdR, est.sdB = est.sdB, maxtries = maxtries,
+             gr.tol = gr.tol, verbose = verbose)
+}
+
+
+#' @name cond_age
+#'
+#' @title Condition an operating model on the targets of an age-based
+#'   assessment
+#'
+#' @description The core shared by [condition_on_sam()] and
+#'   [condition_on_smsr()]: selectivity from the assessment's F at age, fit
+#'   of the spawning stock biomass at the start of the year (shape), of the
+#'   largest F at age and of the recruitment with [cond_fit()], and the
+#'   level by scaling `R0`.
+#'
+#' @param obs targets, as returned by [get_sam_targets()] or
+#'   [get_smsr_targets()]
+#' @param model name of the assessment model, for messages and printing
+#' @inheritParams condition_on_sam
+#'
+#' @return An object of class `iamse.cond.<model>`, `iamse.cond.age` and
+#'   `iamse.cond`, see [condition_on_sam()].
+#'
+#' @keywords internal
+cond_age <- function(dat, set, obs, model, nrep = 1,
+                     method = "rw", sel = "year", rec = TRUE,
+                     rescale.R0 = TRUE, sdB = 0.1, sdF = NULL, sdF1 = 0.5,
+                     sdFobs = 0.1, sdRobs = 0.2, sdR = NULL,
+                     est.sdB = FALSE, maxtries = 3, gr.tol = 1e-3,
+                     verbose = TRUE){
+
+    ny <- dat$ny
     if(is.null(sdF)) sdF <- obs$sdf
     if(!is.finite(sdF) || sdF <= 0)
-        stop("Could not take a random walk standard deviation from the SAM fit. Please supply 'sdF'.")
+        stop("Could not take a random walk standard deviation from the ", model, " fit. Please supply 'sdF'.")
     if(is.null(sdR)){
         sdR <- set$noise$time$R[1]
         if(!isTRUE(sdR > 0)) sdR <- 0.6
@@ -238,11 +275,11 @@ condition_on_sam <- function(dat, set = NULL, fit, nrep = 1,
                 "conditioned on the assessment; set set$noise$time$F <- c(0, 0, 1) ",
                 "before run_mse() to avoid adding further noise on top of it.")
 
-    ## ---- selectivity from SAM ---------------------------------------------
+    ## ---- selectivity from the assessment -----------------------------------------
     if(sel != "none"){
         if(length(dat$sel) > ny && verbose)
-            message("dat$sel of the projection years (add_future()) is replaced by SAM's selectivity.")
-        dat$sel <- sam_sel(obs$faa, obs$ages, dat, mean = sel == "mean")
+            message("dat$sel of the projection years (add_future()) is replaced by the selectivity of ", model, ".")
+        dat$sel <- faa_sel(obs$faa, obs$ages, dat, mean = sel == "mean")
         dat$fixProcs <- TRUE
     }
     if(!is.null(dat$ref)){
@@ -254,7 +291,7 @@ condition_on_sam <- function(dat, set = NULL, fit, nrep = 1,
 
     logRobs <- if(rec) obs$logR else NULL
     if(rec && sum(is.finite(logRobs)) < 2){
-        warning("Fewer than two recruitments of the SAM fit fall into the historic period; recruitment is not fitted.")
+        warning("Fewer than two recruitments of the ", model, " fit fall into the historic period; recruitment is not fitted.")
         logRobs <- NULL
     }
 
@@ -284,26 +321,27 @@ condition_on_sam <- function(dat, set = NULL, fit, nrep = 1,
         }
         lin <- exp(mean(log(apply(fitc$ssbs, 2, stats::median))) - mean(log(obs$ssb)))
         if(verbose)
-            message("dat$R0 scaled by ", signif(fac, 4), " to match the level of SAM's spawning stock biomass",
+            message("dat$R0 scaled by ", signif(fac, 4), " to match the level of the spawning stock biomass of ", model,
                     if(abs(log(lin)) > 0.01) paste0(" (remaining ratio ", signif(lin, 3),
                                                     ": the stock-recruitment relationship does not scale with R0)") else "",
                     ".")
     }
 
-    res <- list(FM = fitc$FM, errs = fitc$errs, esb = fitc$esb, cw = fitc$cw,
+    res <- list(model = model, FM = fitc$FM, errs = fitc$errs, esb = fitc$esb, cw = fitc$cw,
                 ssb = fitc$ssb, ssbs = fitc$ssbs, rec = fitc$rec,
                 obs = obs, conv = fitc$conv, dat = dat,
                 method = method, sel = sel, rec.fitted = !is.null(logRobs),
                 sdF = sdF, fac = fac, rescale.R0 = rescale.R0,
                 seed = fitc$seed)
-    class(res) <- c("iamse.cond.sam", "iamse.cond", "list")
+    class(res) <- c(paste0("iamse.cond.", tolower(model)), "iamse.cond.age",
+                    "iamse.cond", "list")
     res
 }
 
 
 #' @rdname print.iamse.cond
 #' @export
-print.iamse.cond.sam <- function(x, ...){
+print.iamse.cond.age <- function(x, ...){
     ny <- ncol(x$FM)
     med <- function(m) apply(m, 2, stats::median)
     shp <- function(a) a - mean(a, na.rm = TRUE)
@@ -311,7 +349,10 @@ print.iamse.cond.sam <- function(x, ...){
         ok <- is.finite(a) & is.finite(b)
         sqrt(mean((a[ok] - b[ok])^2))
     }
-    cat("Operating model conditioned on a SAM assessment\n")
+    model <- if(is.null(x$model)) "SAM" else x$model
+    ## "an smsR", "an SS3" (spelled out), but "a SAM"
+    art <- if(model %in% c("smsR", "SS3")) "an" else "a"
+    cat("Operating model conditioned on", art, model, "assessment\n")
     cat("  replicates        : ", nrow(x$FM), " (all converged)\n", sep = "")
     cat("  historic years    : ", ny, " (", x$obs$years[1], "-",
         x$obs$years[ny], " of ", x$obs$nya, " assessment years)\n", sep = "")
