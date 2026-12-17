@@ -349,7 +349,10 @@ print.iamse.cond.age <- function(x, ...){
         ok <- is.finite(a) & is.finite(b)
         sqrt(mean((a[ok] - b[ok])^2))
     }
-    cat("Operating model conditioned on a", if(is.null(x$model)) "SAM" else x$model, "assessment\n")
+    model <- if(is.null(x$model)) "SAM" else x$model
+    ## "an smsR", "an SS3" (spelled out), but "a SAM"
+    art <- if(model %in% c("smsR", "SS3")) "an" else "a"
+    cat("Operating model conditioned on", art, model, "assessment\n")
     cat("  replicates        : ", nrow(x$FM), " (all converged)\n", sep = "")
     cat("  historic years    : ", ny, " (", x$obs$years[1], "-",
         x$obs$years[ny], " of ", x$obs$nya, " assessment years)\n", sep = "")
