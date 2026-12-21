@@ -143,6 +143,15 @@ The length of the fish of one age-season group is normal with this mean
 and a coefficient of variation `CVlen` (default 0.1); `plba` is the
 probability of each length class (width `binwidth`) in each group.
 
+Two inputs shape this distribution further. With growth-type groups
+(`ngtg > 1`, groups that differ in Linf), `gtgNodes = "slice"` gives
+each group the exact length distribution of its slice of Linf, so the
+groups together keep the tails of the normal distribution. `spawnSD`,
+the standard deviation of the birth date within a cohort in years
+(default 0), widens the length distribution of the young fish, which
+grow fastest. Survey compositions at length use the lengths at the date
+of the survey (`surveyTimes`), not those in the middle of the time step.
+
 Everything that depends on length is **averaged over this
 distribution**, not taken at the mean length: `weight` is the mean
 weight of the group (about `3 * CVlen^2` higher than the weight at the
@@ -187,7 +196,7 @@ fish therefore die faster than `M`:
 ## dat$M is now a matrix years x seasons; a row sums to the annual M
 M.age <- sum(dat$M[1, ]) * dat$Msel[[1]]
 round(M.age[seq(1, dat$asmax, by = dat$ns)], 2)   # in season 1, ages 0 to amax
-## [1] 4.69 1.32 0.69 0.49 0.40 0.35 0.32 0.30 0.29
+## [1] 4.70 1.32 0.69 0.49 0.40 0.35 0.32 0.31 0.29
 ```
 
 With growth-type groups (`dat$ngtg > 1`), Gislason’s formula \\M =
@@ -287,7 +296,7 @@ set <- check_set()
 dat <- est_ref_levels(dat, set, stochastic = FALSE)
 round(dat$ref[dat$ny, ], 3)
 ##     Fmsy     MSY     Bmsy   ESBmsy  SSBmsy       B0     ESB0
-## 30 0.388 3806183 13590148 10658253 9328476 42316997 38723463
+## 30 0.388 3797293 13557892 10633341 9306793 42216945 38632415
 ```
 
 `Fmsy` is an annual fishing mortality, `MSY` an annual catch, and the

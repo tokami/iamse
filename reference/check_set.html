@@ -117,7 +117,31 @@ values give overdispersed samples, an effective sample size of roughly
 of fish sampled per length class or age, e.g.
 <code>set$sampling &lt;- list(CL = list(n = 200), IA = list(n = 100, theta = 20))</code>.
 All rules of a replicate see the same samples. <code>CA</code> also samples the
-seasonal catch at age (<code>obsCAS</code>), <code>n</code> fish per season.</p>
+seasonal catch at age (<code>obsCAS</code>), <code>n</code> fish per season. For the surveys
+(<code>IL</code>, <code>IA</code>) the element may also be a list with one specification per
+survey (<code>NULL</code>: not sampled).</p>
+<p>A trawl survey: <code>set$sampling$IL</code> with <code>type = "survey"</code> simulates the
+hauls of a survey from the expected numbers at length (see
+<code><a href="sample_survey.html">sample_survey()</a></code>): <code>nhaul</code> hauls (50); a year effect of catchability
+with log-normal sd <code>sdYear</code> (0); a patchy density, log-normal between
+hauls with sd <code>sdHaul</code> (1), and a proportion <code>pPres</code> (1) of hauls
+within the distribution; size segregation, every haul tilting the
+length composition by a normal deviate of sd <code>sdSeg</code> (0) per <code>wseg</code>
+(20) cm around <code>Lseg</code> (the mean length); a gear selectivity at length,
+logistic with <code>L50</code>, <code>L95</code> (none) and a dome above <code>Ldome</code> (<code>Inf</code>) of
+width <code>wdome</code> (50); Poisson catches with the expected catch per haul
+<code>qh</code> (1) times the expected numbers; all fish of <code>Lall</code> cm and more
+measured, of the smaller ones at most <code>nsub</code> per haul (<code>Inf</code>), raised to
+the catch of the haul. <code>obsIL</code> is then the raised mean catch per haul at
+length divided by <code>qh</code> (an index on the scale of the expected numbers,
+set by <code>dat$q</code>) and <code>obsILn</code> the number of fish measured per length
+class. The log-normal noise <code>ImvL</code> comes on top: set it to 0. E.g.
+<code>set$sampling$IL &lt;- list(list(type = "survey", nhaul = 350, pPres = 0.7, sdHaul = 1.2, sdYear = 0.25, Lall = 50, nsub = 75), NULL)</code>.</p>
+<p>Ageing error: <code>set$ageError</code> is the sd (years) of a normal error of the
+age readings, discretised to the ages (the youngest and oldest ages take
+the tails), or a matrix of the probabilities of the read ages (columns)
+given the true ages (rows), ages 0 to <code>dat$amax</code>. It applies to the age
+compositions (<code>obsCA</code>, <code>obsCAS</code>, <code>obsIA</code>) before they are sampled.</p>
 <p>Compositions at length: with the length-based processes (<code>dat$plba</code>),
 the catch and survey observations at length (<code>obsCL</code>, <code>obsIL</code>) are made
 by default (<code>set$lengthComps = TRUE</code>). They are the largest

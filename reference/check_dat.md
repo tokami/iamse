@@ -84,10 +84,25 @@ Main inputs (defaults in parentheses):
 - `gtgNodes`:
 
   How the growth-type groups split the normal distribution of Linf:
-  `"midpoint"` (default) or `"slice"` (each group at the mean of its
-  equal-probability slice, with the slice's own variance, which keeps
-  the tails), see
-  [`gtg_groups()`](https://tokami.github.io/iamse/reference/gtg_groups.md).
+  `"midpoint"` (default; a normal length distribution within each group)
+  or `"slice"` (each group is its equal-probability slice of the
+  distribution of Linf, with the exact length distribution of the slice,
+  so that the groups together give exactly the normal distribution,
+  tails included) or `"smooth"` (as `"slice"`, but the numbers at Linf
+  are interpolated between the groups instead of a step at the slice
+  bounds: each group is spread over its neighbours' slices by a hat
+  function of the probability, so that the compositions are not lumpy
+  where survival differs between neighbouring groups), see
+  [`gtg_groups()`](https://tokami.github.io/iamse/reference/gtg_groups.md)
+  and
+  [`len_dist()`](https://tokami.github.io/iamse/reference/len_dist.md).
+
+- `spawnSD`:
+
+  Standard deviation of the birth date within a cohort, in years (0): a
+  fish born earlier is older and longer. Widens the length distribution
+  of the young fish (by about the growth rate times `spawnSD`); the fish
+  stay in their age-season group.
 
 - `Mstep`:
 
@@ -103,6 +118,19 @@ Main inputs (defaults in parentheses):
   [`est_depletion()`](https://tokami.github.io/iamse/reference/est_depletion.md)
   (0.5).
 
+- `Fseason`:
+
+  Relative fishing mortality per calendar season in the projection (`ns`
+  values, normalised to a mean of 1; default all 1). The F that takes a
+  TAC, or the F of an F or escapement rule, is multiplied by it in each
+  season, so a TAC is caught with this seasonal pattern and an annual F
+  stays the sum over the seasons. The reference points
+  ([`est_ref_levels()`](https://tokami.github.io/iamse/reference/est_ref_levels.md),
+  [`sbr()`](https://tokami.github.io/iamse/reference/sbr.md),
+  [`est_productivity()`](https://tokami.github.io/iamse/reference/est_productivity.md))
+  use the same pattern, so Fmsy is the annual F of a fishery with this
+  pattern. The historical F is `dat$FM` as given.
+
 - `SR`, `h`, `R0`:
 
   Stock-recruitment function (`"bevholt"`), see
@@ -113,7 +141,9 @@ Main inputs (defaults in parentheses):
 - `spawning`:
 
   Proportion of the recruitment per season (all in season 1); normalised
-  to sum to 1.
+  to sum to 1. The age-season groups count the seasons since birth;
+  `dat$as2c` is the calendar season of each group for the main spawning
+  season (the largest element), see Seasons below.
 
 - `pzbm`:
 
@@ -122,8 +152,9 @@ Main inputs (defaults in parentheses):
 - `surveyTimes`, `surveyBeforeAssessment`, `selI`, `q`, `beta`:
 
   One element per survey: the time of the survey within the year
-  (`c(1/12, 7/12)`), whether it is available to the assessment of the
-  same year (`c(TRUE, FALSE)`), its selectivity (that of the fishery),
+  (`c(1/12, 7/12)`; the survey's lengths are those at this time,
+  `dat$plbaI`), whether it is available to the assessment of the same
+  year (`c(TRUE, FALSE)`), its selectivity (that of the fishery),
   catchability (0.005) and hyperstability, \\I = q B^\beta\\ (1).
 
 - `nyC`, `nyI`, `nyE`, `catchSeasons`, `effortSeasons`:
@@ -170,6 +201,14 @@ over time). A single `sel` (not a list) is scaled to a maximum of 1.
 Without growth parameters and `Msel`, natural mortality is the same at
 all ages; `Msel` is scaled to an adult average of 1 as above, also when
 given at age.
+
+Seasons: the columns of `dat$FM` and `dat$M` are calendar seasons
+(season 1 starts the year). The age-season groups are counted from
+birth, and each takes the F and M of the calendar season it is in when
+its cohort is born in the main spawning season (`dat$as2c`). With one
+spawning season this is exact for any season; with spawning in several
+seasons, the cohorts born in the other seasons get the F and M of the
+main one's calendar (an approximation).
 
 Historical fishing mortality: without `dat$FM`, the fishing history of a
 developing fishery, peaking at the natural mortality of the exploited

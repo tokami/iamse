@@ -323,11 +323,11 @@ only would use <code>obs</code> instead of <code>pars</code>.</p>
 <code class="sourceCode R"><span><span class="va">mets</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_metrics.html">est_metrics</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">dat</span>, <span class="va">set</span>, mets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"catch"</span>, <span class="st">"risk"</span>, <span class="st">"aavc"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">mets</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span>, <span class="st">"mu"</span><span class="op">]</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">##        noF   refFmsy refFmsy_0.8 hockeystick escape_bmsy_capFmsy   conscat</span></span>
-<span><span class="co">## catch 0.00 63904.480   56382.822   63904.480           46406.071 82533.837</span></span>
+<span><span class="co">## catch 0.00 64239.522   56678.534   64239.522           46651.911 82967.954</span></span>
 <span><span class="co">## risk  0.03     0.055       0.055       0.055               0.030     0.330</span></span>
 <span><span class="co">## aavc  0.00     0.110       0.102       0.110               0.608     0.069</span></span>
 <span><span class="co">##             r23</span></span>
-<span><span class="co">## catch 74903.439</span></span>
+<span><span class="co">## catch 75296.979</span></span>
 <span><span class="co">## risk      0.210</span></span>
 <span><span class="co">## aavc      0.157</span></span></code></pre></div>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
@@ -359,12 +359,12 @@ the index rule, <code>n.est</code> is the index ratio and
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res</span><span class="op">[[</span><span class="st">"r23"</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">tacs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"TAC1"</span>, <span class="st">"hitSC"</span>, <span class="st">"n.est"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">##        TAC1 hitSC     n.est</span></span>
-<span><span class="co">## 1 112396.78     0 0.9709327</span></span>
-<span><span class="co">## 2  89917.43     1 0.7836994</span></span>
-<span><span class="co">## 3  71933.94     1 0.6468024</span></span>
-<span><span class="co">## 4  57547.15     1 0.6768409</span></span>
-<span><span class="co">## 5  47694.05     0 0.8287820</span></span>
-<span><span class="co">## 6  39186.48     0 0.8216220</span></span></code></pre></div>
+<span><span class="co">## 1 112990.12     0 0.9709269</span></span>
+<span><span class="co">## 2  90392.09     1 0.7836978</span></span>
+<span><span class="co">## 3  72313.67     1 0.6468021</span></span>
+<span><span class="co">## 4  57850.94     1 0.6768386</span></span>
+<span><span class="co">## 5  47945.45     0 0.8287756</span></span>
+<span><span class="co">## 6  39392.79     0 0.8216169</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="running-the-spict-rule">Running the SPiCT rule<a class="anchor" aria-label="anchor" href="#running-the-spict-rule"></a>
@@ -391,19 +391,19 @@ operating model at the end of the last data year:</p>
 <span>                                   bbmsy.true <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">bbmsy.true</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">## $`1`</span></span>
 <span><span class="co">##     TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true</span></span>
-<span><span class="co">## 1 100940 spict-ICES TRUE       1.18       0.84       1.04</span></span>
-<span><span class="co">## 2  82980 spict-ICES TRUE       1.25       0.71       0.82</span></span>
-<span><span class="co">## 3  85679 spict-ICES TRUE       1.03       0.83       0.66</span></span>
-<span><span class="co">## 4  53601 spict-ICES TRUE       1.42       0.48       0.65</span></span>
-<span><span class="co">## 5  29327 spict-ICES TRUE       1.39       0.36       0.48</span></span>
+<span><span class="co">## 1 101470 spict-ICES TRUE       1.18       0.84       1.04</span></span>
+<span><span class="co">## 2  83416 spict-ICES TRUE       1.25       0.71       0.82</span></span>
+<span><span class="co">## 3  86131 spict-ICES TRUE       1.03       0.83       0.66</span></span>
+<span><span class="co">## 4  53881 spict-ICES TRUE       1.42       0.48       0.65</span></span>
+<span><span class="co">## 5  29480 spict-ICES TRUE       1.39       0.36       0.48</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## $`2`</span></span>
 <span><span class="co">##    TAC1         id  conv fmfmsy.est bpbmsy.est bbmsy.true</span></span>
-<span><span class="co">## 1 55676 spict-ICES  TRUE       1.61       0.65       1.07</span></span>
-<span><span class="co">## 2 57770    conscat FALSE         NA         NA       0.87</span></span>
-<span><span class="co">## 3 55960    conscat FALSE         NA         NA       1.42</span></span>
-<span><span class="co">## 4 88004 spict-ICES  TRUE       0.61       1.42       1.11</span></span>
-<span><span class="co">## 5 87247    conscat FALSE         NA         NA       0.97</span></span></code></pre></div>
+<span><span class="co">## 1 55967 spict-ICES  TRUE       1.61       0.65       1.07</span></span>
+<span><span class="co">## 2 58072    conscat FALSE         NA         NA       0.87</span></span>
+<span><span class="co">## 3 56252    conscat FALSE         NA         NA       1.42</span></span>
+<span><span class="co">## 4 88472 spict-ICES  TRUE       0.61       1.42       1.11</span></span>
+<span><span class="co">## 5 87711    conscat FALSE         NA         NA       0.97</span></span></code></pre></div>
 <p>Rows with <code>id</code> <code>conscat</code> and
 <code>conv = FALSE</code> are years in which the assessment was rejected
 and the fallback gave the advice; here 3 of 10 assessments. With few

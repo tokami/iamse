@@ -106,7 +106,7 @@ selectivity, with the lengths at 50% and 95%.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">len_moment</span><span class="op">(</span><span class="va">mu</span>, <span class="va">cv</span>, <span class="va">b</span>, nz <span class="op">=</span> <span class="fl">401</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">len_moment</span><span class="op">(</span><span class="va">mu</span>, <span class="va">cv</span>, <span class="va">b</span>, nz <span class="op">=</span> <span class="fl">401</span>, lmin <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">len_cov_factor</span><span class="op">(</span><span class="va">plba</span>, <span class="va">f</span>, <span class="va">g</span><span class="op">)</span></span>
 <span></span>
@@ -132,6 +132,11 @@ one per element of <code>mu</code>).</p></dd>
 
 <dt id="arg-nz">nz<a class="anchor" aria-label="anchor" href="#arg-nz"></a></dt>
 <dd><p>Number of quadrature nodes. Default <code>401</code>.</p></dd>
+
+
+<dt id="arg-lmin">lmin<a class="anchor" aria-label="anchor" href="#arg-lmin"></a></dt>
+<dd><p>Lengths below <code>lmin</code> count as <code>lmin</code> (default 0), e.g. the
+10 cm below which the Gislason M stays constant.</p></dd>
 
 
 <dt id="arg-plba">plba<a class="anchor" aria-label="anchor" href="#arg-plba"></a></dt>

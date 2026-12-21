@@ -121,6 +121,6 @@ dat <- add_future(dat, nyears = 10, Mfac = seq(1.05, 1.5, length.out = 10))
 set <- check_set()
 dat <- est_ref_levels(dat, set, stochastic = FALSE)
 dat$ref$Fmsy[c(dat$ny, dat$ny + 10)]
-#> [1] 0.2063049 0.3219720
+#> [1] 0.2063012 0.3219642
 # }
 ```

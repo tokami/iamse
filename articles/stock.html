@@ -243,6 +243,16 @@ growth curve. The length of the fish of one age-season group is normal
 with this mean and a coefficient of variation <code>CVlen</code>
 (default 0.1); <code>plba</code> is the probability of each length class
 (width <code>binwidth</code>) in each group.</p>
+<p>Two inputs shape this distribution further. With growth-type groups
+(<code>ngtg &gt; 1</code>, groups that differ in Linf),
+<code>gtgNodes = "slice"</code> gives each group the exact length
+distribution of its slice of Linf, so the groups together keep the tails
+of the normal distribution. <code>spawnSD</code>, the standard deviation
+of the birth date within a cohort in years (default 0), widens the
+length distribution of the young fish, which grow fastest. Survey
+compositions at length use the lengths at the date of the survey
+(<code>surveyTimes</code>), not those in the middle of the time
+step.</p>
 <p>Everything that depends on length is <strong>averaged over this
 distribution</strong>, not taken at the mean length: <code>weight</code>
 is the mean weight of the group (about <code>3 * CVlen^2</code> higher
@@ -288,7 +298,7 @@ than <code>M</code>:</p>
 <code class="sourceCode R"><span><span class="co">## dat$M is now a matrix years x seasons; a row sums to the annual M</span></span>
 <span><span class="va">M.age</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">M</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span><span class="op">)</span> <span class="op">*</span> <span class="va">dat</span><span class="op">$</span><span class="va">Msel</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">M.age</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">dat</span><span class="op">$</span><span class="va">asmax</span>, by <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">ns</span><span class="op">)</span><span class="op">]</span>, <span class="fl">2</span><span class="op">)</span>   <span class="co"># in season 1, ages 0 to amax</span></span>
-<span><span class="co">## [1] 4.69 1.32 0.69 0.49 0.40 0.35 0.32 0.30 0.29</span></span></code></pre></div>
+<span><span class="co">## [1] 4.70 1.32 0.69 0.49 0.40 0.35 0.32 0.31 0.29</span></span></code></pre></div>
 <p>With growth-type groups (<code>dat$ngtg &gt; 1</code>), Gislason’s
 formula <span class="math inline">\(M = e^{0.55} L^{-1.61}
 L_\infty^{1.44} K\)</span> takes each group’s own Linf by default
@@ -457,7 +467,7 @@ frame <code>dat$ref</code>, with one row per year with conditions:</p>
 <span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_ref_levels.html">est_ref_levels</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">set</span>, stochastic <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">[</span><span class="va">dat</span><span class="op">$</span><span class="va">ny</span>, <span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">##     Fmsy     MSY     Bmsy   ESBmsy  SSBmsy       B0     ESB0</span></span>
-<span><span class="co">## 30 0.388 3806183 13590148 10658253 9328476 42316997 38723463</span></span></code></pre></div>
+<span><span class="co">## 30 0.388 3797293 13557892 10633341 9306793 42216945 38632415</span></span></code></pre></div>
 <p><code>Fmsy</code> is an annual fishing mortality, <code>MSY</code> an
 annual catch, and the biomasses are the total (<code>Bmsy</code>,
 <code>B0</code>), spawning (<code>SSBmsy</code>) and exploitable

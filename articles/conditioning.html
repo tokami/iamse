@@ -154,7 +154,7 @@ its own reference points, including <span class="math inline">\(ESB_{MSY}\)</spa
 <span><span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">Blim</span> <span class="op">&lt;-</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">B0</span></span>
 <span><span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">[</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Fmsy"</span>, <span class="st">"MSY"</span>, <span class="st">"Bmsy"</span>, <span class="st">"ESBmsy"</span>, <span class="st">"B0"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">##        Fmsy      MSY     Bmsy   ESBmsy      B0</span></span>
-<span><span class="co">## 1 0.2020883 77087.86 382358.5 239350.9 1013778</span></span></code></pre></div>
+<span><span class="co">## 1 0.2020847 77496.25 384363.4 240630.2 1019136</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="a-spict-fit">A SPiCT fit<a class="anchor" aria-label="anchor" href="#a-spict-fit"></a>
@@ -209,7 +209,7 @@ fitted to: the relative biomass at the end of each year
 <span><span class="co">##  $ ffmsy: num [1:35] 0.364 0.427 0.491 0.51 0.647 ...</span></span>
 <span><span class="co">##  $ cmsy : num [1:35] 0.427 0.562 0.652 0.665 0.911 ...</span></span>
 <span><span class="co">##  $ years: num [1:35] 1 2 3 4 5 6 7 8 9 10 ...</span></span>
-<span><span class="co">##  $ MSY  : num 106638</span></span>
+<span><span class="co">##  $ MSY  : num 107202</span></span>
 <span><span class="co">##  $ Fmsy : num 0.29</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -286,7 +286,7 @@ assessment:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span><span class="op">$</span><span class="va">bmsy.frac</span></span>
 <span><span class="co">##        om     spict </span></span>
-<span><span class="co">## 0.2923556 0.4140646</span></span></code></pre></div>
+<span><span class="co">## 0.2923582 0.4140647</span></span></code></pre></div>
 <p>When these differ a lot, the two models disagree about where <span class="math inline">\(B_{MSY}\)</span> lies, and matching <span class="math inline">\(B/B_{MSY}\)</span> transfers the assessment’s
 <em>perceived status</em> to the operating model rather than its biomass
 trajectory.</p>
@@ -337,7 +337,7 @@ mortality and estimate only its level):</p>
 <code class="sourceCode R"><span><span class="va">ratio</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">f</span> <span class="op">/</span> <span class="va">Ftrue</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>  <span class="co">## geometric mean F / Ftrue</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>bbmsy.rw <span class="op">=</span> <span class="fu">ratio</span><span class="op">(</span><span class="va">res1</span><span class="op">$</span><span class="va">FM</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span><span class="op">)</span>, shape.scale <span class="op">=</span> <span class="fu">ratio</span><span class="op">(</span><span class="va">resSS</span><span class="op">$</span><span class="va">FM</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">##    bbmsy.rw shape.scale </span></span>
-<span><span class="co">##    1.283349    1.024299</span></span>
+<span><span class="co">##    1.283356    1.024309</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/matplot.html" class="external-link">matplot</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="va">dat</span><span class="op">$</span><span class="va">ny</span>, <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">FM</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"l"</span>, lty <span class="op">=</span> <span class="fl">1</span>, col <span class="op">=</span> <span class="st">"grey70"</span>,</span>
 <span>        xlab <span class="op">=</span> <span class="st">"Year"</span>, ylab <span class="op">=</span> <span class="st">"Fishing mortality"</span>,</span>
@@ -375,7 +375,7 @@ have to be estimated again afterwards, from <code>res$dat</code>:</p>
 <span><span class="co">## dat$R0 scaled by 1.383 so that the operating model's MSY matches the assessment's. Reference levels have to be re-estimated (est_ref_levels()); fishing mortality and all relative quantities are unchanged.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>R0 <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">R0</span>, R0.rescaled <span class="op">=</span> <span class="va">resR</span><span class="op">$</span><span class="va">dat</span><span class="op">$</span><span class="va">R0</span><span class="op">)</span></span>
 <span><span class="co">##          R0 R0.rescaled </span></span>
-<span><span class="co">##     1000000     1383325</span></span></code></pre></div>
+<span><span class="co">##     1000000     1383324</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="mse-on-the-conditioned-operating-model">MSE on the conditioned operating model<a class="anchor" aria-label="anchor" href="#mse-on-the-conditioned-operating-model"></a>
@@ -542,10 +542,12 @@ it is annual.</p>
 <span><span class="co">## runAssessment() prints the optimiser's trace and a message</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/capture.output.html" class="external-link">capture.output</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span></span>
 <span>  <span class="va">smsfit</span> <span class="op">&lt;-</span> <span class="fu">smsR</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/smsR/man/runAssessment.html" class="external-link">runAssessment</a></span><span class="op">(</span><span class="va">dfM</span>, <span class="fu">smsR</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/smsR/man/getParms.html" class="external-link">getParms</a></span><span class="op">(</span><span class="va">dfM</span><span class="op">)</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">## Warning in sqrt(diag(cov)): NaNs produced</span></span>
 <span><span class="va">smsfit</span><span class="op">$</span><span class="va">opt</span><span class="op">$</span><span class="va">convergence</span>   <span class="co">## 0: converged</span></span>
 <span><span class="co">## [1] 0</span></span></code></pre></div>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">resM</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/condition_on_smsr.html">condition_on_smsr</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">setM</span>, <span class="va">smsfit</span>, nrep <span class="op">=</span> <span class="fl">1</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">## Warning in sqrt(diag(object$cov.fixed)): NaNs produced</span></span>
 <span><span class="va">resM</span></span>
 <span><span class="co">## Operating model conditioned on an smsR assessment</span></span>
 <span><span class="co">##   replicates        : 1 (all converged)</span></span>

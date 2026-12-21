@@ -16,6 +16,7 @@
 <url><loc>https://tokami.github.io/iamse/reference/add_future.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/adult_mean.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/advance_pop.html</loc></url>
+<url><loc>https://tokami.github.io/iamse/reference/age_error_matrix.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/age_naas.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/annual_full.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/annual_mean.html</loc></url>
@@ -87,6 +88,7 @@
 <url><loc>https://tokami.github.io/iamse/reference/init_dist_weights.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/init_pop.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/len_averages.html</loc></url>
+<url><loc>https://tokami.github.io/iamse/reference/len_dist.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/length_comps.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/mc_cores.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/mu_conv.html</loc></url>
@@ -116,6 +118,7 @@
 <url><loc>https://tokami.github.io/iamse/reference/resolve_seed.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/run_mse.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/sample_comp.html</loc></url>
+<url><loc>https://tokami.github.io/iamse/reference/sample_survey.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/sbr.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/sd_conv.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/search_fmsy.html</loc></url>

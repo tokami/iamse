@@ -104,9 +104,9 @@ set$refN <- 1
 dat <- est_ref_levels(dat, set)
 round(dat$ref[tv$first, ], 3)
 ##     Fmsy      MSY      Bmsy    ESBmsy    SSBmsy        B0      ESB0
-## 1  0.187 86021.16  982011.3 702827.94 135273.20 1987237.9 1609469.3
-## 21 0.206 77531.19 1034692.3 541696.14 141278.92 1987237.9 1329550.1
-## 31 0.254 11728.78  199494.7  73293.65  11309.04  338151.6  164145.8
+## 1  0.187 86462.39  987030.1 706495.82 136010.21 1997475.3 1617891.0
+## 21 0.206 77940.66 1039951.9 544558.90 142038.58 1997475.3 1336595.9
+## 31 0.254 11802.33  200692.3  73756.28  11382.26  340200.5  165184.6
 ```
 
 The larger mesh size raises \\F\_{MSY}\\ and MSY, because fish are
@@ -138,9 +138,9 @@ fin <- est_ref_levels(dat, set, get.final = TRUE)
 rbind(timevarying = dat$ref[ny, ], average = avg$ref[ny, ],
       final = fin$ref[ny, ])[, c("Fmsy", "MSY", "Bmsy")]
 ##                  Fmsy      MSY     Bmsy
-## timevarying 0.2538834 11728.78 199494.7
-## average     0.2136696 44566.05 569044.9
-## final       0.2538834 11728.78 199494.7
+## timevarying 0.2538733 11802.33 200692.3
+## average     0.2136563 44810.82 572124.8
+## final       0.2538733 11802.33 200692.3
 ```
 
 The average conditions overestimate the current \\B\_{MSY}\\ and MSY
@@ -212,7 +212,7 @@ round(dat$refdist$Fmsy, 3)
 ## [47,] 0.196 0.215 0.267
 ## [48,] 0.187 0.205 0.257
 ## [49,] 0.185 0.204 0.251
-## [50,] 0.181 0.198 0.249
+## [50,] 0.180 0.198 0.249
 ```
 
 ## Productivity
@@ -271,7 +271,7 @@ return for a lower risk, without knowing it.
 mets <- est_metrics(res, dat, set, mets = c("catch", "risk", "aavc"))
 round(sapply(mets, function(x) x[, "mu"]), 3)
 ##       Fmsy_current Fmsy_average
-## catch     8287.026     8024.119
+## catch     8338.306     8073.828
 ## risk         0.218        0.175
 ## aavc         0.128        0.123
 ```
@@ -303,9 +303,9 @@ datF <- est_ref_levels(datF, set)
 datF$ref$Blim <- 0.5 * datF$ref$Bmsy
 round(datF$ref[ny + c(0, 5, 10), c("Fmsy", "MSY", "Bmsy")], 3)
 ##     Fmsy       MSY      Bmsy
-## 45 0.247 11470.403 198861.60
-## 50 0.290  2526.477  55816.99
-## 55 0.335   644.821  16685.80
+## 45 0.247 11542.356 200055.44
+## 50 0.290  2544.144  56199.30
+## 55 0.335   649.376  16815.05
 ```
 
 ``` r
@@ -347,7 +347,7 @@ plot_iamse(datF, set, resF)
 metsF <- est_metrics(resF, datF, set, mets = c("catch", "risk", "aavc"))
 round(sapply(metsF, function(x) x[, "mu"]), 3)
 ##       Fmsy_following Fmsy_today
-## catch       2509.388   2247.969
+## catch       2525.492   2262.511
 ## risk           0.028      0.025
 ## aavc           0.167      0.164
 ```

@@ -112,13 +112,13 @@ refs <- sapply(c(annual = 1, halfyear = 2, quarter = 4, month = 12),
 })
 round(refs, 3)
 ##      annual halfyear quarter month
-## Fmsy  2.047    1.352   1.180 1.075
+## Fmsy  2.049    1.353   1.180 1.076
 ## MSY   1.217    1.011   0.938 0.898
-## B0    4.750    4.156   3.841 3.631
+## B0    4.749    4.154   3.839 3.629
 ```
 
 The annual model puts \\F\_{MSY}\\ at 2.05, the quarterly model at 1.18
-and the monthly model at 1.07. In an annual model all fish of an age
+and the monthly model at 1.08. In an annual model all fish of an age
 class are caught at the size they reach at the start of the year and die
 from natural mortality at once; with seasons, fish grow into the fishery
 gradually while natural mortality acts continuously. For this stock, an
@@ -145,8 +145,8 @@ rbind(even = unlist(est_ref_levels(dat, set)$ref[1, ]),
       seasonal = unlist(est_ref_levels(datM, set)$ref[1, ]))[
   , c("Fmsy", "MSY", "Bmsy", "B0")]
 ##              Fmsy        MSY       Bmsy         B0
-## even     1.179633  937734596 1182750337 3840958068
-## seasonal 1.161407 1042250182 1201562758 3895349697
+## even     1.180455  937508942 1181952977 3839194542
+## seasonal 1.162082 1042027458 1200827995 3893723962
 ```
 
 With most natural mortality late in the year, fish survive the first
@@ -217,11 +217,11 @@ of the year:
 
 str(pop$obs[c("obsC", "timeC", "obsI", "timeI")])
 ## List of 4
-##  $ obsC : num [1:120] 26179812 47885839 96539567 76208347 34263673 ...
+##  $ obsC : num [1:120] 26167178 47857605 96482702 76170230 34247135 ...
 ##  $ timeC: num [1:120] 1 1.25 1.5 1.75 2 2.25 2.5 2.75 3 3.25 ...
 ##  $ obsI :List of 2
-##   ..$ : num [1:30] 13485614 13467018 13182785 12740215 12197346 ...
-##   ..$ : num [1:30] 13119214 12967238 12608309 12125563 11558708 ...
+##   ..$ : num [1:30] 13478299 13459712 13175662 12733383 12190864 ...
+##   ..$ : num [1:30] 13111070 12959200 12600525 12118116 11551652 ...
 ##  $ timeI:List of 2
 ##   ..$ : num [1:30] 1.12 2.12 3.12 4.12 5.12 ...
 ##   ..$ : num [1:30] 1.62 2.62 3.62 4.62 5.62 ...
@@ -268,7 +268,7 @@ dat$ref$Blim <- 0.5 * dat$ref$Bmsy
 Fannual <- round(refs["Fmsy", "annual"], 2)
 c(quarterly = dat$ref$Fmsy[1], annual = Fannual)
 ## quarterly    annual 
-##  1.024481  2.050000
+##  1.025077  2.050000
 ```
 
 [`def_hcr_ref()`](https://tokami.github.io/iamse/reference/def_hcr_ref.md)
@@ -298,7 +298,7 @@ plot_iamse(dat, set, res)
 mets <- est_metrics(res, dat, set, mets = c("catch", "risk"))
 sapply(mets, function(x) x[, "mu"])
 ##          noF      refFmsy   consF_2.05
-## catch 0.0000 9.473875e+08 841302910.17
+## catch 0.0000 9.471477e+08 841364423.86
 ## risk  0.0175 1.975000e-01         0.57
 ```
 

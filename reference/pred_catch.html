@@ -100,7 +100,8 @@ the specified TAC.</p>
 <span>  <span class="va">indage0</span>,</span>
 <span>  TAC <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  out <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  what <span class="op">=</span> <span class="st">"catch"</span></span>
+<span>  what <span class="op">=</span> <span class="st">"catch"</span>,</span>
+<span>  fseason <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -231,6 +232,12 @@ between catch and <code>TAC</code>, or possibly additional diagnostics.</p></dd>
 <dt id="arg-what">what<a class="anchor" aria-label="anchor" href="#arg-what"></a></dt>
 <dd><p><code>"catch"</code> (default) or <code>"TSB"</code>, the total biomass at the end
 of the period (for escapement rules).</p></dd>
+
+
+<dt id="arg-fseason">fseason<a class="anchor" aria-label="anchor" href="#arg-fseason"></a></dt>
+<dd><p>Relative F of each age-season group (<code>dat$Fseason</code> of
+the group's calendar season, <code>fseason_of(dat)[dat$as2c]</code>), multiplied
+with <code>exp(logFM)</code>; <code>1</code> (default): equal F.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -33,7 +33,8 @@ pred_catch(
   indage0,
   TAC = NULL,
   out = 0,
-  what = "catch"
+  what = "catch",
+  fseason = 1
 )
 ```
 
@@ -162,6 +163,12 @@ pred_catch(
 
   `"catch"` (default) or `"TSB"`, the total biomass at the end of the
   period (for escapement rules).
+
+- fseason:
+
+  Relative F of each age-season group (`dat$Fseason` of the group's
+  calendar season, `fseason_of(dat)[dat$as2c]`), multiplied with
+  `exp(logFM)`; `1` (default): equal F.
 
 ## Value
 

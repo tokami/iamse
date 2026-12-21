@@ -151,7 +151,7 @@ data with <code><a href="../reference/check_dat.html">check_dat()</a></code>.</p
 <span><span class="co">## Length-weight exponent for catch weight-at-age missing: dat$lwbF. Setting dat$lwbF equal to stock length-weight exponent: dat$lwb</span></span>
 <span><span class="co">## No natural mortality at age provided. Setting M-at-age based on the Gislason's (2010) empirical formula.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">dat</span>, <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">## List of 69</span></span>
+<span><span class="co">## List of 73</span></span>
 <span><span class="co">##  $ species               : chr "Gadus morhua"</span></span>
 <span><span class="co">##  $ ny                    : num 35</span></span>
 <span><span class="co">##  $ ns                    : num 1</span></span>
@@ -178,6 +178,8 @@ data with <code><a href="../reference/check_dat.html">check_dat()</a></code>.</p
 <span><span class="co">##  $ ngtg                  : num 1</span></span>
 <span><span class="co">##  $ as2a                  : int [1:26] 1 2 3 4 5 6 7 8 9 10 ...</span></span>
 <span><span class="co">##  $ as2s                  : int [1:26] 1 1 1 1 1 1 1 1 1 1 ...</span></span>
+<span><span class="co">##  $ as2c                  : num [1:26] 1 1 1 1 1 1 1 1 1 1 ...</span></span>
+<span><span class="co">##  $ spawnSD               : num 0</span></span>
 <span><span class="co">##  $ LA                    : num [1:26] 13.8 28.3 40.6 51 59.9 ...</span></span>
 <span><span class="co">##  $ binwidth              : num 1</span></span>
 <span><span class="co">##  $ mids                  : num [1:154] 0.5 1.5 2.5 3.5 4.5 5.5 6.5 7.5 8.5 9.5 ...</span></span>
@@ -194,6 +196,7 @@ data with <code><a href="../reference/check_dat.html">check_dat()</a></code>.</p
 <span><span class="co">##  $ MLinf                 : chr "group"</span></span>
 <span><span class="co">##  $ Mstep                 : chr "mid"</span></span>
 <span><span class="co">##  $ Msel                  :List of 1</span></span>
+<span><span class="co">##  $ Fseason               : num 1</span></span>
 <span><span class="co">##  $ depl                  : num 0.5</span></span>
 <span><span class="co">##  $ depl.quant            : chr "Bmsy"</span></span>
 <span><span class="co">##  $ depl.prob             : num 0.5</span></span>
@@ -212,6 +215,7 @@ data with <code><a href="../reference/check_dat.html">check_dat()</a></code>.</p
 <span><span class="co">##  $ pzbm                  : num 0</span></span>
 <span><span class="co">##  $ surveyTimes           : num [1:2] 0.0833 0.5833</span></span>
 <span><span class="co">##  $ surveyBeforeAssessment: logi [1:2] TRUE FALSE</span></span>
+<span><span class="co">##  $ plbaI                 :List of 2</span></span>
 <span><span class="co">##  $ selI                  :List of 2</span></span>
 <span><span class="co">##  $ q                     : num 0.005</span></span>
 <span><span class="co">##  $ beta                  : num 1</span></span>
@@ -291,13 +295,13 @@ replicates used for the reference calculation.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">ref</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">## 'data.frame':    35 obs. of  8 variables:</span></span>
 <span><span class="co">##  $ Fmsy  : num  0.221 0.221 0.221 0.221 0.221 ...</span></span>
-<span><span class="co">##  $ MSY   : num  79908 79908 79908 79908 79908 ...</span></span>
-<span><span class="co">##  $ Bmsy  : num  951762 951762 951762 951762 951762 ...</span></span>
-<span><span class="co">##  $ ESBmsy: num  513886 513886 513886 513886 513886 ...</span></span>
-<span><span class="co">##  $ SSBmsy: num  142367 142367 142367 142367 142367 ...</span></span>
-<span><span class="co">##  $ B0    : num  2326072 2326072 2326072 2326072 2326072 ...</span></span>
-<span><span class="co">##  $ ESB0  : num  1631718 1631718 1631718 1631718 1631718 ...</span></span>
-<span><span class="co">##  $ Blim  : num  465214 465214 465214 465214 465214 ...</span></span></code></pre></div>
+<span><span class="co">##  $ MSY   : num  80318 80318 80318 80318 80318 ...</span></span>
+<span><span class="co">##  $ Bmsy  : num  956514 956514 956514 956514 956514 ...</span></span>
+<span><span class="co">##  $ ESBmsy: num  516623 516623 516623 516623 516623 ...</span></span>
+<span><span class="co">##  $ SSBmsy: num  143162 143162 143162 143162 143162 ...</span></span>
+<span><span class="co">##  $ B0    : num  2337603 2337603 2337603 2337603 2337603 ...</span></span>
+<span><span class="co">##  $ ESB0  : num  1640098 1640098 1640098 1640098 1640098 ...</span></span>
+<span><span class="co">##  $ Blim  : num  467521 467521 467521 467521 467521 ...</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="defining-harvest-control-rules">Defining harvest control rules<a class="anchor" aria-label="anchor" href="#defining-harvest-control-rules"></a>
@@ -362,18 +366,18 @@ output of the operating model for that HCR and replicate.</p>
 <code class="sourceCode R"><span><span class="co">## Inspect the structure for the first HCR and first replicate</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">resMSE</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">## List of 17</span></span>
-<span><span class="co">##  $ lastNAA : num [1:26] 0 2487.2 1740.2 401.9 85.9 ...</span></span>
+<span><span class="co">##  $ lastNAA : num [1:26] 0 2498.7 1748.9 403.9 86.3 ...</span></span>
 <span><span class="co">##  $ lastFAA : num [1:26] 0 0 0 0 0 0 0 0 0 0 ...</span></span>
-<span><span class="co">##  $ TSB     : num [1:55, 1] 28815250 26944825 32566956 9242364 10307361 ...</span></span>
-<span><span class="co">##  $ TSBfinal: num [1:55] 1978009 2253973 2312170 2529540 1889318 ...</span></span>
-<span><span class="co">##  $ SSBfinal: num [1:55] 624480 624480 616014 599890 584588 ...</span></span>
-<span><span class="co">##  $ ESBfinal: num [1:55] 1297034 1297920 1374815 1426700 1500661 ...</span></span>
+<span><span class="co">##  $ TSB     : num [1:55, 1] 28825055 26955903 32578348 9254781 10316867 ...</span></span>
+<span><span class="co">##  $ TSBfinal: num [1:55] 1987816 2265053 2323564 2541958 1898826 ...</span></span>
+<span><span class="co">##  $ SSBfinal: num [1:55] 627693 627693 619183 602976 587596 ...</span></span>
+<span><span class="co">##  $ ESBfinal: num [1:55] 1303659 1304549 1381826 1433976 1508309 ...</span></span>
 <span><span class="co">##  $ TACprev : num 0</span></span>
-<span><span class="co">##  $ ESB     : num [1:55, 1] 1297035 1297920 1374815 1426700 1500661 ...</span></span>
-<span><span class="co">##  $ SSB     : num [1:55, 1] 624480 624480 616014 599890 584588 ...</span></span>
+<span><span class="co">##  $ ESB     : num [1:55, 1] 1303660 1304550 1381826 1433976 1508309 ...</span></span>
+<span><span class="co">##  $ SSB     : num [1:55, 1] 627693 627693 619183 602976 587596 ...</span></span>
 <span><span class="co">##  $ rec     : num [1:55, 1] 1175621 1081597 1325329 294059 368757 ...</span></span>
 <span><span class="co">##  $ FM      : num [1:55, 1] 0.037 0.0507 0.0644 0.0783 0.0922 ...</span></span>
-<span><span class="co">##  $ CW      : num [1:55, 1] 37994 51756 68867 85840 105270 ...</span></span>
+<span><span class="co">##  $ CW      : num [1:55, 1] 38189 52021 69220 86279 105808 ...</span></span>
 <span><span class="co">##  $ TACs    : num [1:55] NA NA NA NA NA NA NA NA NA NA ...</span></span>
 <span><span class="co">##  $ tacs    :'data.frame':    20 obs. of  42 variables:</span></span>
 <span><span class="co">##  $ errs    :List of 2</span></span>
@@ -382,9 +386,9 @@ output of the operating model for that HCR and replicate.</p>
 <span></span>
 <span><span class="co">## For example, TAC time series for a given HCR and replicate</span></span>
 <span><span class="va">resMSE</span><span class="op">[[</span><span class="fl">2</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="fl">4</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">tacs</span><span class="op">$</span><span class="va">TAC</span></span>
-<span><span class="co">##  [1] 44729.15 50881.21 50334.99 41876.34 36400.50 32058.17 30960.61 36626.41</span></span>
-<span><span class="co">##  [9] 34780.48 34036.96 28155.94 25734.76 25230.06 27576.23 33522.40 33922.18</span></span>
-<span><span class="co">## [17] 29932.17 25554.74 28444.48 41901.37</span></span></code></pre></div>
+<span><span class="co">##  [1] 44920.19 51103.71 50561.54 42072.30 36576.01 32216.98 31116.40 36810.84</span></span>
+<span><span class="co">##  [9] 34960.14 34216.60 28309.60 25877.74 25371.45 27730.81 33710.43 34116.48</span></span>
+<span><span class="co">## [17] 30108.47 25709.01 28615.08 42146.75</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="time-series-plots">Time series plots<a class="anchor" aria-label="anchor" href="#time-series-plots"></a>
@@ -448,7 +452,7 @@ metrics such as:</p>
 <span><span class="co">## Performance metrics of 2 rule(s): estimate [lower, upper]</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">##                       noF               refFmsy</span></span>
-<span><span class="co">## catch            0 [0, 0] 30300 [15300, 134000]</span></span>
+<span><span class="co">## catch            0 [0, 0] 30500 [15400, 134000]</span></span>
 <span><span class="co">## risk  0.32 [0.119, 0.621]  0.635 [0.341, 0.854]</span></span>
 <span><span class="co">## aavc             0 [0, 0]   0.12 [0.102, 0.138]</span></span></code></pre></div>
 <p>We can then visualize trade-offs between pairs of metrics using

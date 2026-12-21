@@ -7,8 +7,8 @@ age-season dynamics as
 [`sim_pop()`](https://tokami.github.io/iamse/reference/sim_pop.md), i.e.
 with seasons, the plus group, the spawning maturity (`dat$matw`, see
 [`check_dat()`](https://tokami.github.io/iamse/reference/check_dat.md)),
-fecundity, the mortality before spawning (`dat$pzbm`) and the catch
-weight (`dat$weightF`).
+fecundity, the mortality before spawning (`dat$pzbm`) the catch weight
+(`dat$weightF`) and the seasonal pattern of F (`dat$Fseason`).
 
 ## Usage
 
@@ -62,7 +62,7 @@ recruit is the annual catch in weight. Without noise and with
 dat <- check_dat(stocklist$cod, verbose = FALSE)
 ## spawning potential ratio at F = 0.2
 sbr(0.2, dat) / sbr(0, dat)
-#> [1] 0.2896847
+#> [1] 0.2896839
 ## yield per recruit curve
 fs <- seq(0, 1, 0.1)
 plot(fs, sbr(fs, dat, out = 1), type = "l", xlab = "F", ylab = "YPR")

@@ -23,7 +23,7 @@ selectivity, with the lengths at 50% and 95%.
 ## Usage
 
 ``` r
-len_moment(mu, cv, b, nz = 401)
+len_moment(mu, cv, b, nz = 401, lmin = 0)
 
 len_cov_factor(plba, f, g)
 
@@ -48,6 +48,11 @@ logistic_len(L, L50, L95)
 - nz:
 
   Number of quadrature nodes. Default `401`.
+
+- lmin:
+
+  Lengths below `lmin` count as `lmin` (default 0), e.g. the 10 cm below
+  which the Gislason M stays constant.
 
 - plba:
 

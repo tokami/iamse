@@ -261,11 +261,11 @@ plot_iamse(dat, set, res)
 mets <- est_metrics(res, dat, set, mets = c("catch", "risk", "aavc"))
 round(sapply(mets, function(x) x[, "mu"]), 3)
 ##        noF   refFmsy refFmsy_0.8 hockeystick escape_bmsy_capFmsy   conscat
-## catch 0.00 63904.480   56382.822   63904.480           46406.071 82533.837
+## catch 0.00 64239.522   56678.534   64239.522           46651.911 82967.954
 ## risk  0.03     0.055       0.055       0.055               0.030     0.330
 ## aavc  0.00     0.110       0.102       0.110               0.608     0.069
 ##             r23
-## catch 74903.439
+## catch 75296.979
 ## risk      0.210
 ## aavc      0.157
 ```
@@ -300,12 +300,12 @@ The advice of every rule and replicate is in `tacs`. For the index rule,
 
 head(res[["r23"]][[1]]$tacs[, c("TAC1", "hitSC", "n.est")])
 ##        TAC1 hitSC     n.est
-## 1 112396.78     0 0.9709327
-## 2  89917.43     1 0.7836994
-## 3  71933.94     1 0.6468024
-## 4  57547.15     1 0.6768409
-## 5  47694.05     0 0.8287820
-## 6  39186.48     0 0.8216220
+## 1 112990.12     0 0.9709269
+## 2  90392.09     1 0.7836978
+## 3  72313.67     1 0.6468021
+## 4  57850.94     1 0.6768386
+## 5  47945.45     0 0.8287756
+## 6  39392.79     0 0.8216169
 ```
 
 ## Running the SPiCT rule
@@ -337,19 +337,19 @@ lapply(tabs, function(x) transform(x, TAC1 = round(TAC1),
                                    bbmsy.true = round(bbmsy.true, 2)))
 ## $`1`
 ##     TAC1         id conv fmfmsy.est bpbmsy.est bbmsy.true
-## 1 100940 spict-ICES TRUE       1.18       0.84       1.04
-## 2  82980 spict-ICES TRUE       1.25       0.71       0.82
-## 3  85679 spict-ICES TRUE       1.03       0.83       0.66
-## 4  53601 spict-ICES TRUE       1.42       0.48       0.65
-## 5  29327 spict-ICES TRUE       1.39       0.36       0.48
+## 1 101470 spict-ICES TRUE       1.18       0.84       1.04
+## 2  83416 spict-ICES TRUE       1.25       0.71       0.82
+## 3  86131 spict-ICES TRUE       1.03       0.83       0.66
+## 4  53881 spict-ICES TRUE       1.42       0.48       0.65
+## 5  29480 spict-ICES TRUE       1.39       0.36       0.48
 ## 
 ## $`2`
 ##    TAC1         id  conv fmfmsy.est bpbmsy.est bbmsy.true
-## 1 55676 spict-ICES  TRUE       1.61       0.65       1.07
-## 2 57770    conscat FALSE         NA         NA       0.87
-## 3 55960    conscat FALSE         NA         NA       1.42
-## 4 88004 spict-ICES  TRUE       0.61       1.42       1.11
-## 5 87247    conscat FALSE         NA         NA       0.97
+## 1 55967 spict-ICES  TRUE       1.61       0.65       1.07
+## 2 58072    conscat FALSE         NA         NA       0.87
+## 3 56252    conscat FALSE         NA         NA       1.42
+## 4 88472 spict-ICES  TRUE       0.61       1.42       1.11
+## 5 87711    conscat FALSE         NA         NA       0.97
 ```
 
 Rows with `id` `conscat` and `conv = FALSE` are years in which the

@@ -151,6 +151,6 @@ dat <- check_dat(stocklist$cod, verbose = FALSE)
 dat <- est_ref_levels(dat)
 dat$ref[1, ]
 #>        Fmsy      MSY    Bmsy   ESBmsy   SSBmsy      B0    ESB0
-#> 1 0.2063049 76661.86 1040909 528333.2 142067.3 1987238 1306135
+#> 1 0.2063012 77067.98 1046197 531131.2 142829.9 1997475 1313069
 # }
 ```

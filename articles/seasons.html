@@ -194,11 +194,11 @@ else unchanged:</p>
 <span><span class="op">}</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">refs</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">##      annual halfyear quarter month</span></span>
-<span><span class="co">## Fmsy  2.047    1.352   1.180 1.075</span></span>
+<span><span class="co">## Fmsy  2.049    1.353   1.180 1.076</span></span>
 <span><span class="co">## MSY   1.217    1.011   0.938 0.898</span></span>
-<span><span class="co">## B0    4.750    4.156   3.841 3.631</span></span></code></pre></div>
+<span><span class="co">## B0    4.749    4.154   3.839 3.629</span></span></code></pre></div>
 <p>The annual model puts <span class="math inline">\(F_{MSY}\)</span> at
-2.05, the quarterly model at 1.18 and the monthly model at 1.07. In an
+2.05, the quarterly model at 1.18 and the monthly model at 1.08. In an
 annual model all fish of an age class are caught at the size they reach
 at the start of the year and die from natural mortality at once; with
 seasons, fish grow into the fishery gradually while natural mortality
@@ -225,8 +225,8 @@ as high in the second half of the year, with the same annual total:</p>
 <span>      seasonal <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="fu"><a href="../reference/est_ref_levels.html">est_ref_levels</a></span><span class="op">(</span><span class="va">datM</span>, <span class="va">set</span><span class="op">)</span><span class="op">$</span><span class="va">ref</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">[</span></span>
 <span>  , <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Fmsy"</span>, <span class="st">"MSY"</span>, <span class="st">"Bmsy"</span>, <span class="st">"B0"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">##              Fmsy        MSY       Bmsy         B0</span></span>
-<span><span class="co">## even     1.179633  937734596 1182750337 3840958068</span></span>
-<span><span class="co">## seasonal 1.161407 1042250182 1201562758 3895349697</span></span></code></pre></div>
+<span><span class="co">## even     1.180455  937508942 1181952977 3839194542</span></span>
+<span><span class="co">## seasonal 1.162082 1042027458 1200827995 3893723962</span></span></code></pre></div>
 <p>With most natural mortality late in the year, fish survive the first
 half-year after spawning better, which raises the yield the stock can
 produce.</p>
@@ -287,11 +287,11 @@ take place, as fractions of the year:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">pop</span><span class="op">$</span><span class="va">obs</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"obsC"</span>, <span class="st">"timeC"</span>, <span class="st">"obsI"</span>, <span class="st">"timeI"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">## List of 4</span></span>
-<span><span class="co">##  $ obsC : num [1:120] 26179812 47885839 96539567 76208347 34263673 ...</span></span>
+<span><span class="co">##  $ obsC : num [1:120] 26167178 47857605 96482702 76170230 34247135 ...</span></span>
 <span><span class="co">##  $ timeC: num [1:120] 1 1.25 1.5 1.75 2 2.25 2.5 2.75 3 3.25 ...</span></span>
 <span><span class="co">##  $ obsI :List of 2</span></span>
-<span><span class="co">##   ..$ : num [1:30] 13485614 13467018 13182785 12740215 12197346 ...</span></span>
-<span><span class="co">##   ..$ : num [1:30] 13119214 12967238 12608309 12125563 11558708 ...</span></span>
+<span><span class="co">##   ..$ : num [1:30] 13478299 13459712 13175662 12733383 12190864 ...</span></span>
+<span><span class="co">##   ..$ : num [1:30] 13111070 12959200 12600525 12118116 11551652 ...</span></span>
 <span><span class="co">##  $ timeI:List of 2</span></span>
 <span><span class="co">##   ..$ : num [1:30] 1.12 2.12 3.12 4.12 5.12 ...</span></span>
 <span><span class="co">##   ..$ : num [1:30] 1.62 2.62 3.62 4.62 5.62 ...</span></span></code></pre></div>
@@ -339,7 +339,7 @@ model’s value.</p>
 <span><span class="va">Fannual</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">refs</span><span class="op">[</span><span class="st">"Fmsy"</span>, <span class="st">"annual"</span><span class="op">]</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>quarterly <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">Fmsy</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, annual <span class="op">=</span> <span class="va">Fannual</span><span class="op">)</span></span>
 <span><span class="co">## quarterly    annual </span></span>
-<span><span class="co">##  1.024481  2.050000</span></span></code></pre></div>
+<span><span class="co">##  1.025077  2.050000</span></span></code></pre></div>
 <p><code><a href="../reference/def_hcr_ref.html">def_hcr_ref()</a></code> defines reference rules: no fishing,
 fishing at the operating model’s <span class="math inline">\(F_{MSY}\)</span>, and fishing at a fixed F.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
@@ -361,7 +361,7 @@ fishing at the operating model’s <span class="math inline">\(F_{MSY}\)</span>,
 <code class="sourceCode R"><span><span class="va">mets</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_metrics.html">est_metrics</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">dat</span>, <span class="va">set</span>, mets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"catch"</span>, <span class="st">"risk"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">mets</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">[</span>, <span class="st">"mu"</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">##          noF      refFmsy   consF_2.05</span></span>
-<span><span class="co">## catch 0.0000 9.473875e+08 841302910.17</span></span>
+<span><span class="co">## catch 0.0000 9.471477e+08 841364423.86</span></span>
 <span><span class="co">## risk  0.0175 1.975000e-01         0.57</span></span></code></pre></div>
 <p>The annual model’s <span class="math inline">\(F_{MSY}\)</span>
 produces 11% less catch, and the probability of falling below <span class="math inline">\(B_{lim}\)</span> is 0.57 instead of 0.2: on the

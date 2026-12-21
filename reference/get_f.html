@@ -103,7 +103,8 @@ root-finding or optimisation routine to match predicted catch to the target
 <span>  <span class="va">indage0</span>,</span>
 <span>  lastFM <span class="op">=</span> <span class="fl">0.01</span>,</span>
 <span>  upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">100</span><span class="op">)</span>,</span>
-<span>  what <span class="op">=</span> <span class="st">"catch"</span></span>
+<span>  what <span class="op">=</span> <span class="st">"catch"</span>,</span>
+<span>  fseason <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -233,6 +234,12 @@ to a relatively high maximum F.</p></dd>
 <dd><p><code>"catch"</code> (default): <code>TAC</code> is the catch to take; <code>"TSB"</code>:
 <code>TAC</code> is the total biomass to leave at the end of the period
 (escapement), and the result is 0 if the stock ends below it unfished.</p></dd>
+
+
+<dt id="arg-fseason">fseason<a class="anchor" aria-label="anchor" href="#arg-fseason"></a></dt>
+<dd><p>Relative F of each age-season group (<code>dat$Fseason</code> of
+the group's calendar season, see <code><a href="pred_catch.html">pred_catch()</a></code>): the result is the F
+of a season with relative F 1. Default <code>1</code> (equal F).</p></dd>
 
 </dl></div>
     <div class="section level2">

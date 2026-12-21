@@ -190,7 +190,7 @@ deterministic ones are enough.</p>
 <code class="sourceCode R"><span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_ref_levels.html">est_ref_levels</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">set</span>, stochastic <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">[</span><span class="va">dat</span><span class="op">$</span><span class="va">ny</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Fmsy"</span>, <span class="st">"MSY"</span>, <span class="st">"Bmsy"</span>, <span class="st">"B0"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">##         Fmsy      MSY    Bmsy      B0</span></span>
-<span><span class="co">## 35 0.2063049 76661.86 1040909 1987238</span></span>
+<span><span class="co">## 35 0.2063012 77067.98 1046197 1997475</span></span>
 <span><span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">Blim</span> <span class="op">&lt;-</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">dat</span><span class="op">$</span><span class="va">ref</span><span class="op">$</span><span class="va">B0</span>   <span class="co"># a limit, for the risk</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -225,7 +225,7 @@ replicate.</p>
 <span><span class="co">## Performance metrics of 2 rule(s): estimate [lower, upper]</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">##                    refFmsy                  r23</span></span>
-<span><span class="co">## catch 45700 [39500, 51200] 27600 [21900, 33800]</span></span>
+<span><span class="co">## catch 45900 [39700, 51500] 27800 [22000, 34000]</span></span>
 <span><span class="co">## risk  0.253 [0.132, 0.431] 0.753 [0.577, 0.873]</span></span>
 <span><span class="co">## aavc   0.117 [0.11, 0.126]  0.215 [0.19, 0.253]</span></span></code></pre></div>
 <p>The catch, the risk of falling below <code>Blim</code> and the

@@ -4,6 +4,52 @@
 
 ### New features
 
+- `dat$Fseason`: the seasonal pattern of fishing mortality in the
+  projection (one value per calendar season, normalised to a mean of 1;
+  default all 1, as before). A TAC is converted to F with this pattern
+  ([`get_f()`](https://tokami.github.io/iamse/reference/get_f.md),
+  [`pred_catch()`](https://tokami.github.io/iamse/reference/pred_catch.md)
+  with `fseason`), F and escapement rules keep their annual F as the sum
+  over the seasons, and the seasons before the next advice continue in
+  the pattern. The reference points
+  ([`sim_pop()`](https://tokami.github.io/iamse/reference/sim_pop.md),
+  [`sbr()`](https://tokami.github.io/iamse/reference/sbr.md),
+  [`est_ref_levels()`](https://tokami.github.io/iamse/reference/est_ref_levels.md),
+  [`est_productivity()`](https://tokami.github.io/iamse/reference/est_productivity.md))
+  use the same pattern; the historical F is `dat$FM` as given.
+
+- A trawl survey as observation model of the survey compositions at
+  length: `set$sampling$IL` with `type = "survey"` simulates the hauls
+  of a survey from the expected numbers at length
+  ([`sample_survey()`](https://tokami.github.io/iamse/reference/sample_survey.md)):
+  a gear selectivity at length with an optional dome, a log-normal year
+  effect of catchability, patchy hauls (log-normal density, hauls
+  outside the distribution), size segregation between hauls, Poisson
+  catches, and the subsampling of the small fish with raising to the
+  haul’s catch. `obsIL` is then the raised mean catch per haul at length
+  and `obs$obsILn` the number of fish measured. `set$sampling$IL` and
+  `$IA` may give one specification per survey.
+
+- Ageing error: `set$ageError` (the sd of a normal reading error in
+  years, or a matrix of read ages given true ages) applies to the age
+  compositions `obsCA`, `obsCAS` and `obsIA` before they are sampled.
+
+- `dat$gtgNodes = "smooth"`: as `"slice"`, but the numbers at Linf are
+  interpolated between the growth-type groups (each group is spread over
+  its neighbours’ slices by a hat function of the probability) instead
+  of a step at the slice bounds, so that the compositions at length are
+  not lumpy where survival differs between neighbouring groups. Equal
+  numbers in the groups still give exactly the normal distribution.
+
+- `dat$spawnSD` spreads the birth date within a cohort (sd in years,
+  default 0): the length distribution of each age-season group is the
+  mixture over the birth dates
+  ([`len_dist()`](https://tokami.github.io/iamse/reference/len_dist.md),
+  Gauss-Hermite quadrature), which widens the young fish by about their
+  growth rate times `spawnSD`. Every process averaged over length
+  (weight, maturity, selectivity, Gislason M) and the compositions at
+  length use it.
+
 - smsR connector (the seasonal stock assessment model SMS, package
   `smsR`, <https://github.com/nissandjac/smsR>, in Suggests):
   [`def_hcr_smsr()`](https://tokami.github.io/iamse/reference/def_hcr_smsr.md)
@@ -19,6 +65,7 @@
   [`cond_age()`](https://tokami.github.io/iamse/reference/cond_age.md);
   their results have the class `iamse.cond.age`, and `sam_sel()` is now
   [`faa_sel()`](https://tokami.github.io/iamse/reference/faa_sel.md).
+
 - Seasonal catch at age: with catches observed per season
   (`dat$catchSeasons == dat$ns`, `ns > 1`),
   [`init_pop()`](https://tokami.github.io/iamse/reference/init_pop.md)
@@ -33,6 +80,7 @@
   seasons. This changes `obsCA` (and so SAM rules) of runs with seasonal
   catches; runs without them do not change. `set$sampling$CA` samples
   `n` fish per season.
+
 - [`def_hcr_smsr()`](https://tokami.github.io/iamse/reference/def_hcr_smsr.md)
   fits the seasonal smsR model when the operating model observes the
   catch per season (`seasonal = FALSE`: annual), with the recruitment
@@ -425,6 +473,44 @@
   intervals instead of failing.
 
 ### Bug fixes
+
+- The Gislason M is averaged over the continuous length distribution of
+  each age-season group (by quadrature, constant below 10 cm), not over
+  the length classes. A young group’s lengths span less than one class,
+  so neighbouring growth-type groups got the same M at the class
+  midpoints: their survival had plateaus and steps, and the compositions
+  at length were lumpy. M at age changes by up to 6% for the young fish
+  (cod).
+
+- `dat$FM` and `dat$M` are by calendar season. The age-season groups
+  count the seasons since birth, and they used to take the F and M of
+  the column of their season since birth, so with spawning in another
+  season than the first F and M were shifted in time (spawning in Q3:
+  the F of column 1 acted in Q3). Each group now takes the calendar
+  season it is in (`dat$as2c`, from the main spawning season) in
+  [`init_pop()`](https://tokami.github.io/iamse/reference/init_pop.md),
+  [`advance_pop()`](https://tokami.github.io/iamse/reference/advance_pop.md),
+  [`sim_pop()`](https://tokami.github.io/iamse/reference/sim_pop.md),
+  [`sim_hist()`](https://tokami.github.io/iamse/reference/sim_hist.md),
+  [`sbr()`](https://tokami.github.io/iamse/reference/sbr.md) and
+  [`get_leslie_r()`](https://tokami.github.io/iamse/reference/get_leslie_r.md).
+  Nothing changes with spawning in season 1 or with the same F and M in
+  all seasons. With spawning in several seasons, the cohorts of the
+  other seasons get the F and M of the main one’s calendar (an
+  approximation, as before).
+
+- The survey compositions at length (`obsIL`) use the lengths at the
+  survey date (`dat$plbaI`), not at the middle of the time step. With
+  one season per year a survey in February used to see the lengths of
+  July.
+
+- With `dat$gtgNodes = "slice"` each growth-type group has the exact
+  length distribution of its slice of Linf
+  ([`len_dist()`](https://tokami.github.io/iamse/reference/len_dist.md)),
+  so the groups together are exactly normal. The normal with the slice’s
+  variance used before had too thin tails beyond about 2.5 sd: the far
+  tail of an abundant 0-group was less than half of the normal’s
+  (`dev/survey_lbi/zero_group.R`).
 
 - With several seasons (`dat$ns > 1`), the survey observations (`obsI`,
   `obsIA`, `obsIL`) applied only `1 / ns` of the mortality between the

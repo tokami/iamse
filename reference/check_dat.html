@@ -144,9 +144,22 @@ growth-type groups: <code>"group"</code> (default), each group's own Linf;
 
 <dt><code>gtgNodes</code></dt>
 <dd><p>How the growth-type groups split the normal
-distribution of Linf: <code>"midpoint"</code> (default) or <code>"slice"</code> (each
-group at the mean of its equal-probability slice, with the slice's own
-variance, which keeps the tails), see <code><a href="gtg_groups.html">gtg_groups()</a></code>.</p></dd>
+distribution of Linf: <code>"midpoint"</code> (default; a normal length
+distribution within each group) or <code>"slice"</code> (each group is its
+equal-probability slice of the distribution of Linf, with the exact
+length distribution of the slice, so that the groups together give
+exactly the normal distribution, tails included) or <code>"smooth"</code> (as
+<code>"slice"</code>, but the numbers at Linf are interpolated between the
+groups instead of a step at the slice bounds: each group is spread
+over its neighbours' slices by a hat function of the probability, so
+that the compositions are not lumpy where survival differs between
+neighbouring groups), see <code><a href="gtg_groups.html">gtg_groups()</a></code> and <code><a href="len_dist.html">len_dist()</a></code>.</p></dd>
+
+<dt><code>spawnSD</code></dt>
+<dd><p>Standard deviation of the birth date within a cohort,
+in years (0): a fish born earlier is older and longer. Widens the
+length distribution of the young fish (by about the growth rate times
+<code>spawnSD</code>); the fish stay in their age-season group.</p></dd>
 
 <dt><code>Mstep</code></dt>
 <dd><p>The Gislason natural mortality of a time step:
@@ -159,6 +172,16 @@ and for long time steps.</p></dd>
 <dd><p>Historical fishing mortality, see below, and the
 target depletion of <code><a href="est_depletion.html">est_depletion()</a></code> (0.5).</p></dd>
 
+<dt><code>Fseason</code></dt>
+<dd><p>Relative fishing mortality per calendar season in the
+projection (<code>ns</code> values, normalised to a mean of 1; default all 1).
+The F that takes a TAC, or the F of an F or escapement rule, is
+multiplied by it in each season, so a TAC is caught with this
+seasonal pattern and an annual F stays the sum over the seasons. The
+reference points (<code><a href="est_ref_levels.html">est_ref_levels()</a></code>, <code><a href="sbr.html">sbr()</a></code>, <code><a href="est_productivity.html">est_productivity()</a></code>)
+use the same pattern, so Fmsy is the annual F of a fishery with this
+pattern. The historical F is <code>dat$FM</code> as given.</p></dd>
+
 <dt><code>SR</code>, <code>h</code>, <code>R0</code></dt>
 <dd><p>Stock-recruitment function (<code>"bevholt"</code>), see
 <code><a href="rec_func.html">rec_func()</a></code>, steepness (0.74) and unfished recruitment (1e6); <code>bp</code>,
@@ -167,7 +190,10 @@ functions.</p></dd>
 
 <dt><code>spawning</code></dt>
 <dd><p>Proportion of the recruitment per season (all in
-season 1); normalised to sum to 1.</p></dd>
+season 1); normalised to sum to 1. The age-season groups count the
+seasons since birth; <code>dat$as2c</code> is the calendar season of each group
+for the main spawning season (the largest element), see Seasons
+below.</p></dd>
 
 <dt><code>pzbm</code></dt>
 <dd><p>Proportion of the total mortality before spawning (0).</p></dd>
@@ -175,7 +201,8 @@ season 1); normalised to sum to 1.</p></dd>
 <dt><code>surveyTimes</code>, <code>surveyBeforeAssessment</code>, <code>selI</code>, <code>q</code>, <code>beta</code></dt>
 <dd><p>One
 element per survey: the time of the survey within the year
-(<code>c(1/12, 7/12)</code>), whether it is available to the assessment of the
+(<code>c(1/12, 7/12)</code>; the survey's lengths are those at this time,
+<code>dat$plbaI</code>), whether it is available to the assessment of the
 same year (<code>c(TRUE, FALSE)</code>), its selectivity (that of the fishery),
 catchability (0.005) and hyperstability, \(I = q B^\beta\) (1).</p></dd>
 
@@ -222,6 +249,13 @@ they vary over time). A single <code>sel</code> (not a list) is scaled to a
 maximum of 1. Without growth parameters and <code>Msel</code>, natural mortality
 is the same at all ages; <code>Msel</code> is scaled to an adult average of 1 as
 above, also when given at age.</p>
+<p>Seasons: the columns of <code>dat$FM</code> and <code>dat$M</code> are calendar seasons
+(season 1 starts the year). The age-season groups are counted from
+birth, and each takes the F and M of the calendar season it is in when
+its cohort is born in the main spawning season (<code>dat$as2c</code>). With one
+spawning season this is exact for any season; with spawning in several
+seasons, the cohorts born in the other seasons get the F and M of the
+main one's calendar (an approximation).</p>
 <p>Historical fishing mortality: without <code>dat$FM</code>, the fishing history of a
 developing fishery, peaking at the natural mortality of the exploited
 ages. <code><a href="est_depletion.html">est_depletion()</a></code> rescales it to a given depletion. A vector of

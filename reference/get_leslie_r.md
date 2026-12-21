@@ -53,9 +53,9 @@ Beverton-Holt stock with steepness 0.2 does not grow.
 dat <- check_dat(stocklist$cod, verbose = FALSE)
 get_leslie_r(dat)
 #> $r
-#> [1] 0.3012751
+#> [1] 0.3012744
 #> 
 #> $gt
-#> [1] 10.22853
+#> [1] 10.22854
 #> 
 ```

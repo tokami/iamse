@@ -72,7 +72,7 @@ dat <- est_ref_levels(dat, set, fmax = 5, ncores = 1,
 dat$ref$Blim <- 0.2 * dat$ref$B0
 dat$ref[1, c("Fmsy", "MSY", "Bmsy", "ESBmsy", "B0")]
 ##        Fmsy      MSY     Bmsy   ESBmsy      B0
-## 1 0.2020883 77087.86 382358.5 239350.9 1013778
+## 1 0.2020847 77496.25 384363.4 240630.2 1019136
 ```
 
 ## A SPiCT fit
@@ -134,7 +134,7 @@ str(tg[c("bbmsy", "ffmsy", "cmsy", "years", "MSY", "Fmsy")])
 ##  $ ffmsy: num [1:35] 0.364 0.427 0.491 0.51 0.647 ...
 ##  $ cmsy : num [1:35] 0.427 0.562 0.652 0.665 0.911 ...
 ##  $ years: num [1:35] 1 2 3 4 5 6 7 8 9 10 ...
-##  $ MSY  : num 106638
+##  $ MSY  : num 107202
 ##  $ Fmsy : num 0.29
 ```
 
@@ -215,7 +215,7 @@ of the assessment:
 
 res$bmsy.frac
 ##        om     spict 
-## 0.2923556 0.4140646
+## 0.2923582 0.4140647
 ```
 
 When these differ a lot, the two models disagree about where
@@ -277,7 +277,7 @@ resSS
 ratio <- function(f) exp(mean(log(f / Ftrue)))  ## geometric mean F / Ftrue
 c(bbmsy.rw = ratio(res1$FM[1, ]), shape.scale = ratio(resSS$FM[1, ]))
 ##    bbmsy.rw shape.scale 
-##    1.283349    1.024299
+##    1.283356    1.024309
 
 matplot(1:dat$ny, t(res$FM), type = "l", lty = 1, col = "grey70",
         xlab = "Year", ylab = "Fishing mortality",
@@ -314,7 +314,7 @@ resR <- condition_on_spict(dat, set, fit, nrep = 1, rescale.R0 = TRUE,
 ## dat$R0 scaled by 1.383 so that the operating model's MSY matches the assessment's. Reference levels have to be re-estimated (est_ref_levels()); fishing mortality and all relative quantities are unchanged.
 c(R0 = dat$R0, R0.rescaled = resR$dat$R0)
 ##          R0 R0.rescaled 
-##     1000000     1383325
+##     1000000     1383324
 ```
 
 ## MSE on the conditioned operating model
@@ -502,6 +502,7 @@ dfM <- iamse:::smsr_data(popM$obs)
 ## runAssessment() prints the optimiser's trace and a message
 invisible(capture.output(suppressMessages(
   smsfit <- smsR::runAssessment(dfM, smsR::getParms(dfM), silent = TRUE))))
+## Warning in sqrt(diag(cov)): NaNs produced
 smsfit$opt$convergence   ## 0: converged
 ## [1] 0
 ```
@@ -509,6 +510,7 @@ smsfit$opt$convergence   ## 0: converged
 ``` r
 
 resM <- condition_on_smsr(dat, setM, smsfit, nrep = 1, verbose = FALSE)
+## Warning in sqrt(diag(object$cov.fixed)): NaNs produced
 resM
 ## Operating model conditioned on an smsR assessment
 ##   replicates        : 1 (all converged)
