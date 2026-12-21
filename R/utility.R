@@ -1072,6 +1072,19 @@ baranov <- function(F, M, N){
 }
 
 
+## The seasonal pattern of F in the projection (dat$Fseason): one value per
+## calendar season, mean 1; all 1 if not given (also for old data lists)
+fseason_of <- function(dat){
+    ns <- dat$ns
+    fs <- dat$Fseason
+    if(is.null(fs)) return(rep(1, ns))
+    if(!is.numeric(fs) || length(fs) != ns || any(!is.finite(fs)) ||
+       any(fs < 0) || sum(fs) <= 0)
+        stop("dat$Fseason has to be ", ns, " non-negative numbers (one per ",
+             "season), not all zero.", call. = FALSE)
+    fs / mean(fs)
+}
+
 #' Predict catch over a TAC period
 #'
 #' `pred_catch()` computes the predicted catch over a TAC period, given fishing
@@ -1133,6 +1146,9 @@ baranov <- function(F, M, N){
 #'   predicted catch and `TAC`, depending on `out`.
 #' @param what `"catch"` (default) or `"TSB"`, the total biomass at the end
 #'   of the period (for escapement rules).
+#' @param fseason Relative F of each age-season group (`dat$Fseason` of
+#'   the group's calendar season, `fseason_of(dat)[dat$as2c]`), multiplied
+#'   with `exp(logFM)`; `1` (default): equal F.
 #' @param out Integer flag controlling the type of output returned. The
 #'   precise meaning depends on the internal implementation but typically
 #'   distinguishes between returning the predicted catch, the difference
@@ -1153,13 +1169,15 @@ pred_catch <- function(logFM,
                       R0, SR, bp, recBeta, recGamma, eR,
                       indage0,
                       TAC = NULL,
-                      out = 0, what = "catch") {
+                      out = 0, what = "catch", fseason = 1) {
     Ctmp <- 0
     NAAtmp <- NAA
 
     for(i in seq_along(seasons)){
         s <- seasons[i]
-        FAA <- exp(logFM) * sel
+        ## relative F of the age-season groups (dat$Fseason of their
+        ## calendar season)
+        FAA <- exp(logFM) * fseason * sel
         Ztmp <- FAA + MAA
         ## recruitment: in the first season of the period the recruits are
         ## already in NAA; later spawning seasons, including season 1 of the
@@ -1257,6 +1275,9 @@ pred_catch <- function(logFM,
 #' @param upper Numeric value giving the upper bound (on the log scale) for
 #'   the search over fishing mortality. Default is `log(100)`, corresponding
 #'   to a relatively high maximum F.
+#' @param fseason Relative F of each age-season group (`dat$Fseason` of
+#'   the group's calendar season, see [pred_catch()]): the result is the F
+#'   of a season with relative F 1. Default `1` (equal F).
 #'
 #' @details
 #' The function typically:
@@ -1284,7 +1305,8 @@ get_f <- function(TAC,
                   R0, SR, bp, recBeta,
                   recGamma, eR,
                   indage0,
-                  lastFM = 0.01, upper = log(100), what = "catch"){
+                  lastFM = 0.01, upper = log(100), what = "catch",
+                  fseason = 1){
 
     if(what == "TSB"){
         ## escapement: no fishing if the stock ends below the target anyway
@@ -1293,7 +1315,8 @@ get_f <- function(TAC,
                         asmax = asmax, mat = mat, pzbm = pzbm,
                         spawning = spawning, R0 = R0, SR = SR, bp = bp,
                         recBeta = recBeta, recGamma = recGamma, eR = eR,
-                        indage0 = indage0, out = 0, what = "TSB")
+                        indage0 = indage0, out = 0, what = "TSB",
+                        fseason = fseason)
         if(!is.finite(TAC) || b0 <= TAC) return(0)
     }
     opt <- nlminb(start = log(lastFM), objective = pred_catch,
@@ -1306,7 +1329,7 @@ get_f <- function(TAC,
                   recGamma = recGamma, eR = eR,
                   indage0 = indage0,
                   TAC = TAC,
-                  out = 1, what = what,
+                  out = 1, what = what, fseason = fseason,
                   lower = -10, upper = upper,
                   control = list(rel.tol = 1e-3))
 
@@ -1719,7 +1742,7 @@ get_leslie_r <- function(dat){
 
     ns <- dat$ns
     asmax <- dat$asmax
-    MAA <- dat$M[nrow(dat$M), ] * dat$Msel[[1]]
+    MAA <- dat$M[nrow(dat$M), as2c_of(dat)] * dat$Msel[[1]]
     pzbm <- if(is.null(dat$pzbm)) 0 else dat$pzbm
 
     ## unfished numbers per recruit at the start of the year, and the
@@ -2175,6 +2198,8 @@ fecun_of <- function(dat) fec_vec(dat$fecun, dat$as2a)
 #'   one per element of `mu`).
 #' @param b Exponent.
 #' @param nz Number of quadrature nodes. Default `401`.
+#' @param lmin Lengths below `lmin` count as `lmin` (default 0), e.g. the
+#'   10 cm below which the Gislason M stays constant.
 #' @param plba Probability of the length classes (columns) given the group
 #'   (rows), see [check_dat()].
 #' @param f,g Values of two processes at the midpoints of the length
@@ -2187,12 +2212,13 @@ fecun_of <- function(dat) fec_vec(dat$fecun, dat$as2a)
 #'
 #' @name len_averages
 #' @keywords internal
-len_moment <- function(mu, cv, b, nz = 401){
+len_moment <- function(mu, cv, b, nz = 401, lmin = 0){
     z <- seq(-8, 8, length.out = nz)
     pz <- stats::dnorm(z)
     pz <- pz / sum(pz)
     cv <- rep_len(cv, length(mu))   ## one CV, or one per group (gtgNodes = "slice")
-    vapply(seq_along(mu), function(i) sum(pz * pmax(mu[i] * (1 + cv[i] * z), 0)^b), numeric(1))
+    vapply(seq_along(mu), function(i) sum(pz * pmax(mu[i] * (1 + cv[i] * z), lmin)^b),
+           numeric(1))
 }
 
 #' @rdname len_averages

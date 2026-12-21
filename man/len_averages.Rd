@@ -7,7 +7,7 @@
 \alias{logistic_len}
 \title{Averages over the lengths within the age-season groups}
 \usage{
-len_moment(mu, cv, b, nz = 401)
+len_moment(mu, cv, b, nz = 401, lmin = 0)
 
 len_cov_factor(plba, f, g)
 
@@ -22,6 +22,9 @@ one per element of \code{mu}).}
 \item{b}{Exponent.}
 
 \item{nz}{Number of quadrature nodes. Default \code{401}.}
+
+\item{lmin}{Lengths below \code{lmin} count as \code{lmin} (default 0), e.g. the
+10 cm below which the Gislason M stays constant.}
 
 \item{plba}{Probability of the length classes (columns) given the group
 (rows), see \code{\link[=check_dat]{check_dat()}}.}

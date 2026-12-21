@@ -54,9 +54,20 @@ age.}
 growth-type groups: \code{"group"} (default), each group's own Linf;
 \code{"population"}, the Linf of the stock (\code{dat$Linf}). See below.}
 \item{\code{gtgNodes}}{How the growth-type groups split the normal
-distribution of Linf: \code{"midpoint"} (default) or \code{"slice"} (each
-group at the mean of its equal-probability slice, with the slice's own
-variance, which keeps the tails), see \code{\link[=gtg_groups]{gtg_groups()}}.}
+distribution of Linf: \code{"midpoint"} (default; a normal length
+distribution within each group) or \code{"slice"} (each group is its
+equal-probability slice of the distribution of Linf, with the exact
+length distribution of the slice, so that the groups together give
+exactly the normal distribution, tails included) or \code{"smooth"} (as
+\code{"slice"}, but the numbers at Linf are interpolated between the
+groups instead of a step at the slice bounds: each group is spread
+over its neighbours' slices by a hat function of the probability, so
+that the compositions are not lumpy where survival differs between
+neighbouring groups), see \code{\link[=gtg_groups]{gtg_groups()}} and \code{\link[=len_dist]{len_dist()}}.}
+\item{\code{spawnSD}}{Standard deviation of the birth date within a cohort,
+in years (0): a fish born earlier is older and longer. Widens the
+length distribution of the young fish (by about the growth rate times
+\code{spawnSD}); the fish stay in their age-season group.}
 \item{\code{Mstep}}{The Gislason natural mortality of a time step:
 \code{"mid"} (default) at the length in the middle of the step, \code{"mean"}
 averaged along the growth within the step (8 points), as a continuous
@@ -64,16 +75,28 @@ M would act. Matters for small fish, whose M changes fast with length,
 and for long time steps.}
 \item{\code{FM}, \code{depl}}{Historical fishing mortality, see below, and the
 target depletion of \code{\link[=est_depletion]{est_depletion()}} (0.5).}
+\item{\code{Fseason}}{Relative fishing mortality per calendar season in the
+projection (\code{ns} values, normalised to a mean of 1; default all 1).
+The F that takes a TAC, or the F of an F or escapement rule, is
+multiplied by it in each season, so a TAC is caught with this
+seasonal pattern and an annual F stays the sum over the seasons. The
+reference points (\code{\link[=est_ref_levels]{est_ref_levels()}}, \code{\link[=sbr]{sbr()}}, \code{\link[=est_productivity]{est_productivity()}})
+use the same pattern, so Fmsy is the annual F of a fishery with this
+pattern. The historical F is \code{dat$FM} as given.}
 \item{\code{SR}, \code{h}, \code{R0}}{Stock-recruitment function (\code{"bevholt"}), see
 \code{\link[=rec_func]{rec_func()}}, steepness (0.74) and unfished recruitment (1e6); \code{bp},
 \code{recAlpha}, \code{recBeta}, \code{recGamma} (0) parameterise the other
 functions.}
 \item{\code{spawning}}{Proportion of the recruitment per season (all in
-season 1); normalised to sum to 1.}
+season 1); normalised to sum to 1. The age-season groups count the
+seasons since birth; \code{dat$as2c} is the calendar season of each group
+for the main spawning season (the largest element), see Seasons
+below.}
 \item{\code{pzbm}}{Proportion of the total mortality before spawning (0).}
 \item{\code{surveyTimes}, \code{surveyBeforeAssessment}, \code{selI}, \code{q}, \code{beta}}{One
 element per survey: the time of the survey within the year
-(\code{c(1/12, 7/12)}), whether it is available to the assessment of the
+(\code{c(1/12, 7/12)}; the survey's lengths are those at this time,
+\code{dat$plbaI}), whether it is available to the assessment of the
 same year (\code{c(TRUE, FALSE)}), its selectivity (that of the fishery),
 catchability (0.005) and hyperstability, \eqn{I = q B^\beta} (1).}
 \item{\code{nyC}, \code{nyI}, \code{nyE}, \code{catchSeasons}, \code{effortSeasons}}{Number of
@@ -118,6 +141,14 @@ they vary over time). A single \code{sel} (not a list) is scaled to a
 maximum of 1. Without growth parameters and \code{Msel}, natural mortality
 is the same at all ages; \code{Msel} is scaled to an adult average of 1 as
 above, also when given at age.
+
+Seasons: the columns of \code{dat$FM} and \code{dat$M} are calendar seasons
+(season 1 starts the year). The age-season groups are counted from
+birth, and each takes the F and M of the calendar season it is in when
+its cohort is born in the main spawning season (\code{dat$as2c}). With one
+spawning season this is exact for any season; with spawning in several
+seasons, the cohorts born in the other seasons get the F and M of the
+main one's calendar (an approximation).
 
 Historical fishing mortality: without \code{dat$FM}, the fishing history of a
 developing fishery, peaking at the natural mortality of the exploited

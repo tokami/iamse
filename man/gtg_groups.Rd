@@ -4,19 +4,21 @@
 \alias{gtg_groups}
 \title{Growth-type groups of a stock}
 \usage{
-gtg_groups(ngtg, cv, nodes = c("midpoint", "slice"))
+gtg_groups(ngtg, cv, nodes = c("midpoint", "slice", "smooth"))
 }
 \arguments{
 \item{ngtg}{Number of groups.}
 
 \item{cv}{Coefficient of variation of length at age (\code{dat$CVlen}).}
 
-\item{nodes}{\code{"midpoint"} or \code{"slice"}, see above (\code{dat$gtgNodes}).}
+\item{nodes}{\code{"midpoint"}, \code{"slice"} or \code{"smooth"}, see above
+(\code{dat$gtgNodes}).}
 }
 \value{
 A list with \code{z} (standard normal nodes), \code{mult} (Linf of
 the group relative to Linf, \code{1 + cv * z}) and \code{cvw} (CV of length within
-a group: one value, or one per group with \code{nodes = "slice"}).
+a group: one value, or one per group with \code{nodes = "slice"} or
+\code{"smooth"}).
 }
 \description{
 \code{gtg_groups()} returns the Linf multipliers of \code{ngtg}
@@ -31,5 +33,11 @@ the same CV within. With \code{nodes = "slice"} it sits at the mean of the
 normal within its equal-probability slice and has that slice's own
 variance (larger in the outer slices), so that the mixture keeps the
 tails of the normal distribution (the construction of TropFishR2).
+\code{\link[=check_dat]{check_dat()}} then uses the exact length distribution of each slice
+(\code{len_dist()}), not a normal with the slice's variance, whose tails
+would be too thin beyond about 2.5 standard deviations. With
+\code{nodes = "smooth"} a group is spread over its own and its neighbours'
+slices by a hat function of the probability (\code{len_dist()}), and sits
+at the mean and has the variance of that hat.
 }
 \keyword{internal}

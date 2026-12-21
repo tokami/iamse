@@ -972,7 +972,7 @@ plot_iamse_lh <- function(dat, years = NULL, cols = NULL){
         ## with growth-type groups: the mean over the groups
         gtg_mean(as_age_season(x), ag)
     }
-    Mrow <- function(y) dat$M[min(y, nrow(dat$M)), (seq_len(ag) - 1) %% ns + 1] * ns
+    Mrow <- function(y) dat$M[min(y, nrow(dat$M)), as2c_of(dat)[seq_len(ag)]] * ns
     proc <- function(y) list(M = Mrow(y) * pick(dat$Msel, y),
                              Selectivity = pick(dat$sel, y),
                              Maturity = pick(dat$mat, y),

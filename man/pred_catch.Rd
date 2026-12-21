@@ -28,7 +28,8 @@ pred_catch(
   indage0,
   TAC = NULL,
   out = 0,
-  what = "catch"
+  what = "catch",
+  fseason = 1
 )
 }
 \arguments{
@@ -108,6 +109,10 @@ between catch and \code{TAC}, or possibly additional diagnostics.}
 
 \item{what}{\code{"catch"} (default) or \code{"TSB"}, the total biomass at the end
 of the period (for escapement rules).}
+
+\item{fseason}{Relative F of each age-season group (\code{dat$Fseason} of
+the group's calendar season, \code{fseason_of(dat)[dat$as2c]}), multiplied
+with \code{exp(logFM)}; \code{1} (default): equal F.}
 }
 \value{
 A numeric value or vector containing the predicted catch over the

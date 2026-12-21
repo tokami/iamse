@@ -34,23 +34,42 @@
 #'   normal within its equal-probability slice and has that slice's own
 #'   variance (larger in the outer slices), so that the mixture keeps the
 #'   tails of the normal distribution (the construction of TropFishR2).
+#'   [check_dat()] then uses the exact length distribution of each slice
+#'   (`len_dist()`), not a normal with the slice's variance, whose tails
+#'   would be too thin beyond about 2.5 standard deviations. With
+#'   `nodes = "smooth"` a group is spread over its own and its neighbours'
+#'   slices by a hat function of the probability (`len_dist()`), and sits
+#'   at the mean and has the variance of that hat.
 #'
 #' @param ngtg Number of groups.
 #' @param cv Coefficient of variation of length at age (`dat$CVlen`).
-#' @param nodes `"midpoint"` or `"slice"`, see above (`dat$gtgNodes`).
+#' @param nodes `"midpoint"`, `"slice"` or `"smooth"`, see above
+#'   (`dat$gtgNodes`).
 #'
 #' @return A list with `z` (standard normal nodes), `mult` (Linf of
 #'   the group relative to Linf, `1 + cv * z`) and `cvw` (CV of length within
-#'   a group: one value, or one per group with `nodes = "slice"`).
+#'   a group: one value, or one per group with `nodes = "slice"` or
+#'   `"smooth"`).
 #'
 #' @keywords internal
-gtg_groups <- function(ngtg, cv, nodes = c("midpoint", "slice")){
+gtg_groups <- function(ngtg, cv, nodes = c("midpoint", "slice", "smooth")){
     nodes <- match.arg(nodes)
     if(ngtg == 1) return(list(z = 0, mult = 1, cvw = cv))
     if(nodes == "midpoint"){
         z <- stats::qnorm((seq_len(ngtg) - 0.5) / ngtg)
         ## variance of length within a group: the rest of cv^2
         cvw <- cv * sqrt(max(1 - mean(z^2), 0))
+    }else if(nodes == "smooth"){
+        ## mean and variance of z under each group's hat (midpoint rule in u)
+        u <- (seq_len(2e4) - 0.5) / 2e4
+        zu <- stats::qnorm(u)
+        z <- v <- numeric(ngtg)
+        for(g in seq_len(ngtg)){
+            h <- hat_pdf(u, g, ngtg)
+            z[g] <- sum(h * zu) / sum(h)
+            v[g] <- sum(h * zu^2) / sum(h) - z[g]^2
+        }
+        cvw <- cv * sqrt(pmax(v, 0)) / (1 + cv * z)
     }else{
         ## conditional mean and variance of a standard normal in each slice
         q <- stats::qnorm(seq(0, 1, length.out = ngtg + 1))
@@ -185,3 +204,19 @@ at_seasons <- function(x, ns, asmax, spawning){
 mean_at_age <- function(x, as2a){
     unname(as.numeric(rowsum(as.numeric(x), as2a, reorder = TRUE))) / tabulate(as2a)
 }
+
+
+## the calendar season of each age-season group (as2s: the season since
+## birth) when the cohort is born in the main spawning season (the largest
+## element of dat$spawning, as at_seasons()). dat$FM and dat$M are by
+## calendar season. With spawning in several seasons the cohorts born in the
+## other seasons are in another calendar season at the same age-season
+## group; they get the F and M of the main one (an approximation).
+cal_season <- function(as2s, ns, spawning){
+    ssp <- if(is.numeric(spawning) && length(spawning) == ns && any(spawning > 0))
+               which.max(spawning) else 1
+    ((as2s - 1 + ssp - 1) %% ns) + 1
+}
+
+## dat$as2c, or the season since birth for data lists from before it
+as2c_of <- function(dat) if(is.null(dat$as2c)) dat$as2s else dat$as2c

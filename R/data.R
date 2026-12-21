@@ -36,9 +36,20 @@
 #'     growth-type groups: `"group"` (default), each group's own Linf;
 #'     `"population"`, the Linf of the stock (`dat$Linf`). See below.}
 #'   \item{`gtgNodes`}{How the growth-type groups split the normal
-#'     distribution of Linf: `"midpoint"` (default) or `"slice"` (each
-#'     group at the mean of its equal-probability slice, with the slice's own
-#'     variance, which keeps the tails), see [gtg_groups()].}
+#'     distribution of Linf: `"midpoint"` (default; a normal length
+#'     distribution within each group) or `"slice"` (each group is its
+#'     equal-probability slice of the distribution of Linf, with the exact
+#'     length distribution of the slice, so that the groups together give
+#'     exactly the normal distribution, tails included) or `"smooth"` (as
+#'     `"slice"`, but the numbers at Linf are interpolated between the
+#'     groups instead of a step at the slice bounds: each group is spread
+#'     over its neighbours' slices by a hat function of the probability, so
+#'     that the compositions are not lumpy where survival differs between
+#'     neighbouring groups), see [gtg_groups()] and [len_dist()].}
+#'   \item{`spawnSD`}{Standard deviation of the birth date within a cohort,
+#'     in years (0): a fish born earlier is older and longer. Widens the
+#'     length distribution of the young fish (by about the growth rate times
+#'     `spawnSD`); the fish stay in their age-season group.}
 #'   \item{`Mstep`}{The Gislason natural mortality of a time step:
 #'     `"mid"` (default) at the length in the middle of the step, `"mean"`
 #'     averaged along the growth within the step (8 points), as a continuous
@@ -46,16 +57,28 @@
 #'     and for long time steps.}
 #'   \item{`FM`, `depl`}{Historical fishing mortality, see below, and the
 #'     target depletion of [est_depletion()] (0.5).}
+#'   \item{`Fseason`}{Relative fishing mortality per calendar season in the
+#'     projection (`ns` values, normalised to a mean of 1; default all 1).
+#'     The F that takes a TAC, or the F of an F or escapement rule, is
+#'     multiplied by it in each season, so a TAC is caught with this
+#'     seasonal pattern and an annual F stays the sum over the seasons. The
+#'     reference points ([est_ref_levels()], [sbr()], [est_productivity()])
+#'     use the same pattern, so Fmsy is the annual F of a fishery with this
+#'     pattern. The historical F is `dat$FM` as given.}
 #'   \item{`SR`, `h`, `R0`}{Stock-recruitment function (`"bevholt"`), see
 #'     [rec_func()], steepness (0.74) and unfished recruitment (1e6); `bp`,
 #'     `recAlpha`, `recBeta`, `recGamma` (0) parameterise the other
 #'     functions.}
 #'   \item{`spawning`}{Proportion of the recruitment per season (all in
-#'     season 1); normalised to sum to 1.}
+#'     season 1); normalised to sum to 1. The age-season groups count the
+#'     seasons since birth; `dat$as2c` is the calendar season of each group
+#'     for the main spawning season (the largest element), see Seasons
+#'     below.}
 #'   \item{`pzbm`}{Proportion of the total mortality before spawning (0).}
 #'   \item{`surveyTimes`, `surveyBeforeAssessment`, `selI`, `q`, `beta`}{One
 #'     element per survey: the time of the survey within the year
-#'     (`c(1/12, 7/12)`), whether it is available to the assessment of the
+#'     (`c(1/12, 7/12)`; the survey's lengths are those at this time,
+#'     `dat$plbaI`), whether it is available to the assessment of the
 #'     same year (`c(TRUE, FALSE)`), its selectivity (that of the fishery),
 #'     catchability (0.005) and hyperstability, \eqn{I = q B^\beta} (1).}
 #'   \item{`nyC`, `nyI`, `nyE`, `catchSeasons`, `effortSeasons`}{Number of
@@ -100,6 +123,14 @@
 #'   maximum of 1. Without growth parameters and `Msel`, natural mortality
 #'   is the same at all ages; `Msel` is scaled to an adult average of 1 as
 #'   above, also when given at age.
+#'
+#'   Seasons: the columns of `dat$FM` and `dat$M` are calendar seasons
+#'   (season 1 starts the year). The age-season groups are counted from
+#'   birth, and each takes the F and M of the calendar season it is in when
+#'   its cohort is born in the main spawning season (`dat$as2c`). With one
+#'   spawning season this is exact for any season; with spawning in several
+#'   seasons, the cohorts born in the other seasons get the F and M of the
+#'   main one's calendar (an approximation).
 #'
 #'   Historical fishing mortality: without `dat$FM`, the fishing history of a
 #'   developing fishery, peaking at the natural mortality of the exploited
@@ -199,6 +230,9 @@ check_dat <- function(dat = NULL, verbose = TRUE){
         stop("dat$ngtg (number of growth-type groups) has to be a positive integer.")
     dat$as2a <- rep(rep(1:amax, each = ns), ngtg)
     dat$as2s <- rep(rep(1:ns, amax), ngtg)
+    ## the calendar season of each age-season group, for the (main) spawning
+    ## season: the columns of dat$FM and dat$M are calendar seasons
+    dat$as2c <- cal_season(dat$as2s, ns, dat$spawning)
 
 
     ## Parameterisation on life history parameters
@@ -229,21 +263,23 @@ check_dat <- function(dat = NULL, verbose = TRUE){
         LA <- NULL
     }
     if(is.null(dat$CVlen) && !is.null(LA)) dat$CVlen <- 0.1
-    ## CV of length within an age-season group (of a growth-type group)
-    cvl <- dat$CVlen
+    ## spread of the birth date within a cohort (years), see len_dist()
+    if(is.null(dat$spawnSD)) dat$spawnSD <- 0
+    if(!(is.numeric(dat$spawnSD) && length(dat$spawnSD) == 1 &&
+         is.finite(dat$spawnSD) && dat$spawnSD >= 0))
+        stop("dat$spawnSD (sd of the birth date within a cohort, in years) has to be ",
+             "a non-negative number.", call. = FALSE)
     if(ngtg > 1){
         if(is.null(LA))
             stop("Growth-type groups (dat$ngtg > 1) need the growth parameters ",
                  "dat$Linf, dat$K and dat$t0.")
         if(is.null(dat$gtgNodes)) dat$gtgNodes <- "midpoint"
-        if(!(length(dat$gtgNodes) == 1 && dat$gtgNodes %in% c("midpoint", "slice")))
-            stop("dat$gtgNodes must be \"midpoint\" or \"slice\".", call. = FALSE)
+        if(!(length(dat$gtgNodes) == 1 && dat$gtgNodes %in% c("midpoint", "slice", "smooth")))
+            stop("dat$gtgNodes must be \"midpoint\", \"slice\" or \"smooth\".", call. = FALSE)
         gg <- gtg_groups(ngtg, dat$CVlen, dat$gtgNodes)
         ## group by group: Linf of group g = Linf * (1 + CVlen * z_g)
         LA <- as.vector(outer(LA, gg$mult))
         Linf <- rep(dat$Linf * gg$mult, each = asmax)
-        ## CV within: one value, or one per group (stacked like LA)
-        cvl <- if(length(gg$cvw) > 1) rep(gg$cvw, each = asmax) else gg$cvw
         dat$Linfgtg <- dat$Linf * gg$mult
         dat$CVgtg <- gg$cvw
     }
@@ -264,19 +300,15 @@ check_dat <- function(dat = NULL, verbose = TRUE){
         if(ngtg > 1) lmax <- max(lmax, max(dat$Linfgtg * (1 + 4 * gg$cvw)))
         mids <- seq((binwidth/2), lmax, by = binwidth)
         dat$mids <- mids
-        highs <- mids + binwidth/2
-        lows <- mids - binwidth/2
-        lbprobs <- function(mnl, sdl){
-            return(stats::pnorm(highs, mnl, sdl) - stats::pnorm(lows, mnl, sdl))
-        }
-        vlprobs <- Vectorize(lbprobs, vectorize.args=c("mnl","sdl"))
-        plba_of <- function(la){
-            sdl <- la * rep_len(cvl, length(la))
-            pl <- t(vapply(seq_along(la), function(i) lbprobs(la[i], sdl[i]),
-                           numeric(length(mids))))
-            pl / rowSums(pl)
-        }
-        plba <- plba_of(LA)
+        ## the length distribution of the age-season groups (R/lendist.R):
+        ## growth-type groups (exact slices with gtgNodes = "slice"), spread
+        ## of the birth date; plba_of(off) at an offset of age (years)
+        ld <- len_dist(as.vector(t(ages)), dat$Linf, dat$K, dat$t0, dat$CVlen, ngtg,
+                       if(ngtg > 1) dat$gtgNodes else "midpoint", dat$spawnSD,
+                       mids, binwidth)
+        plba_of <- function(off = 0) len_dist_plba(ld, off)
+        lmom <- function(b) len_dist_moment(ld, b)
+        plba <- plba_of(0)
     }else plba <- NULL
     dat$plba <- plba
 
@@ -328,12 +360,12 @@ check_dat <- function(dat = NULL, verbose = TRUE){
         if(!any(names(dat) == "weight")) dat$weight <- NA
     }else if(!dat$fixProcs || is.null(dat$weight)){
         if(length(lwa) == 1 && length(lwb) == 1){
-            dat$weight <- lwa * len_moment(LA, cvl, lwb)
+            dat$weight <- lwa * lmom(lwb)
         }else if((length(lwa) == 1 && length(lwb) == ny) ||
                  (length(lwa) == ny && length(lwb) == 1) ||
                  (length(lwa) == ny && length(lwb) == ny)){
             lwa <- rep_len(lwa, ny); lwb <- rep_len(lwb, ny)
-            dat$weight <- sapply(1:dat$ny, function(x) lwa[x] * len_moment(LA, cvl, lwb[x]))
+            dat$weight <- sapply(1:dat$ny, function(x) lwa[x] * lmom(lwb[x]))
         }else stop("Length of lwa and lwb is neither 1 nor ny. Don't know what to do.")
     }
     ## at age: a vector in age-season order, or one column per year
@@ -368,12 +400,12 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     }else if(!dat$fixProcs || is.null(dat$weightF)){
         weightF.lw <- TRUE
         if(length(lwaF) == 1 && length(lwbF) == 1){
-            dat$weightF <- lwaF * len_moment(LA, cvl, lwbF)
+            dat$weightF <- lwaF * lmom(lwbF)
         }else if((length(lwaF) == 1 && length(lwbF) == ny) ||
                  (length(lwaF) == ny && length(lwbF) == 1) ||
                  (length(lwaF) == ny && length(lwbF) == ny)){
             lwaF <- rep_len(lwaF, ny); lwbF <- rep_len(lwbF, ny)
-            dat$weightF <- sapply(1:dat$ny, function(x) lwaF[x] * len_moment(LA, cvl, lwbF[x]))
+            dat$weightF <- sapply(1:dat$ny, function(x) lwaF[x] * lmom(lwbF[x]))
         }else stop("Length of lwaF and lwbF is neither 1 nor ny. Don't know what to do.")
     }
     dat$weightF <- at_age_weight(dat$weightF, amax, ns, "weightF", ngtg)
@@ -512,19 +544,21 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     if(is.null(dat$Mstep)) dat$Mstep <- "mid"
     if(!(length(dat$Mstep) == 1 && dat$Mstep %in% c("mid", "mean")))
         stop("dat$Mstep must be \"mid\" or \"mean\".", call. = FALSE)
+    ## M = exp(0.55) K Linf^1.44 max(L, 10)^-1.61 (Gislason et al. 2010; M
+    ## constant below 10 cm, as get_msel()), averaged over the continuous
+    ## length distribution of each group (len_dist_moment(), by quadrature),
+    ## not over the length classes: a young group's length spread is below
+    ## one class, and with M at the class midpoints neighbouring groups got
+    ## the same M (plateaus and steps in their survival, lumpy compositions)
+    gis_at <- function(o) list(exp(0.55) * K * LinfM^1.44 *
+                               len_dist_moment(ld, -1.61, off = o, lmin = 10))
     gislason <- function(){
-        if(dat$Mstep == "mid") return(get_msel(LinfM, K, mids, plba, scale = FALSE))
+        if(dat$Mstep == "mid") return(gis_at(0))
         n_sub <- 8
         off <- ((seq_len(n_sub) - 0.5) / n_sub - 0.5) / ns
-        acc <- NULL
-        for(o in off){
-            la <- dat$Linf * (1 - exp(-dat$K * (as.vector(t(ages)) + o - dat$t0)))
-            if(ngtg > 1) la <- as.vector(outer(la, gg$mult))
-            m <- get_msel(LinfM, K, mids, plba_of(la), scale = FALSE)
-            acc <- if(is.null(acc)) lapply(m, function(v) v / n_sub) else
-                Map(function(a, v) a + v / n_sub, acc, m)
-        }
-        acc
+        acc <- 0
+        for(o in off) acc <- acc + gis_at(o)[[1]] / n_sub
+        list(acc)
     }
     if(!any(names(dat) == "Msel")){
         if(is.null(LA)){
@@ -599,7 +633,7 @@ check_dat <- function(dat = NULL, verbose = TRUE){
         if(any(is.na(sel))) sel[] <- 1
         Ms <- if(is.matrix(dat$M)) dat$M[ny, ] else rep(dat$M[1] / ns, ns)
         ## annual natural mortality rate of each age-season group
-        Mg <- Ms[(seq_along(msel) - 1) %% ns + 1] * ns * msel
+        Mg <- Ms[rep_len(dat$as2c, length(msel))] * ns * msel
         res <- sum(Mg * sel) / sum(sel)
         ## M not (yet) known, e.g. for age-based input: unscaled shape
         if(length(res) != 1 || !is.finite(res) || res <= 0) res <- 1
@@ -619,6 +653,9 @@ check_dat <- function(dat = NULL, verbose = TRUE){
         dat$FM <- matrix(rep(tmp / ns, each = ns), nrow = ny, ncol = ns, byrow = TRUE)
     }
 
+
+    ## Seasonal pattern of F in the projection (mean 1)
+    dat$Fseason <- fseason_of(dat)
 
     ## Depletion level final year
     ##------------------
@@ -712,6 +749,17 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     nsurv <- length(dat$surveyTimes)
 
     if(is.null(dat$surveyBeforeAssessment)) dat$surveyBeforeAssessment <- c(TRUE, FALSE)
+
+    ## the length distribution at the time of each survey: the age-season
+    ## groups have the age of the middle of their time step, the fish in a
+    ## survey that of the survey date (NULL: at the middle, dat$plba; see
+    ## survey_plba())
+    dat$plbaI <- NULL
+    if(!is.null(LA) && all(is.finite(dat$surveyTimes)))
+        dat$plbaI <- lapply(dat$surveyTimes, function(t){
+            off <- survey_offset(t, ns)
+            if(abs(off) < 1e-10) NULL else plba_of(off)
+        })
 
     ## survey selectivities and timings
     if(is.null(dat$selI)){

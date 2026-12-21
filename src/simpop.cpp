@@ -323,7 +323,18 @@ List sim_pop(double logFM, List dat, List set, int out) {
   // still to figure out
   IntegerVector as2a = as<IntegerVector>(dat["as2a"]);
   IntegerVector as2s = as<IntegerVector>(dat["as2s"]);
+  // calendar season of each age-season group (the columns of M); data lists
+  // from before dat$as2c: the season since spawning
+  IntegerVector as2c = dat.containsElementNamed("as2c") ?
+    as<IntegerVector>(dat["as2c"]) : as2s;
   int indage0 = as<int>(dat["indage0"]);
+  // relative F per calendar season (dat$Fseason, mean 1, see check_dat());
+  // data lists without it: equal F in all seasons
+  NumericVector fseason = dat.containsElementNamed("Fseason") ?
+    as<NumericVector>(dat["Fseason"]) : NumericVector(ns, 1.0);
+  if(fseason.size() != ns) stop("dat$Fseason has to have one value per season.");
+  NumericVector fsea(asmax);
+  for(int a=0; a<asmax; a++) fsea(a) = fseason(as2c(a)-1);
 
   // Containers
   NumericVector Bage (asmax);
@@ -391,9 +402,9 @@ List sim_pop(double logFM, List dat, List set, int out) {
 
   for(int a=0; a<asmax; a++){
     //    MAA0(a) = M(tvm-1,as2s(a)) * Msel(as2a(a),as2s(a));
-    MAA0(a) = M(0,as2s(a)-1) * Msel(a);
+    MAA0(a) = M(0,as2c(a)-1) * Msel(a);
     //     for(int a=0; a<asmax; a++) MAA(a,_) = Mtmp(a,_) * M[Rcpp::Range(s1vec(y), s1vec(y)+ns-1)];
-    FAA0(a) = fs * sel(a);
+    FAA0(a) = fs * fsea(a) * sel(a);
   }
 
   // for(int a=0; a<asmax; a++){
@@ -428,7 +439,7 @@ List sim_pop(double logFM, List dat, List set, int out) {
   NumericVector mate(asmax);
   NumericVector weighte(asmax);
   for(int a=0; a<asmax; a++){
-    FAAe(a) = fs * sel(a) * eRepSel;
+    FAAe(a) = fs * fsea(a) * sel(a) * eRepSel;
     mate(a) = mat(a) * eRepMat * fec(a);  // spawning output per unit biomass
     weighte(a) = weight(a) * eRepW;
   }
@@ -452,7 +463,7 @@ List sim_pop(double logFM, List dat, List set, int out) {
     for(int a=0; a<asmax; a++){
       maty(a) = mat(a) * eTimeMat(y) * eRepMat;
       sely(a) = sel(a) * eTimeSel(y) * eRepSel;
-      FAA(a) = fs * sely(a); // * eTimeF(y) * eRepF;
+      FAA(a) = fs * fsea(a) * sely(a); // * eTimeF(y) * eRepF;
       weighty(a) = weight(a) * eTimeW(y) * eRepW;
       weightFy(a) = weightF(a) * eTimeW(y) * eRepW;
     }

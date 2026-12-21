@@ -124,7 +124,7 @@ prep_hist <- function(dat, set, errs){
     asmax <- dat$asmax
     amax <- dat$amax + 1
     indage0 <- dat$indage0
-    as2s <- dat$as2s
+    as2c <- as2c_of(dat)
 
     weight <- dat$weight
     if(!inherits(weight, "matrix")) weight <- matrix(weight, length(weight), ny)
@@ -151,7 +151,7 @@ prep_hist <- function(dat, set, errs){
         selInd <- ifelse(selFlag, y, 1)
         mselInd <- ifelse(mselFlag, y, 1)
         sely[[y]] <- as.numeric(t(dat$sel[[selInd]])) * et$eSel[y] * er$eSel
-        MAA[[y]] <- dat$M[y, as2s] * as.numeric(t(dat$Msel[[mselInd]])) *
+        MAA[[y]] <- dat$M[y, as2c] * as.numeric(t(dat$Msel[[mselInd]])) *
             et$eM[y] * er$eM
         maty[[y]] <- as.numeric(t(spawn_mat(dat))) * et$eMat[y] * er$eMat
         matfy[[y]] <- maty[[y]] * fecv
@@ -199,7 +199,7 @@ prep_hist <- function(dat, set, errs){
         eR = eRbi,
         alpha = if(length(alpha) == 0) NA_real_ else alpha[1] * et$eAlpha[1] * er$eAlpha,
         beta = if(length(beta) == 0) NA_real_ else beta[1] * et$eBeta[1] * er$eBeta)
-    bi$M <- dat$M[1, as2s] * as.numeric(t(dat$Msel[[1]])) * eMbi
+    bi$M <- dat$M[1, as2c] * as.numeric(t(dat$Msel[[1]])) * eMbi
     bi$ssbpr0 <- rep(NA_real_, ns)
     for(s in 1:ns){
         if(dat$spawning[s] > 0){

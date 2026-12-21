@@ -33,7 +33,34 @@
 #'   of fish sampled per length class or age, e.g.
 #'   `set$sampling <- list(CL = list(n = 200), IA = list(n = 100, theta = 20))`.
 #'   All rules of a replicate see the same samples. `CA` also samples the
-#'   seasonal catch at age (`obsCAS`), `n` fish per season.
+#'   seasonal catch at age (`obsCAS`), `n` fish per season. For the surveys
+#'   (`IL`, `IA`) the element may also be a list with one specification per
+#'   survey (`NULL`: not sampled).
+#'
+#' A trawl survey: `set$sampling$IL` with `type = "survey"` simulates the
+#'   hauls of a survey from the expected numbers at length (see
+#'   `sample_survey()`): `nhaul` hauls (50); a year effect of catchability
+#'   with log-normal sd `sdYear` (0); a patchy density, log-normal between
+#'   hauls with sd `sdHaul` (1), and a proportion `pPres` (1) of hauls
+#'   within the distribution; size segregation, every haul tilting the
+#'   length composition by a normal deviate of sd `sdSeg` (0) per `wseg`
+#'   (20) cm around `Lseg` (the mean length); a gear selectivity at length,
+#'   logistic with `L50`, `L95` (none) and a dome above `Ldome` (`Inf`) of
+#'   width `wdome` (50); Poisson catches with the expected catch per haul
+#'   `qh` (1) times the expected numbers; all fish of `Lall` cm and more
+#'   measured, of the smaller ones at most `nsub` per haul (`Inf`), raised to
+#'   the catch of the haul. `obsIL` is then the raised mean catch per haul at
+#'   length divided by `qh` (an index on the scale of the expected numbers,
+#'   set by `dat$q`) and `obsILn` the number of fish measured per length
+#'   class. The log-normal noise `ImvL` comes on top: set it to 0. E.g.
+#'   `set$sampling$IL <- list(list(type = "survey", nhaul = 350, pPres = 0.7,
+#'   sdHaul = 1.2, sdYear = 0.25, Lall = 50, nsub = 75), NULL)`.
+#'
+#' Ageing error: `set$ageError` is the sd (years) of a normal error of the
+#'   age readings, discretised to the ages (the youngest and oldest ages take
+#'   the tails), or a matrix of the probabilities of the read ages (columns)
+#'   given the true ages (rows), ages 0 to `dat$amax`. It applies to the age
+#'   compositions (`obsCA`, `obsCAS`, `obsIA`) before they are sampled.
 #'
 #' Compositions at length: with the length-based processes (`dat$plba`),
 #'   the catch and survey observations at length (`obsCL`, `obsIL`) are made
@@ -184,6 +211,8 @@ check_set <- function(set = NULL) {
             stop("set$sampling has to be a list with elements CL, CA, IL and/or IA.")
         for(w in names(set$sampling)) sample_spec(set, w)
     }
+    ## ageing error of the age compositions
+    if(!is.null(set$ageError)) check_age_error(set$ageError)
 
 
     ## return

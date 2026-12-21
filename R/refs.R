@@ -316,7 +316,8 @@ ref_dat <- function(dat, get.final = FALSE){
 #'   the same age-season dynamics as [init_pop()] and [sim_pop()], i.e. with
 #'   seasons, the plus group, the spawning maturity (`dat$matw`, see
 #'   [check_dat()]), fecundity, the mortality before spawning (`dat$pzbm`)
-#'   and the catch weight (`dat$weightF`).
+#'   the catch weight (`dat$weightF`) and the seasonal pattern of F
+#'   (`dat$Fseason`).
 #'
 #' @details Recruitment is one fish per year, split over the seasons by
 #'   `dat$spawning`. The spawning output per recruit is
@@ -368,14 +369,16 @@ sbr <- function(FM, dat, out = 0, year = NULL) {
     weight <- col(d$weight)
     weightF <- col(d$weightF)
     M <- d$M[min(y, nrow(d$M)), ]
-    MAA <- M[dat$as2s] * as_age_season(pick(d$Msel, y))
+    MAA <- M[as2c_of(dat)] * as_age_season(pick(d$Msel, y))
     sel <- as_age_season(pick(d$sel, y))
     mat <- spawn_mat(dat) * fecun_of(dat)
     pzbm <- if(is.null(dat$pzbm)) 0 else dat$pzbm
     if(any(!is.finite(c(MAA, sel, weight, mat))))
         stop("sbr() needs finite natural mortality, selectivity, weight and maturity at age.")
+    ## relative F per calendar season (dat$Fseason)
+    fsea <- fseason_of(dat)[as2c_of(dat)]
     one <- function(f){
-        FAA <- f / ns * sel
+        FAA <- f / ns * fsea * sel
         ZAA <- MAA + FAA
         N <- init_dist_r(MAA, FAA, ns, asmax, indage0, spawning, 1)
         phi <- yield <- 0

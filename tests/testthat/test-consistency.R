@@ -236,3 +236,34 @@ test_that("sim_hist() with growth-type groups has correct gradients", {
         (obj$fn(obj$par + e) - obj$fn(obj$par - e)) / 2e-6 })
     expect_lt(max(abs(g - fd)) / max(abs(g)), 1e-5)
 })
+
+test_that("with spawning in season 3 and M by calendar season the implementations agree", {
+    ## dat$M and dat$FM are by calendar season (dat$as2c): sim_pop() (C++),
+    ## init_pop() and sim_hist() have to map the age-season groups alike
+    ns <- 4; nyr <- 400
+    d <- test_stock()
+    d$CVlen <- 0.1; d$ny <- nyr; d$ns <- ns; d$spawning <- c(0, 0, 1, 0)
+    d$M <- matrix(d$M / ns * c(0.6, 1.4, 0.8, 1.2), nyr, ns, byrow = TRUE)
+    dat <- check_dat(d, verbose = FALSE)
+    expect_equal(dat$as2c[1:ns], c(3, 4, 1, 2))
+    set <- check_set()
+    set$recordLast <- 1; set$burnin <- 300
+    set$refYears <- nyr; set$refYearsMSY <- 20
+    set <- with.errs(dat, set, nyr, 1)
+    f <- 0.2
+    sp <- sim_pop(log(f), dat, set, out = 0)
+    dat$FM <- matrix(f / ns, nyr, ns)
+    ip <- init_pop(dat, set, verbose = FALSE)
+    expect_lt(reldiff(tail(sp$ESB, 1), tail(ip$ESBfinal, 1)), 1e-6)
+
+    ny <- 20
+    set.seed(3); Fann <- 0.25 * exp(cumsum(rnorm(ny, 0, 0.12)))
+    d$ny <- ny; d$M <- d$M[1:ny, ]
+    dat <- check_dat(d, verbose = FALSE)
+    dat$FM <- matrix(Fann / ns, ny, ns)
+    s <- with.errs(dat, cons.set(TRUE), ny, 11)
+    pop <- init_pop(dat, s, verbose = FALSE)
+    sh <- sim_hist(prep_hist(dat, s, s$errs), Fann)
+    expect_lt(reldiff(pop$ESBfinal, sh$esb), 1e-13)
+    expect_lt(reldiff(rowSums(pop$CW), sh$cw), 1e-13)
+})

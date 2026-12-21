@@ -28,7 +28,8 @@ get_f(
   indage0,
   lastFM = 0.01,
   upper = log(100),
-  what = "catch"
+  what = "catch",
+  fseason = 1
 )
 }
 \arguments{
@@ -107,6 +108,10 @@ to a relatively high maximum F.}
 \item{what}{\code{"catch"} (default): \code{TAC} is the catch to take; \code{"TSB"}:
 \code{TAC} is the total biomass to leave at the end of the period
 (escapement), and the result is 0 if the stock ends below it unfished.}
+
+\item{fseason}{Relative F of each age-season group (\code{dat$Fseason} of
+the group's calendar season, see \code{\link[=pred_catch]{pred_catch()}}): the result is the F
+of a season with relative F 1. Default \code{1} (equal F).}
 }
 \value{
 A numeric value giving the fishing mortality (or F-multiplier) that

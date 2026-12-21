@@ -2,6 +2,40 @@
 
 ## New features
 
+* `dat$Fseason`: the seasonal pattern of fishing mortality in the projection
+  (one value per calendar season, normalised to a mean of 1; default all 1,
+  as before). A TAC is converted to F with this pattern (`get_f()`,
+  `pred_catch()` with `fseason`), F and escapement rules keep their annual F
+  as the sum over the seasons, and the seasons before the next advice
+  continue in the pattern. The reference points (`sim_pop()`, `sbr()`,
+  `est_ref_levels()`, `est_productivity()`) use the same pattern; the
+  historical F is `dat$FM` as given.
+* A trawl survey as observation model of the survey compositions at length:
+  `set$sampling$IL` with `type = "survey"` simulates the hauls of a survey
+  from the expected numbers at length (`sample_survey()`): a gear
+  selectivity at length with an optional dome, a log-normal year effect of
+  catchability, patchy hauls (log-normal density, hauls outside the
+  distribution), size segregation between hauls, Poisson catches, and the
+  subsampling of the small fish with raising to the haul's catch. `obsIL` is
+  then the raised mean catch per haul at length and `obs$obsILn` the number
+  of fish measured. `set$sampling$IL` and `$IA` may give one specification
+  per survey.
+* Ageing error: `set$ageError` (the sd of a normal reading error in years,
+  or a matrix of read ages given true ages) applies to the age compositions
+  `obsCA`, `obsCAS` and `obsIA` before they are sampled.
+* `dat$gtgNodes = "smooth"`: as `"slice"`, but the numbers at Linf are
+  interpolated between the growth-type groups (each group is spread over
+  its neighbours' slices by a hat function of the probability) instead of a
+  step at the slice bounds, so that the compositions at length are not lumpy
+  where survival differs between neighbouring groups. Equal numbers in the
+  groups still give exactly the normal distribution.
+* `dat$spawnSD` spreads the birth date within a cohort (sd in years, default
+  0): the length distribution of each age-season group is the mixture over
+  the birth dates (`len_dist()`, Gauss-Hermite quadrature), which widens the
+  young fish by about their growth rate times `spawnSD`. Every process
+  averaged over length (weight, maturity, selectivity, Gislason M) and the
+  compositions at length use it.
+
 * smsR connector (the seasonal stock assessment model SMS, package `smsR`,
   <https://github.com/nissandjac/smsR>, in Suggests): `def_hcr_smsr()` fits
   smsR to the catch and survey indices at age and advises the catch of a
@@ -350,6 +384,32 @@
   automatic limits ignore non-finite confidence intervals instead of failing.
 
 ## Bug fixes
+
+* The Gislason M is averaged over the continuous length distribution of
+  each age-season group (by quadrature, constant below 10 cm), not over the
+  length classes. A young group's lengths span less than one class, so
+  neighbouring growth-type groups got the same M at the class midpoints:
+  their survival had plateaus and steps, and the compositions at length
+  were lumpy. M at age changes by up to 6% for the young fish (cod).
+
+* `dat$FM` and `dat$M` are by calendar season. The age-season groups count
+  the seasons since birth, and they used to take the F and M of the column of
+  their season since birth, so with spawning in another season than the first
+  F and M were shifted in time (spawning in Q3: the F of column 1 acted in
+  Q3). Each group now takes the calendar season it is in (`dat$as2c`, from
+  the main spawning season) in `init_pop()`, `advance_pop()`, `sim_pop()`,
+  `sim_hist()`, `sbr()` and `get_leslie_r()`. Nothing changes with spawning
+  in season 1 or with the same F and M in all seasons. With spawning in
+  several seasons, the cohorts of the other seasons get the F and M of the
+  main one's calendar (an approximation, as before).
+* The survey compositions at length (`obsIL`) use the lengths at the survey
+  date (`dat$plbaI`), not at the middle of the time step. With one season per
+  year a survey in February used to see the lengths of July.
+* With `dat$gtgNodes = "slice"` each growth-type group has the exact length
+  distribution of its slice of Linf (`len_dist()`), so the groups together
+  are exactly normal. The normal with the slice's variance used before had
+  too thin tails beyond about 2.5 sd: the far tail of an abundant 0-group was
+  less than half of the normal's (`dev/survey_lbi/zero_group.R`).
 
 * With several seasons (`dat$ns > 1`), the survey observations
   (`obsI`, `obsIA`, `obsIL`) applied only `1 / ns` of the mortality between

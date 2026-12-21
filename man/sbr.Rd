@@ -31,7 +31,8 @@ per recruit of the operating model under a constant fishing mortality:
 the same age-season dynamics as \code{\link[=init_pop]{init_pop()}} and \code{\link[=sim_pop]{sim_pop()}}, i.e. with
 seasons, the plus group, the spawning maturity (\code{dat$matw}, see
 \code{\link[=check_dat]{check_dat()}}), fecundity, the mortality before spawning (\code{dat$pzbm})
-and the catch weight (\code{dat$weightF}).
+the catch weight (\code{dat$weightF}) and the seasonal pattern of F
+(\code{dat$Fseason}).
 }
 \details{
 Recruitment is one fish per year, split over the seasons by

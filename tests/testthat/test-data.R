@@ -58,12 +58,37 @@ test_that("a single M is the average natural mortality of the adults", {
     Mg <- dat$M[1, ][(seq_len(dat$asmax) - 1) %% 4 + 1] * 4 *
         as_age_season(dat$Msel[[1]])
     expect_equal(adult_mean(Mg, dat$mat), d$M, tolerance = 1e-10)
-    ## without M: Gislason M at age as it is, M is its adult average
+    ## without M: Gislason M at age as it is, M is its adult average; M is
+    ## averaged over the continuous length distribution (constant below 10 cm)
     d <- test_stock(); d$M <- NULL
     dat <- check_dat(d, verbose = FALSE)
     Mg <- dat$M[1, 1] * as_age_season(dat$Msel[[1]])
-    expect_equal(Mg, get_msel(dat$Linf, dat$K, dat$mids, dat$plba,
-                             scale = FALSE)[[1]], tolerance = 1e-10)
+    expect_equal(Mg, exp(0.55) * dat$K * dat$Linf^1.44 *
+                     len_moment(dat$LA, dat$CVlen, -1.61, lmin = 10), tolerance = 1e-10)
+    ## close to the average over the length classes, but smooth in age (the
+    ## classes are coarse for the young fish)
+    Mb <- get_msel(dat$Linf, dat$K, dat$mids, dat$plba, scale = FALSE)[[1]]
+    expect_lt(max(abs(Mg / Mb - 1)), 0.06)
+    k <- which(dat$LA > 12)
+    expect_true(all(diff(Mg[k]) < 0))
+    ## the decline slows with age (length grows ever slower): the binned M
+    ## jumped up and down around it
+    expect_true(all(diff(diff(log(Mg[k]))) > -1e-12))
+})
+
+test_that("the Gislason M of the growth-type groups is smooth across the groups", {
+    ## exact slices of 21 groups: a young group's lengths span less than one
+    ## length class. M at the class midpoints gave neighbouring groups the
+    ## same M (plateaus, then steps in their survival); averaged over the
+    ## continuous distribution it falls steadily with the group's Linf
+    d <- stocklist$cod
+    d$ngtg <- 21; d$ns <- 4; d$spawning <- c(1, 0, 0, 0); d$ny <- 2
+    d$FM <- matrix(0.05, 2, 4); d$MLinf <- "population"; d$gtgNodes <- "slice"
+    dat <- check_dat(d, verbose = FALSE)
+    for(a in c(2, 5, 9)){
+        m <- dat$Msel[[1]][(0:20) * dat$asmax + a]
+        expect_true(all(diff(m) < 0), label = paste("age-season group", a))
+    }
 })
 
 test_that("pollack Fmsy agrees with a per-recruit calculation", {
@@ -192,12 +217,13 @@ test_that("dat$MLinf: Gislason M with each group's or the stock's Linf", {
     grp <- check_dat(d, verbose = FALSE)
     pop <- check_dat(modifyList(d, list(MLinf = "population")), verbose = FALSE)
     expect_equal(grp$MLinf, "group")
-    ## the default is unchanged: the group Linf enters as Linf_g^1.44
+    ## the group Linf enters as Linf_g^1.44, the same lengths otherwise
     Lg <- rep(grp$Linfgtg, each = grp$asmax)
-    expect_equal(grp$Msel[[1]] / adult_mean(grp$Msel[[1]], grp$mat),
-                 get_msel(Lg, grp$K, grp$mids, grp$plba, scale = FALSE)[[1]] /
-                 adult_mean(get_msel(Lg, grp$K, grp$mids, grp$plba, scale = FALSE)[[1]],
-                            grp$mat), tolerance = 1e-12)
+    rel <- function(dat, f = 1) {
+        m <- dat$Msel[[1]] * f
+        m / adult_mean(m, dat$mat)
+    }
+    expect_equal(rel(grp), rel(pop, (Lg / pop$Linf)^1.44), tolerance = 1e-12)
     ## the adult average M is d$M in both
     Ma <- function(dat) dat$ns * dat$M[1, dat$as2s] * dat$Msel[[1]]
     expect_equal(adult_mean(Ma(pop), pop$mat), d$M, tolerance = 1e-10)

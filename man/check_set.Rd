@@ -45,7 +45,33 @@ values give overdispersed samples, an effective sample size of roughly
 of fish sampled per length class or age, e.g.
 \code{set$sampling <- list(CL = list(n = 200), IA = list(n = 100, theta = 20))}.
 All rules of a replicate see the same samples. \code{CA} also samples the
-seasonal catch at age (\code{obsCAS}), \code{n} fish per season.
+seasonal catch at age (\code{obsCAS}), \code{n} fish per season. For the surveys
+(\code{IL}, \code{IA}) the element may also be a list with one specification per
+survey (\code{NULL}: not sampled).
+
+A trawl survey: \code{set$sampling$IL} with \code{type = "survey"} simulates the
+hauls of a survey from the expected numbers at length (see
+\code{sample_survey()}): \code{nhaul} hauls (50); a year effect of catchability
+with log-normal sd \code{sdYear} (0); a patchy density, log-normal between
+hauls with sd \code{sdHaul} (1), and a proportion \code{pPres} (1) of hauls
+within the distribution; size segregation, every haul tilting the
+length composition by a normal deviate of sd \code{sdSeg} (0) per \code{wseg}
+(20) cm around \code{Lseg} (the mean length); a gear selectivity at length,
+logistic with \code{L50}, \code{L95} (none) and a dome above \code{Ldome} (\code{Inf}) of
+width \code{wdome} (50); Poisson catches with the expected catch per haul
+\code{qh} (1) times the expected numbers; all fish of \code{Lall} cm and more
+measured, of the smaller ones at most \code{nsub} per haul (\code{Inf}), raised to
+the catch of the haul. \code{obsIL} is then the raised mean catch per haul at
+length divided by \code{qh} (an index on the scale of the expected numbers,
+set by \code{dat$q}) and \code{obsILn} the number of fish measured per length
+class. The log-normal noise \code{ImvL} comes on top: set it to 0. E.g.
+\code{set$sampling$IL <- list(list(type = "survey", nhaul = 350, pPres = 0.7, sdHaul = 1.2, sdYear = 0.25, Lall = 50, nsub = 75), NULL)}.
+
+Ageing error: \code{set$ageError} is the sd (years) of a normal error of the
+age readings, discretised to the ages (the youngest and oldest ages take
+the tails), or a matrix of the probabilities of the read ages (columns)
+given the true ages (rows), ages 0 to \code{dat$amax}. It applies to the age
+compositions (\code{obsCA}, \code{obsCAS}, \code{obsIA}) before they are sampled.
 
 Compositions at length: with the length-based processes (\code{dat$plba}),
 the catch and survey observations at length (\code{obsCL}, \code{obsIL}) are made

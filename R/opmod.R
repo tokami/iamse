@@ -123,6 +123,8 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     ## age-season groups of all growth-type groups (see check_dat())
     nasg <- length(dat$as2a)
     M <- dat$M
+    ## calendar season of each age-season group (columns of M and FM)
+    as2c <- as2c_of(dat)
     FM <- dat$FM
     weight <- dat$weight
     if(!inherits(weight,"matrix")){
@@ -206,8 +208,8 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     weightFy <- as.numeric(t(weightF[,1])) * errs$time$eW[1] * errs$rep$eW
     sely <- as.numeric(t(sel[[1]])) * errs$time$eSel[1] * errs$rep$eSel
     msely <- as.numeric(t(Msel[[1]]))
-    Mbi <- M[1,dat$as2s] * msely * mean(errs$time$eM * errs$rep$eM) ## BEFORE: * errs$time$eM[1] * errs$rep$eM
-    Fbi <- FM[1,dat$as2s] * sely  * mean(errs$time$eF * errs$rep$eF) ## TODO: F,M different in various seasons?
+    Mbi <- M[1,as2c] * msely * mean(errs$time$eM * errs$rep$eM) ## BEFORE: * errs$time$eM[1] * errs$rep$eM
+    Fbi <- FM[1,as2c] * sely  * mean(errs$time$eF * errs$rep$eF) ## TODO: F,M different in various seasons?
     ZAA <-  Mbi + Fbi
     alphay <- alpha[1] * errs$time$eAlpha[1] * errs$rep$eAlpha
     betay <- beta[1] * errs$time$eBeta[1] * errs$rep$eBeta
@@ -239,8 +241,8 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     ## Burn-in period
     if(is.numeric(burnin) && burnin > 0){
         for(y in 1:burnin){
-            Fbi <- FM[1,] * sely * mean(errs$time$eF * errs$rep$eF)
-            Mbi <- M[1,] * msely * mean(errs$time$eM * errs$rep$eM)
+            Fbi <- FM[1,as2c] * sely * mean(errs$time$eF * errs$rep$eF)
+            Mbi <- M[1,as2c] * msely * mean(errs$time$eM * errs$rep$eM)
             Zbi <- Mbi + Fbi
             for(s in 1:ns){
                 if(spawning[s] > 0){
@@ -263,8 +265,8 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
     NAAS <- NAASbi
 
     if(dbg > 0){
-        Mbi <- M[1,dat$as2s] * msely * mean(errs$time$eM * errs$rep$eM) ## BEFORE: * errs$time$eM[1] * errs$rep$eM
-        Fbi <- FM[1,dat$as2s] * sely  * mean(errs$time$eF * errs$rep$eF) ## TODO: F,M different in various seasons?
+        Mbi <- M[1,as2c] * msely * mean(errs$time$eM * errs$rep$eM) ## BEFORE: * errs$time$eM[1] * errs$rep$eM
+        Fbi <- FM[1,as2c] * sely  * mean(errs$time$eF * errs$rep$eF) ## TODO: F,M different in various seasons?
         ## init_dist  only correct if F=0, so okay for get_ssb0
         print(data.frame(initR = init_dist_r(Mbi, Fbi, dat$ns, dat$asmax,
                                            dat$indage0, dat$spawning,
@@ -284,9 +286,9 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
         ## Adding noise
         selInd <- ifelse(selFlag, y, 1)
         sely <- as.numeric(t(sel[[selInd]])) * errs$time$eSel[y] * errs$rep$eSel
-        FAA <- FM[y,dat$as2s] * errs$time$eF[y] * errs$rep$eF * sely
+        FAA <- FM[y,as2c] * errs$time$eF[y] * errs$rep$eF * sely
         mselInd <- ifelse(mselFlag, y, 1)
-        MAA <- M[y,dat$as2s] * as.numeric(t(Msel[[mselInd]])) * errs$time$eM[y] * errs$rep$eM
+        MAA <- M[y,as2c] * as.numeric(t(Msel[[mselInd]])) * errs$time$eM[y] * errs$rep$eM
         ZAA <- MAA + FAA
         if(full && seasCA){
             ms <- at_seasons(MAA, ns, dat$asmax, spawning)
@@ -338,7 +340,7 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                                                                            as.numeric(t(dat$selI[[idxi[i]]])), as2a) * errs$time$eImvA[[idxi[[i]]]][y,] * as.numeric(errs$rep$eImvA[[idxi[[i]]]])
                         ## Index by length
                         if(lenobs){
-                            obsIL[[idxi[i]]][y,] <- q[idxi[i]] * (NAAsurv * as.numeric(t(dat$selI[[idxi[i]]])) * errs$time$eImvL[[idxi[[i]]]][y,] * as.numeric(errs$rep$eImvL[[idxi[[i]]]])) %*% dat$plba
+                            obsIL[[idxi[i]]][y,] <- q[idxi[i]] * (NAAsurv * as.numeric(t(dat$selI[[idxi[i]]])) * errs$time$eImvL[[idxi[[i]]]][y,] * as.numeric(errs$rep$eImvL[[idxi[[i]]]])) %*% survey_plba(dat, idxi[i])
                         }
                     }
                 }
@@ -402,7 +404,7 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                                                                            as.numeric(t(dat$selI[[idxi[i]]])), as2a) * errs$time$eImvA[[idxi[[i]]]][y,] * as.numeric(errs$rep$eImvA[[idxi[[i]]]])
                         ## Index by length
                         if(lenobs){
-                            obsIL[[idxi[i]]][y,] <- q[idxi[i]] * (NAAsurv * as.numeric(t(dat$selI[[idxi[i]]])) * errs$time$eImvL[[idxi[[i]]]][y,] * as.numeric(errs$rep$eImvL[[idxi[[i]]]])) %*% dat$plba
+                            obsIL[[idxi[i]]][y,] <- q[idxi[i]] * (NAAsurv * as.numeric(t(dat$selI[[idxi[i]]])) * errs$time$eImvL[[idxi[[i]]]][y,] * as.numeric(errs$rep$eImvL[[idxi[[i]]]])) %*% survey_plba(dat, idxi[i])
                         }
                     }
                 }
@@ -764,7 +766,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
         if(lenobs && !is.null(obs$obsIL) && !is.null(errs$time$eImvL[[i]])){
             obs$obsIL[[i]] <- rbind(obs$obsIL[[i]],
                                     as.numeric(q[i] * (NAAsurv * selIi * errs$time$eImvL[[i]][y,] *
-                                                       as.numeric(errs$rep$eImvL[[i]])) %*% dat$plba))
+                                                       as.numeric(errs$rep$eImvL[[i]])) %*% survey_plba(dat, i)))
             rownames(obs$obsIL[[i]])[nrow(obs$obsIL[[i]])] <- as.character(y)
         }
         sample_obs(obs, set, errs$time[["eS"]], year = y, what = c("IL", "IA"), surveys = i)
@@ -797,6 +799,10 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     hcrType <- attr(hcr, "type")
     if(is.null(hcrType)) hcrType <- "tac"
     M <- dat$M
+    ## calendar season of each age-season group (columns of M and FM)
+    as2c <- as2c_of(dat)
+    ## relative F per calendar season in the projection (mean 1)
+    fseason <- fseason_of(dat)
     spawning <- dat$spawning
     assessmentTiming <- set$assessmentTiming
     if(length(assessmentTiming) != 1 || !assessmentTiming %in% seq_len(ns))
@@ -850,7 +856,9 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     ## the F of the previous advice applies; before the first advice, the
     ## seasonal pattern of the last historical year
     if(y - 1 > dat$ny){
-        FM[y,] <- FM[y-1,ns]
+        ## the F of the last season fished, in the seasonal pattern
+        kf <- max(which(fseason > 0))
+        FM[y,] <- FM[y-1,kf] / fseason[kf] * fseason
     }else{
         FM[y,] <- FM[y-1,]
     }
@@ -869,7 +877,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     last_col <- function(x) if(is.matrix(x)) x[, min(y, ncol(x))] else x
     R0y <- last(dat$R0) * errs$time$eR0[y] * errs$rep$eR0
     mselInd <- ifelse(mselFlag, y, 1)
-    MAA <- M[y,] * as.numeric(t(Msel[[mselInd]])) * errs$time$eM[y] * errs$rep$eM
+    MAA <- M[y,as2c] * as.numeric(t(Msel[[mselInd]])) * errs$time$eM[y] * errs$rep$eM
     hy <- last(dat$h) * errs$time$eH[y] * errs$rep$eH
     maty <- as.numeric(t(mat)) * errs$time$eMat[y] * errs$rep$eMat
     fecv <- fecun_of(dat)
@@ -1066,7 +1074,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                                    indage0 = indage0,
                                    lastFM = 0.01,
                                    upper = log(set$maxF/ns),
-                                   what = "TSB"))
+                                   what = "TSB", fseason = fseason[as2c]))
             }else{
                 ## any other HCR
 
@@ -1090,18 +1098,20 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                                    eR = errs$time$eR[y] * errs$rep$eR,
                                    indage0 = indage0,
                                    lastFM = 0.01, ## FM[y-1,s],  ## CHECK: had some issues with too high FM
-                                   upper = log(set$maxF/ns)
+                                   upper = log(set$maxF/ns),
+                                   fseason = fseason[as2c]
                                    )
                              )
             }
             ## from this season on; earlier seasons were fished under the
-            ## previous advice
-            FM[y,s:ns] <- FMtac
+            ## previous advice. In the seasonal pattern dat$Fseason (FMtac is
+            ## the F of a season with relative F 1)
+            FM[y,s:ns] <- FMtac * fseason[s:ns]
         }
 
 
         ## Population dynamics
-        FAA <- FM[y,] * sely
+        FAA <- FM[y,as2c] * sely
         ZAA <- MAA + FAA
         CAA[,s] <- baranov(FAA, MAA, NAAS)
         CW[y,s] <- sum(CAA[,s] * weightFy)

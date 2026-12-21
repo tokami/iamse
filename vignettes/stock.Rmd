@@ -133,6 +133,15 @@ length of the fish of one age-season group is normal with this mean and a
 coefficient of variation `CVlen` (default 0.1); `plba` is the probability
 of each length class (width `binwidth`) in each group.
 
+Two inputs shape this distribution further. With growth-type groups
+(`ngtg > 1`, groups that differ in Linf), `gtgNodes = "slice"` gives each
+group the exact length distribution of its slice of Linf, so the groups
+together keep the tails of the normal distribution. `spawnSD`, the standard
+deviation of the birth date within a cohort in years (default 0), widens the
+length distribution of the young fish, which grow fastest. Survey
+compositions at length use the lengths at the date of the survey
+(`surveyTimes`), not those in the middle of the time step.
+
 Everything that depends on length is **averaged over this distribution**,
 not taken at the mean length: `weight` is the mean weight of the group
 (about `3 * CVlen^2` higher than the weight at the mean length), `mat` the
