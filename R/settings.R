@@ -19,7 +19,13 @@
 #'   weight, `Imp` implementation of the advice, `C` catch observations, `I`
 #'   index observations, `E` effort observations, and `CmvA`, `CmvL`,
 #'   `ImvA`, `ImvL` the multivariate noise of the catch and index
-#'   observations at age and length.
+#'   observations at age and length. `ImvA` and `CmvA` may also be a
+#'   `list(sd, rho, bias.cor, cor)` with one `sd` per age (0 to `amax`) or a
+#'   matrix of them, one row per year, and `cor` the correlation between the
+#'   ages (e.g. 1 between the ages of an assessment's plus group); or a list
+#'   with one such element (or vector) per survey (`ImvA`) or, for the
+#'   catch at age per season, per season (`set$noise$time$CmvA`), see
+#'   [noise_spec()].
 #'
 #' Sampling of the compositions: by default the catch and survey
 #'   observations at length and age (`obsCL`, `obsCA`, `obsIL`, `obsIA`) are
@@ -138,6 +144,23 @@ check_set <- function(set = NULL) {
         if(is.null(set$noise[[type]])) set$noise[[type]] <- list()
         for(slot in noise.slots){
             val <- set$noise[[type]][[slot]]
+            ## ImvA, CmvA: also per age, per survey or season, see noise_spec()
+            if(slot %in% c("ImvA", "CmvA") && is.list(val)){
+                el <- if(is.null(val$sd)) val else list(val)
+                okel <- vapply(el, function(e)
+                    (is.numeric(e) && length(e) == 3) ||
+                    (is.list(e) && is.numeric(e$sd) && length(e$sd) >= 1 &&
+                     (is.null(e$cor) || (is.matrix(e$cor) &&
+                                         nrow(e$cor) == ncol(e$cor)))),
+                    logical(1))
+                if(!all(okel))
+                    stop("set$noise$", type, "$", slot, ": each ",
+                         if(slot == "ImvA") "survey's" else "season's",
+                         " element has to be c(sd, rho, bias.cor) or list(sd, rho, bias.cor, cor) with one sd per age (or a matrix years x ages) and cor a square matrix.")
+                if(slot == "CmvA" && type == "rep" && is.null(val$sd))
+                    stop("set$noise$rep$CmvA cannot have one element per season.")
+                next
+            }
             if(is.null(val)){
                 set$noise[[type]][[slot]] <- c(0, 0, 0)
             }else if(length(val) != 3 || !is.numeric(val)){

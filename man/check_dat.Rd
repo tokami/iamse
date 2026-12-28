@@ -30,6 +30,12 @@ Main inputs (defaults in parentheses):
 \item{\code{ny}, \code{ns}, \code{amax}}{Number of historical years (35), seasons per
 year (1) and the maximum age (10); ages 0 to \code{amax}, the last being a
 plus group.}
+\item{\code{startYear}}{Calendar year of the first historical year (1). Only
+a label: the years of the observations (row names of \code{obs$obsCA} &
+co., \code{obs$timeC}, \code{obs$timeI}, \code{obs$timeE}) and the time axes of the
+plots are calendar years, \code{startYear + y - 1} for year \code{y}; everything
+inside iamse counts years from 1. Set by the conditioning functions
+to the first year of the assessment that the history matches.}
 \item{\code{Linf}, \code{K}, \code{t0}}{Von Bertalanffy growth. Missing ones default
 to 100, 0.1 and -0.1 (all three unless \code{weight} at age is given, which
 makes a stock without length), and length at age, the

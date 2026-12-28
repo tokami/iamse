@@ -18,7 +18,8 @@ get_smsr_targets(fit, dat, verbose = TRUE)
 A list with, for the \code{dat$ny} historic years: \code{years}, \code{ssb} and
 its 95\% confidence interval \code{ssb.ci}, \code{faa} (annual F at age, years x
 ages), \code{fmax} (the largest F at age), \code{fbar}, \code{catch} (total catch
-biomass estimated by smsR), \code{logR} (log recruitment aligned with the
+biomass estimated by smsR), \code{faas} (F at age per season, years x ages
+x seasons), \code{logR} (log recruitment aligned with the
 operating model's recruits, \code{NA} where smsR has none); and \code{ages},
 \code{nya} (number of assessment years), \code{nseason} and \code{sdf}.
 }

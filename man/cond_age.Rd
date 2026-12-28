@@ -14,7 +14,9 @@ cond_age(
   method = "rw",
   sel = "year",
   rec = TRUE,
+  shape = TRUE,
   rescale.R0 = TRUE,
+  seasonal = FALSE,
   sdB = 0.1,
   sdF = NULL,
   sdF1 = 0.5,
@@ -54,10 +56,22 @@ average; \code{"none"}: keep \code{dat$sel}.}
 \item{rec}{logical; estimate the recruitment deviations (default
 \code{TRUE})}
 
+\item{shape}{logical; fit the spawning stock biomass by its shape
+(default \code{TRUE}) and set its level with \code{rescale.R0}. \code{FALSE} fits the
+absolute spawning stock biomass, for an operating model in the units of
+the assessment (weight at age and recruitment on its scale), and does
+not rescale \code{R0}. Use it when the level cannot be set by scaling \code{R0},
+e.g. with a hockey stick, below whose breakpoint recruitment and
+spawning stock biomass scale together, so that the shape alone does
+not determine the level.}
+
 \item{rescale.R0}{logical; scale \code{dat$R0} so that the spawning stock
-biomass matches SAM's in level, not only in shape (default \code{TRUE}).
-Exact for stock-recruitment relationships parameterised by steepness
-and \code{R0}.}
+biomass matches SAM's in level, not only in shape (default \code{TRUE};
+ignored with \code{shape = FALSE}). Exact for stock-recruitment
+relationships parameterised by steepness and \code{R0}.}
+
+\item{seasonal}{logical; selectivity from the seasonal F at age of the
+assessment (\code{obs$faas}), see \code{\link[=faa_sel]{faa_sel()}}}
 
 \item{sdB}{standard deviation of the fit of the log spawning stock
 biomass}

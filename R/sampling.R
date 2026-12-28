@@ -128,14 +128,16 @@ sample_rows <- function(m, years, spec, eS, k){
 }
 
 
-## sample the compositions of obs; the rows are named by year (or are the
-## years 1..nrow); `year` restricts to the rows of one year (advance_pop()).
+## sample the compositions of obs; the rows are named by calendar year,
+## year y + yoff (yoff = dat$startYear - 1; or are the years 1..nrow);
+## `year` restricts to the rows of one year y (advance_pop()).
 ## The age compositions are first read with the ageing error
 ## (set$ageError, deterministic), then sampled.
 sample_obs <- function(obs, set, eS, year = NULL,
-                       what = c("CL", "CA", "IL", "IA"), surveys = NULL){
+                       what = c("CL", "CA", "IL", "IA"), surveys = NULL,
+                       yoff = 0){
     yrs <- function(m) if(!is.null(rownames(m)))
-                           suppressWarnings(as.integer(rownames(m))) else seq_len(nrow(m))
+                           suppressWarnings(as.integer(rownames(m))) - yoff else seq_len(nrow(m))
     rows_of <- function(m) if(is.null(year)) seq_len(nrow(m)) else which(yrs(m) == year)
     sv <- function(l) if(is.null(surveys)) seq_along(l) else intersect(surveys, seq_along(l))
 

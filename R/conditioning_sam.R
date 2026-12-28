@@ -82,34 +82,56 @@ get_sam_targets <- function(fit, dat, verbose = TRUE){
 #'
 #' @title Selectivity of the operating model from an assessment's F at age
 #'
-#' @description Converts annual F at age of an age-based assessment (SAM,
-#'   smsR) into the selectivity of the operating model: F at age relative to
-#'   its maximum, for every age-season group of the age (ages below the
+#' @description Converts the F at age of an age-based assessment (SAM,
+#'   smsR) into the selectivity of the operating model (ages below the
 #'   assessment's youngest age: 0; above its oldest: the oldest).
+#'
+#' @details In the history, the operating model's F of an age-season group
+#'   is the annual F divided by the number of seasons times the selectivity
+#'   (`dat$FM` is the annual F spread evenly, see [run_mse()]). The
+#'   selectivity is scaled so that its mean over the seasons is 1 at the most
+#'   selected age, i.e. the annual F is that of the most selected age.
+#'
+#'   Annual F at age (`faas = NULL`): every age-season group of an age gets
+#'   the F at age relative to the largest. Seasonal F at age (`faas`, for an
+#'   assessment with the operating model's seasons): the group of age `a` in
+#'   calendar season `s` (`dat$as2c`) gets `ns * F[a, s] / max_a sum_s F[a,
+#'   s]`, so that the operating model's F at age and season is the
+#'   assessment's; values above 1 are possible (an age fished in one
+#'   season only).
 #'
 #' @param faa F at age, years x ages (from [get_sam_targets()] or
 #'   [get_smsr_targets()])
 #' @param ages the ages of the columns of `faa`
 #' @param dat stock data list
 #' @param mean logical; one selectivity, averaged over the years
+#' @param faas optional seasonal F at age, years x ages x seasons (`faas` of
+#'   [get_smsr_targets()]), with `dat$ns` seasons
 #'
 #' @return A list of selectivity vectors in age-season order, one per row
 #'   of `faa` (or one with `mean = TRUE`).
 #'
 #' @keywords internal
-faa_sel <- function(faa, ages, dat, mean = FALSE){
+faa_sel <- function(faa, ages, dat, mean = FALSE, faas = NULL){
     omage <- dat$as2a - 1
     col <- match(pmin(pmax(omage, min(ages)), max(ages)), ages)
     if(any(is.na(col))) stop("The ages of the assessment are not consecutive.")
+    ns <- dat$ns
+    if(!is.null(faas) && dim(faas)[3] != ns)
+        stop("The seasonal F at age has ", dim(faas)[3], " seasons, the operating model ", ns, ".")
+    ## the age of each group within its growth-type group, for the mean over
+    ## the seasons of an age
+    agrp <- paste(rep(seq_len(n_gtg(dat$as2a, dat$asmax)), each = dat$asmax),
+                  dat$as2a[seq_len(dat$asmax)])
+    norm <- function(s) s / max(stats::ave(s, agrp))
+    cs <- as2c_of(dat)
     sel <- lapply(seq_len(nrow(faa)), function(y){
-        s <- as.numeric(faa[y, col])
+        s <- if(is.null(faas)) as.numeric(faa[y, col])
+             else faas[cbind(y, col, cs)]
         s[omage < min(ages)] <- 0
-        s / max(s)
+        norm(s)
     })
-    if(mean){
-        s <- Reduce(`+`, sel) / length(sel)
-        sel <- list(s / max(s))
-    }
+    if(mean) sel <- list(norm(Reduce(`+`, sel) / length(sel)))
     sel
 }
 
@@ -177,10 +199,18 @@ faa_sel <- function(faa, ages, dat, mean = FALSE){
 #'   average; `"none"`: keep `dat$sel`.
 #' @param rec logical; estimate the recruitment deviations (default
 #'   `TRUE`)
+#' @param shape logical; fit the spawning stock biomass by its shape
+#'   (default `TRUE`) and set its level with `rescale.R0`. `FALSE` fits the
+#'   absolute spawning stock biomass, for an operating model in the units of
+#'   the assessment (weight at age and recruitment on its scale), and does
+#'   not rescale `R0`. Use it when the level cannot be set by scaling `R0`,
+#'   e.g. with a hockey stick, below whose breakpoint recruitment and
+#'   spawning stock biomass scale together, so that the shape alone does
+#'   not determine the level.
 #' @param rescale.R0 logical; scale `dat$R0` so that the spawning stock
-#'   biomass matches SAM's in level, not only in shape (default `TRUE`).
-#'   Exact for stock-recruitment relationships parameterised by steepness
-#'   and `R0`.
+#'   biomass matches SAM's in level, not only in shape (default `TRUE`;
+#'   ignored with `shape = FALSE`). Exact for stock-recruitment
+#'   relationships parameterised by steepness and `R0`.
 #' @param sdB standard deviation of the fit of the log spawning stock
 #'   biomass
 #' @param sdF standard deviation of the random walk of log fishing
@@ -212,7 +242,7 @@ faa_sel <- function(faa, ages, dat, mean = FALSE){
 condition_on_sam <- function(dat, set = NULL, fit, nrep = 1,
                              method = c("rw", "scale"),
                              sel = c("year", "mean", "none"),
-                             rec = TRUE, rescale.R0 = TRUE,
+                             rec = TRUE, shape = TRUE, rescale.R0 = TRUE,
                              sdB = 0.1, sdF = NULL, sdF1 = 0.5,
                              sdFobs = 0.1, sdRobs = 0.2, sdR = NULL,
                              est.sdB = FALSE, maxtries = 3, gr.tol = 1e-3,
@@ -227,7 +257,7 @@ condition_on_sam <- function(dat, set = NULL, fit, nrep = 1,
     obs <- get_sam_targets(fit, dat, verbose = verbose)
 
     cond_age(dat, set, obs, model = "SAM", nrep = nrep, method = method,
-             sel = sel, rec = rec, rescale.R0 = rescale.R0, sdB = sdB,
+             sel = sel, rec = rec, shape = shape, rescale.R0 = rescale.R0, sdB = sdB,
              sdF = sdF, sdF1 = sdF1, sdFobs = sdFobs, sdRobs = sdRobs,
              sdR = sdR, est.sdB = est.sdB, maxtries = maxtries,
              gr.tol = gr.tol, verbose = verbose)
@@ -248,6 +278,8 @@ condition_on_sam <- function(dat, set = NULL, fit, nrep = 1,
 #' @param obs targets, as returned by [get_sam_targets()] or
 #'   [get_smsr_targets()]
 #' @param model name of the assessment model, for messages and printing
+#' @param seasonal logical; selectivity from the seasonal F at age of the
+#'   assessment (`obs$faas`), see [faa_sel()]
 #' @inheritParams condition_on_sam
 #'
 #' @return An object of class `iamse.cond.<model>`, `iamse.cond.age` and
@@ -256,7 +288,7 @@ condition_on_sam <- function(dat, set = NULL, fit, nrep = 1,
 #' @keywords internal
 cond_age <- function(dat, set, obs, model, nrep = 1,
                      method = "rw", sel = "year", rec = TRUE,
-                     rescale.R0 = TRUE, sdB = 0.1, sdF = NULL, sdF1 = 0.5,
+                     shape = TRUE, rescale.R0 = TRUE, seasonal = FALSE, sdB = 0.1, sdF = NULL, sdF1 = 0.5,
                      sdFobs = 0.1, sdRobs = 0.2, sdR = NULL,
                      est.sdB = FALSE, maxtries = 3, gr.tol = 1e-3,
                      verbose = TRUE){
@@ -279,7 +311,8 @@ cond_age <- function(dat, set, obs, model, nrep = 1,
     if(sel != "none"){
         if(length(dat$sel) > ny && verbose)
             message("dat$sel of the projection years (add_future()) is replaced by the selectivity of ", model, ".")
-        dat$sel <- faa_sel(obs$faa, obs$ages, dat, mean = sel == "mean")
+        dat$sel <- faa_sel(obs$faa, obs$ages, dat, mean = sel == "mean",
+                           faas = if(seasonal) obs$faas)
         dat$fixProcs <- TRUE
     }
     if(!is.null(dat$ref)){
@@ -296,7 +329,7 @@ cond_age <- function(dat, set, obs, model, nrep = 1,
     }
 
     fitc <- cond_fit(dat, set, nrep = nrep, logObs = log(obs$ssb),
-                     what = "ssbs", scale = 1, shape = TRUE,
+                     what = "ssbs", scale = 1, shape = shape,
                      logF0 = log(pmax(obs$fmax, 1e-6)), method = method,
                      sdB = sdB, sdF = sdF, sdF1 = sdF1, est.sdB = est.sdB,
                      maxtries = maxtries, gr.tol = gr.tol,
@@ -307,6 +340,7 @@ cond_age <- function(dat, set, obs, model, nrep = 1,
 
     ## ---- level: scale R0 ------------------------------------------------
     fac <- 1
+    if(!shape) rescale.R0 <- FALSE
     if(rescale.R0){
         med <- apply(fitc$ssbs, 2, stats::median)
         fac <- exp(mean(log(obs$ssb)) - mean(log(med)))
@@ -327,10 +361,12 @@ cond_age <- function(dat, set, obs, model, nrep = 1,
                     ".")
     }
 
+    dat <- set_start_year(dat, obs$years[1], verbose)
     res <- list(model = model, FM = fitc$FM, errs = fitc$errs, esb = fitc$esb, cw = fitc$cw,
                 ssb = fitc$ssb, ssbs = fitc$ssbs, rec = fitc$rec,
                 obs = obs, conv = fitc$conv, dat = dat,
-                method = method, sel = sel, rec.fitted = !is.null(logRobs),
+                method = method, sel = sel, rec.fitted = !is.null(logRobs), shape = shape,
+                seasonal = seasonal,
                 sdF = sdF, fac = fac, rescale.R0 = rescale.R0,
                 seed = fitc$seed)
     class(res) <- c(paste0("iamse.cond.", tolower(model)), "iamse.cond.age",
@@ -360,6 +396,9 @@ print.iamse.cond.age <- function(x, ...){
     cat("  F random walk sd  : ", signif(x$sdF, 3), "\n", sep = "")
     cat("  fitted   log rmse : SSB, shape ", signif(rmse(shp(log(x$obs$ssb)),
                                                          shp(log(med(x$ssbs)))), 3), "\n", sep = "")
+    if(isFALSE(x$shape))
+        cat("                      SSB, absolute ", signif(rmse(log(x$obs$ssb),
+                                                            log(med(x$ssbs))), 3), "\n", sep = "")
     if(isTRUE(x$rec.fitted)){
         iR <- is.finite(x$obs$logR)
         cat("                      recruitment, shape ",

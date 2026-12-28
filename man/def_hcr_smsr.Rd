@@ -10,10 +10,14 @@ def_hcr_smsr(
   Ftarget = NULL,
   Btarget = NULL,
   Fcap = 2,
+  Fscale = c("max", "fbar"),
+  weca.years = NULL,
   conf = list(),
   seasonal = TRUE,
+  plusgroup = NULL,
   rec.years = NULL,
   pdHess = FALSE,
+  parms.fun = NULL,
   nonconvHCR = NULL,
   verbose = FALSE
 )
@@ -31,20 +35,38 @@ after the advice year, for \code{rule = "escape"}}
 
 \item{Fcap}{largest F of the escapement rule. Default: 2}
 
+\item{Fscale}{\code{"max"} (default): \code{Ftarget}, \code{Fcap} and the reported F
+are the largest annual F at age; \code{"fbar"}: the mean annual F over the
+ages \code{Fbarage} of smsR's input (set it through \code{conf})}
+
+\item{weca.years}{catch weights of the forecast: the mean of the last
+\code{weca.years} years; \code{NULL} (default): smsR's (the mean of the last
+five years)}
+
 \item{conf}{named list of arguments of \code{smsR::get_TMB_parameters()} that
 replace the defaults}
 
 \item{seasonal}{logical; fit the seasonal model when the operating model
 observes the catch per season. Default \code{TRUE}}
 
+\item{plusgroup}{age of smsR's plus group, e.g. \code{3} for an operating
+model with ages 0 to 5 and an assessment with ages 0 to 3+; \code{NULL}
+(default): the ages of the operating model. See \code{smsr_data()}}
+
 \item{rec.years}{years of the geometric mean recruitment of the
-forecast; \code{NULL} (default): all assessment years}
+forecast: calendar years (\code{dat$startYear}), or, if none is positive,
+years relative to the last assessment year, e.g. \code{-10:-1} for the ten
+years before it; \code{NULL} (default): all assessment years}
 
 \item{pdHess}{logical; count a fit as converged only if its Hessian is
 positive definite as well. Default \code{FALSE}: the advice uses only the
 point estimates, and with several seasons smsR's catch standard
 deviations per season are often too weakly determined for a positive
 definite Hessian although the fit is good}
+
+\item{parms.fun}{optional \verb{function(parms, df)} that changes smsR's
+starting values (\code{smsR::getParms(df)}) before the fit, e.g.
+\code{function(p, df){ p$SDsurvey[] <- 0.3; p }}}
 
 \item{nonconvHCR}{HCR used when the assessment fails, e.g.
 \code{def_hcr_conscat(set. = set)}. \code{NULL} (default) uses the constant-catch
@@ -73,11 +95,16 @@ replicate is marked as not converged.
 With catches observed per season (\code{dat$catchSeasons == dat$ns}), the model has the seasons of the operating model; otherwise,
 or with \code{seasonal = FALSE}, it is annual. See the internal \code{smsr_data()}
 for the defaults of its input. Change any argument of \code{smsR::get_TMB_parameters()}
-through \code{conf}, e.g. \code{conf = list(recmodel = 1, Fmaxage = 5)}.
+through \code{conf}, e.g. \code{conf = list(recmodel = 1, Fmaxage = 5)}. smsR's
+years are those of the observations, i.e. calendar years with
+\code{dat$startYear} (set by \code{\link[=condition_on_smsr]{condition_on_smsr()}}): give year-valued
+settings such as \code{blocks} or \code{tuneStart} in calendar years.
 
 With \code{rule = "f"}, \code{Ftarget} is the F of the fully selected age (the
-largest F at age), as \code{dat$ref$Fmsy}; the selectivity is smsR's F at age
-of the last assessment year. With \code{rule = "escape"}, \code{Btarget} is in the
+largest F at age), as \code{dat$ref$Fmsy}, or with \code{Fscale = "fbar"} the
+mean F over smsR's \code{Fbarage} (as the F of ICES advice); the same holds
+for \code{Fcap}. The selectivity is smsR's F at age of the last assessment
+year. With \code{rule = "escape"}, \code{Btarget} is in the
 units of the observed weights at age (\code{obs$WAAs}), i.e. those of the
 operating model's biomass. smsR's forecast uses the catch weight for
 the spawning stock biomass of the following year.

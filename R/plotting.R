@@ -99,7 +99,8 @@ ts_quantiles <- function(m, probs)
 #' @param labs Labels of the rules. Default: their names.
 #' @param cols Colours of all rules of `resMSE` (not only of `hcrs`). Default
 #'   [iamse_cols()].
-#' @param ylim,xlim Axis limits. Default: from the data, starting at 0.
+#' @param ylim,xlim Axis limits (x in calendar years, see `dat$startYear`).
+#'   Default: from the data, y starting at 0.
 #' @param xlab,ylab Axis labels.
 #' @param xaxt,yaxt `"n"` suppresses the axis.
 #' @param leg.pos,leg.ncol,leg.cex,leg.bg Position, columns, size and
@@ -137,7 +138,10 @@ plot_iamse_ts <- function(dat, set, resMSE, quant = "TSB", rel = FALSE,
     qs <- lapply(vals, function(m) ts_quantiles(m, c(0.5, probs)))
 
     if(is.null(ylab)) ylab <- if(rel) ts.rlab[[quant]] else ts.lab[[quant]]
-    if(is.null(xlim)) xlim <- c(1, nyall)
+    ## x: calendar years (dat$startYear)
+    yoff <- year_off(dat)
+    x <- seq_len(nyall) + yoff
+    if(is.null(xlim)) xlim <- range(x)
     refline <- NULL
     if(ref){
         if(rel){
@@ -182,25 +186,25 @@ plot_iamse_ts <- function(dat, set, resMSE, quant = "TSB", rel = FALSE,
 
     ## historical period: background and the (common) median
     if(hist){
-        graphics::rect(usr[1], usr[3], ny, usr[4], col = iamse_col("hist"),
+        graphics::rect(usr[1], usr[3], ny + yoff, usr[4], col = iamse_col("hist"),
                        border = NA)
         graphics::abline(h = graphics::axTicks(2), col = "white", lwd = 1)
         q <- qs[[1]]
         if(length(bands))
             for(k in seq_along(bands))
-                band(xh, q[2 * k, xh], q[2 * k + 1, xh],
+                band(x[xh], q[2 * k, xh], q[2 * k + 1, xh],
                      grDevices::adjustcolor(ink, 0.10 + 0.08 * (k - 1)))
-        if(med) graphics::lines(xh, q[1, xh], col = ink, lwd = 2)
+        if(med) graphics::lines(x[xh], q[1, xh], col = ink, lwd = 2)
     }
-    graphics::abline(v = ny, col = iamse_col("muted"), lty = 3)
-    graphics::text(ny, usr[4], "  projection", adj = c(0, 1.2),
+    graphics::abline(v = ny + yoff, col = iamse_col("muted"), lty = 3)
+    graphics::text(ny + yoff, usr[4], "  projection", adj = c(0, 1.2),
                    col = iamse_col("muted"), cex = 0.75)
 
     ## reference points: step lines (they may vary over the years)
     for(r in refline){
-        graphics::lines(seq_len(nyall), r$y, type = "s", lty = 2,
+        graphics::lines(x, r$y, type = "s", lty = 2,
                         col = iamse_col("ref"))
-        graphics::text(1, r$y[1], r$lab, adj = c(0, -0.4), cex = 0.75,
+        graphics::text(x[1], r$y[1], r$lab, adj = c(0, -0.4), cex = 0.75,
                        col = iamse_col("muted"))
     }
 
@@ -211,23 +215,23 @@ plot_iamse_ts <- function(dat, set, resMSE, quant = "TSB", rel = FALSE,
         q <- qs[[i]]
         nb <- length(bands)
         if(nb){
-            band(xs, q[2 * nb, xs], q[2 * nb + 1, xs],
+            band(x[xs], q[2 * nb, xs], q[2 * nb + 1, xs],
                  grDevices::adjustcolor(colsA[i], if(nh > 1) 0.16 else 0.22))
             ## wider intervals only for one or two rules, else too busy
             for(k in seq_len(if(nh <= 2) nb - 1 else 0)){
-                graphics::lines(xs, q[2 * k, xs], col = colsA[i], lwd = 0.8, lty = 3)
-                graphics::lines(xs, q[2 * k + 1, xs], col = colsA[i], lwd = 0.8, lty = 3)
+                graphics::lines(x[xs], q[2 * k, xs], col = colsA[i], lwd = 0.8, lty = 3)
+                graphics::lines(x[xs], q[2 * k + 1, xs], col = colsA[i], lwd = 0.8, lty = 3)
             }
         }
     }
     if(length(reps))
         for(i in seq_len(nh))
             for(r in reps[reps <= nrow(vals[[i]])])
-                graphics::lines(xs, vals[[i]][r, xs], col = colsA[i], lwd = 0.7,
+                graphics::lines(x[xs], vals[[i]][r, xs], col = colsA[i], lwd = 0.7,
                                 lty = 1)
     if(med)
         for(i in seq_len(nh))
-            graphics::lines(xs, qs[[i]][1, xs], col = colsA[i], lwd = 2,
+            graphics::lines(x[xs], qs[[i]][1, xs], col = colsA[i], lwd = 2,
                             lty = ltys[i])
 
     if(direct.labels)
@@ -923,6 +927,7 @@ plot_iamse_refs <- function(dat, refs = c("Fmsy", "MSY", "Bmsy", "B0"),
     on.exit(graphics::par(op))
     ny <- nrow(dat$ref)
     yr <- if(is.null(dat$refyear)) rep(1, ny) else dat$refyear
+    yoff <- year_off(dat)
     for(r in refs){
         y <- dat$ref[[r]]
         dist <- dat$refdist[[r]]
@@ -932,12 +937,13 @@ plot_iamse_refs <- function(dat, refs = c("Fmsy", "MSY", "Bmsy", "B0"),
             lo <- q[1, yr]; up <- q[2, yr]
         }
         ylim <- c(0, 1.08 * max(c(y, up), na.rm = TRUE))
-        empty_panel(c(1, ny), ylim, xlab = "Year", ylab = r)
-        if(!is.null(lo)) band(seq_len(ny), lo, up, grDevices::adjustcolor(col, 0.2))
+        x <- seq_len(ny) + yoff
+        empty_panel(range(x), ylim, xlab = "Year", ylab = r)
+        if(!is.null(lo)) band(x, lo, up, grDevices::adjustcolor(col, 0.2))
         ## conditions given for the projection (add_future())
         if(!is.null(dat$ny) && ny > dat$ny)
-            graphics::abline(v = dat$ny + 0.5, lty = 2, col = iamse_col("ref"))
-        graphics::lines(seq_len(ny), y, type = "s", col = col, lwd = 2)
+            graphics::abline(v = dat$ny + 0.5 + yoff, lty = 2, col = iamse_col("ref"))
+        graphics::lines(x, y, type = "s", col = col, lwd = 2)
     }
     invisible(NULL)
 }
@@ -996,7 +1002,7 @@ plot_iamse_lh <- function(dat, years = NULL, cols = NULL){
         for(i in seq_along(v))
             graphics::lines(age, v[[i]], col = colsY[i], lwd = 2)
         if(k == "M" && length(years) > 1)
-            iamse_legend("topright", paste("year", years), colsY)
+            iamse_legend("topright", paste("year", years + year_off(dat)), colsY)
     }
     invisible(NULL)
 }
@@ -1025,7 +1031,7 @@ plot_iamse_prod <- function(prod, cols = NULL, labs = NULL, leg.pos = "topright"
     colsC <- if(is.null(cols)) iamse_cols(n) else rep_len(cols, n)
     if(is.null(labs)){
         labs <- vapply(seq_len(n), function(i){
-            y <- which(prod$year == i)
+            y <- which(prod$year == i) + if(is.null(prod$yoff)) 0 else prod$yoff
             if(length(y) == 0) "" else if(length(y) == 1 || all(diff(y) == 1))
                 paste0("years ", min(y), if(length(y) > 1) paste0("-", max(y)))
             else paste("years", paste(range(y), collapse = "-"), "(not all)")

@@ -12,6 +12,12 @@
 #'   \item{`ny`, `ns`, `amax`}{Number of historical years (35), seasons per
 #'     year (1) and the maximum age (10); ages 0 to `amax`, the last being a
 #'     plus group.}
+#'   \item{`startYear`}{Calendar year of the first historical year (1). Only
+#'     a label: the years of the observations (row names of `obs$obsCA` &
+#'     co., `obs$timeC`, `obs$timeI`, `obs$timeE`) and the time axes of the
+#'     plots are calendar years, `startYear + y - 1` for year `y`; everything
+#'     inside iamse counts years from 1. Set by the conditioning functions
+#'     to the first year of the assessment that the history matches.}
 #'   \item{`Linf`, `K`, `t0`}{Von Bertalanffy growth. Missing ones default
 #'     to 100, 0.1 and -0.1 (all three unless `weight` at age is given, which
 #'     makes a stock without length), and length at age, the
@@ -791,6 +797,12 @@ check_dat <- function(dat = NULL, verbose = TRUE){
             dat[[nm]] <- pmin(v, ny)
         }
     }
+
+    ## Calendar year of the first historical year (a label)
+    if(is.null(dat$startYear)) dat$startYear <- 1
+    if(!(length(dat$startYear) == 1 && is.finite(dat$startYear) &&
+         dat$startYear == round(dat$startYear)))
+        stop("dat$startYear has to be one whole number (a calendar year).", call. = FALSE)
 
     ## Seasonal catch observations
     if(is.null(dat$catchSeasons)) dat$catchSeasons <- 1

@@ -4,7 +4,7 @@
 \alias{faa_sel}
 \title{Selectivity of the operating model from an assessment's F at age}
 \usage{
-faa_sel(faa, ages, dat, mean = FALSE)
+faa_sel(faa, ages, dat, mean = FALSE, faas = NULL)
 }
 \arguments{
 \item{faa}{F at age, years x ages (from \code{\link[=get_sam_targets]{get_sam_targets()}} or
@@ -15,15 +15,31 @@ faa_sel(faa, ages, dat, mean = FALSE)
 \item{dat}{stock data list}
 
 \item{mean}{logical; one selectivity, averaged over the years}
+
+\item{faas}{optional seasonal F at age, years x ages x seasons (\code{faas} of
+\code{\link[=get_smsr_targets]{get_smsr_targets()}}), with \code{dat$ns} seasons}
 }
 \value{
 A list of selectivity vectors in age-season order, one per row
 of \code{faa} (or one with \code{mean = TRUE}).
 }
 \description{
-Converts annual F at age of an age-based assessment (SAM,
-smsR) into the selectivity of the operating model: F at age relative to
-its maximum, for every age-season group of the age (ages below the
+Converts the F at age of an age-based assessment (SAM,
+smsR) into the selectivity of the operating model (ages below the
 assessment's youngest age: 0; above its oldest: the oldest).
+}
+\details{
+In the history, the operating model's F of an age-season group
+is the annual F divided by the number of seasons times the selectivity
+(\code{dat$FM} is the annual F spread evenly, see \code{\link[=run_mse]{run_mse()}}). The
+selectivity is scaled so that its mean over the seasons is 1 at the most
+selected age, i.e. the annual F is that of the most selected age.
+
+Annual F at age (\code{faas = NULL}): every age-season group of an age gets
+the F at age relative to the largest. Seasonal F at age (\code{faas}, for an
+assessment with the operating model's seasons): the group of age \code{a} in
+calendar season \code{s} (\code{dat$as2c}) gets \verb{ns * F[a, s] / max_a sum_s F[a, s]}, so that the operating model's F at age and season is the
+assessment's; values above 1 are possible (an age fished in one
+season only).
 }
 \keyword{internal}

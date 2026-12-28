@@ -10,7 +10,9 @@ smsr_forecast(
   Ftarget = NULL,
   Btarget = NULL,
   Fcap = 2,
-  rec.years = NULL
+  rec.years = NULL,
+  Fscale = c("max", "fbar"),
+  weca.years = NULL
 )
 }
 \arguments{
@@ -21,21 +23,26 @@ scaled to a largest F at age of \code{Ftarget}) or \code{"escape"} (the F that
 leaves the spawning stock biomass \code{Btarget} at the start of the
 following year, at most \code{Fcap}, with \code{smsR::calcBescape()})}
 
-\item{Ftarget, Btarget, Fcap}{see \code{\link[=def_hcr_smsr]{def_hcr_smsr()}}}
+\item{Ftarget, Btarget, Fcap, Fscale, weca.years}{see \code{\link[=def_hcr_smsr]{def_hcr_smsr()}}}
 
-\item{rec.years}{years of the mean recruitment; \code{NULL}: all}
+\item{rec.years}{years of the mean recruitment: calendar years, or, if
+none is positive, years relative to the last assessment year (0 the last,
+e.g. \code{-10:-1}); \code{NULL}: all}
 }
 \value{
-A list with the catch \code{TAC} (biomass), the largest F at age \code{F}
-and the spawning stock biomass \code{SSB} at the start of the following year.
+A list with the catch \code{TAC} (biomass), the F (largest F at age or
+Fbar, see \code{Fscale}) \code{F} and the spawning stock biomass \code{SSB} at the
+start of the following year.
 }
 \description{
 Projects the numbers at the start of the year after the
 last assessment year (\code{term_logN_next}) through that year with
-\code{smsR::forecast.sms()}. The recruitment is the geometric mean of the
-estimated recruitment (of the years \code{rec.years}, all by default), and
-enters in the season of recruitment; the selectivity is the F at age
-and season of the last assessment year, and F is the largest annual F
-at age (the sum over the seasons).
+\code{smsR::forecast.sms()}, as \code{smsR::getForecastTable()}. The recruitment
+is the geometric mean of the estimated recruitment (of the years
+\code{rec.years}, all by default), and enters in the season of recruitment;
+the selectivity is the F at age and season of the last assessment year
+(zero below \code{Fminage}), and F is either the largest annual F at age (the
+sum over the seasons; \code{Fscale = "max"}) or the mean annual F over the
+ages \code{Fbarage} (\code{"fbar"}, as smsR's forecast table and ICES advice).
 }
 \keyword{internal}

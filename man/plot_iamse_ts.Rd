@@ -77,7 +77,8 @@ not labelled directly and there is more than one.}
 \item{cols}{Colours of all rules of \code{resMSE} (not only of \code{hcrs}). Default
 \code{\link[=iamse_cols]{iamse_cols()}}.}
 
-\item{ylim, xlim}{Axis limits. Default: from the data, starting at 0.}
+\item{ylim, xlim}{Axis limits (x in calendar years, see \code{dat$startYear}).
+Default: from the data, y starting at 0.}
 
 \item{xlab, ylab}{Axis labels.}
 

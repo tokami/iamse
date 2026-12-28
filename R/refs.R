@@ -239,7 +239,7 @@ ref_conditions <- function(dat, timevarying = TRUE, get.final = FALSE){
 #' @keywords internal
 has_noise <- function(set){
     any(vapply(c("time", "rep"), function(lev)
-        any(vapply(set$noise[[lev]], function(x) x[1] != 0, logical(1))),
+        any(vapply(set$noise[[lev]], noise_active, logical(1))),
         logical(1)))
 }
 
@@ -263,12 +263,19 @@ extend_refs <- function(refs, nyall){
 }
 
 
+#' @name zero_noise
+#'
+#' @title Set all noise standard deviations to zero
+#'
+#' @param set settings list
+#'
+#' @return `set` with every noise standard deviation set to zero (also the
+#'   per-survey and per-age ones of `ImvA`, see [noise_spec()]).
+#'
+#' @keywords internal
 zero_noise <- function(set){
-    for(lev in c("time", "rep")){
-        for(nm in names(set$noise[[lev]])){
-            set$noise[[lev]][[nm]][1] <- 0
-        }
-    }
+    for(lev in c("time", "rep"))
+        set$noise[[lev]] <- lapply(set$noise[[lev]], noise_off)
     set
 }
 

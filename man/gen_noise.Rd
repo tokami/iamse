@@ -13,13 +13,15 @@ gen_noise(
   dat = NULL,
   by.asmax = FALSE,
   by.length = FALSE,
-  hist = NULL
+  hist = NULL,
+  cor = NULL
 )
 }
 \arguments{
 \item{n}{Number of values (time steps, or rows with \code{mv = TRUE}).}
 
-\item{sd}{Standard deviation on the log scale.}
+\item{sd}{Standard deviation on the log scale; with \code{mv = TRUE} also one
+per age (or age-season group, length class).}
 
 \item{rho}{Auto-correlation; between time steps, or with \code{mv = TRUE}
 between neighbouring ages (\eqn{\rho^{|i - j|}}). Default \code{0}.}
@@ -46,6 +48,10 @@ Default \code{FALSE}.}
 \item{hist}{Noise of the previous time step (natural scale) that the
 auto-correlated series continues from; \code{NULL} (default) starts the
 series in its stationary distribution.}
+
+\item{cor}{With \code{mv = TRUE}, the correlation matrix between the columns
+instead of \eqn{\rho^{|i - j|}}, e.g. 1 between the ages of a plus
+group, so that they get the same deviate. Default \code{NULL}.}
 }
 \value{
 A vector of \code{n} values on the natural scale, or with \code{mv = TRUE}

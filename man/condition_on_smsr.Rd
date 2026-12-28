@@ -12,7 +12,9 @@ condition_on_smsr(
   method = c("rw", "scale"),
   sel = c("year", "mean", "none"),
   rec = TRUE,
+  shape = TRUE,
   rescale.R0 = TRUE,
+  seasonal = TRUE,
   sdB = 0.1,
   sdF = NULL,
   sdF1 = 0.5,
@@ -50,10 +52,23 @@ average; \code{"none"}: keep \code{dat$sel}.}
 \item{rec}{logical; estimate the recruitment deviations (default
 \code{TRUE})}
 
+\item{shape}{logical; fit the spawning stock biomass by its shape
+(default \code{TRUE}) and set its level with \code{rescale.R0}. \code{FALSE} fits the
+absolute spawning stock biomass, for an operating model in the units of
+the assessment (weight at age and recruitment on its scale), and does
+not rescale \code{R0}. Use it when the level cannot be set by scaling \code{R0},
+e.g. with a hockey stick, below whose breakpoint recruitment and
+spawning stock biomass scale together, so that the shape alone does
+not determine the level.}
+
 \item{rescale.R0}{logical; scale \code{dat$R0} so that the spawning stock
-biomass matches SAM's in level, not only in shape (default \code{TRUE}).
-Exact for stock-recruitment relationships parameterised by steepness
-and \code{R0}.}
+biomass matches SAM's in level, not only in shape (default \code{TRUE};
+ignored with \code{shape = FALSE}). Exact for stock-recruitment
+relationships parameterised by steepness and \code{R0}.}
+
+\item{seasonal}{logical; with \code{sel = "year"} or \code{"mean"}, the
+selectivity per age and season from smsR's seasonal F at age (default
+\code{TRUE}; only if the operating model has smsR's number of seasons)}
 
 \item{sdB}{standard deviation of the fit of the log spawning stock
 biomass}
@@ -92,15 +107,22 @@ each year can be taken from smsR's annual F at age. Life history
 }
 \details{
 This is \code{\link[=condition_on_sam]{condition_on_sam()}} with the targets of
-\code{\link[=get_smsr_targets]{get_smsr_targets()}}; see there for the fit. smsR's seasonal F at age
-is summed over the seasons; how the operating model distributes F over
-its seasons stays that of \code{dat$FM}. The default \code{sdF} is the standard
-deviation of the year-to-year changes of smsR's log largest F at age,
-because smsR's F is not a random walk.
+\code{\link[=get_smsr_targets]{get_smsr_targets()}}; see there for the fit. The fitted F is the
+largest annual F at age (summed over smsR's seasons); in the history the
+operating model spreads the annual F evenly over its seasons, and the
+seasonal pattern is in the selectivity: with \code{seasonal = TRUE} (and as
+many seasons as smsR, the calendar of the operating model being smsR's)
+each age-season group gets smsR's F of its age and calendar season, so
+that the operating model's F at age and season is smsR's (see
+\code{\link[=faa_sel]{faa_sel()}}); otherwise the annual F at age, the same in all seasons.
+With the seasonal pattern in the selectivity, leave \code{dat$Fseason} at 1
+(it would apply the pattern twice in the projection). The default \code{sdF}
+is the standard deviation of the year-to-year changes of smsR's log
+largest F at age, because smsR's F is not a random walk.
 
-Not transferred: smsR's natural mortality, weights and maturity at age,
-its stock-recruitment relationship and its seasonal pattern of F; the
-catch is not fitted and serves as a diagnostic.
+Not transferred: smsR's natural mortality, weights and maturity at age
+and its stock-recruitment relationship; the catch is not fitted and
+serves as a diagnostic.
 
 \preformatted{
   res <- condition_on_smsr(dat, set, fit, nrep = set$nrep)

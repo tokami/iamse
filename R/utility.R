@@ -290,7 +290,8 @@ mu_conv <- function(mu, sd) log(mu) - 0.5 * log(1 + ((sd^2)/(mu^2)))
 #'   see `set$noise` in [check_set()].
 #'
 #' @param n Number of values (time steps, or rows with `mv = TRUE`).
-#' @param sd Standard deviation on the log scale.
+#' @param sd Standard deviation on the log scale; with `mv = TRUE` also one
+#'   per age (or age-season group, length class).
 #' @param rho Auto-correlation; between time steps, or with `mv = TRUE`
 #'   between neighbouring ages (\eqn{\rho^{|i - j|}}). Default `0`.
 #' @param bias.cor Bias correction: `0` (default) none, the median of the
@@ -310,6 +311,9 @@ mu_conv <- function(mu, sd) log(mu) - 0.5 * log(1 + ((sd^2)/(mu^2)))
 #' @param hist Noise of the previous time step (natural scale) that the
 #'   auto-correlated series continues from; `NULL` (default) starts the
 #'   series in its stationary distribution.
+#' @param cor With `mv = TRUE`, the correlation matrix between the columns
+#'   instead of \eqn{\rho^{|i - j|}}, e.g. 1 between the ages of a plus
+#'   group, so that they get the same deviate. Default `NULL`.
 #'
 #' @details With `rho > 0`, the log noise is an AR(1) process around the
 #'   log-scale mean (`bias.cor`) with stationary standard deviation `sd`
@@ -338,7 +342,8 @@ gen_noise <- function(n,
                       dat = NULL,
                       by.asmax = FALSE,
                       by.length = FALSE,
-                      hist = NULL) {
+                      hist = NULL,
+                      cor = NULL) {
 
     if(mv){
         ## multivariate noise
@@ -353,14 +358,21 @@ gen_noise <- function(n,
                 amax <- dat$amax + 1
             }
         }
+      if(!(length(sd) %in% c(1, amax)))
+          stop("sd has ", length(sd), " values; with mv = TRUE it needs one or one per column (", amax, ").")
       ## no noise: all ones, after the draws MASS::mvrnorm() would make, so
       ## that the random stream (and every later draw) stays the same
-      if(sd == 0){
+      if(all(sd == 0)){
           stats::rnorm(amax * n)
           return(matrix(1, n, amax))
       }
-      ## covariance matrix
-      Sigma <- rho^abs(outer(seq_len(amax), seq_len(amax), "-")) * sd^2
+      ## covariance matrix (sd per column: rho^|i-j| sd_i sd_j)
+      sd <- rep(sd, length.out = amax)
+      if(is.null(cor)){
+          cor <- rho^abs(outer(seq_len(amax), seq_len(amax), "-"))
+      }else if(!is.matrix(cor) || any(dim(cor) != amax))
+          stop("cor has to be a ", amax, " x ", amax, " correlation matrix.")
+      Sigma <- cor * outer(sd, sd)
 
       ## mean vector for lognormal bias correction
       mu <- rep(0, amax)
@@ -412,6 +424,97 @@ gen_noise <- function(n,
         }
     }
     return(res)
+}
+
+
+#' The noise of one survey or catch season
+#'
+#' @description `set$noise$time$ImvA` and `set$noise$rep$ImvA` (noise of
+#'   the survey indices at age) and `set$noise$time$CmvA` (noise of the
+#'   catch at age) are a vector `c(sd, rho, bias.cor)`, or a
+#'   `list(sd, rho, bias.cor, cor)` with one `sd` per age (0 to `amax`) or a
+#'   matrix of them (years x ages: row `y` for year `y`, the last row for
+#'   later years) and optionally `cor`, the correlation between the ages
+#'   (see [gen_noise()]); or a list with one such element per survey
+#'   (`ImvA`) or per season of the catch at age per season (`CmvA`, only
+#'   over time and with `dat$catchSeasons == dat$ns`).
+#'
+#' @param v the noise setting
+#' @param i the survey or season
+#' @param what the noise, for the error message
+#'
+#' @return A list with `sd` (one value, one per age or a matrix), `rho`,
+#'   `bias.cor` and `cor` (`NULL`: \eqn{\rho^{|i - j|}}).
+#'
+#' @keywords internal
+noise_spec <- function(v, i = 1, what = "ImvA"){
+    if(is_noise_list(v)){
+        if(length(v) < i)
+            stop("The noise ", what, " has ", length(v), " elements; it needs one per ",
+                 if(what == "CmvA") "season." else "survey.")
+        v <- v[[i]]
+    }
+    if(is.list(v))
+        return(list(sd = v$sd, rho = if(is.null(v$rho)) 0 else v$rho,
+                    bias.cor = if(is.null(v$bias.cor)) 0 else v$bias.cor,
+                    cor = v$cor))
+    list(sd = v[1], rho = v[2], bias.cor = v[3], cor = NULL)
+}
+
+#' Is a noise setting a list with one element per survey or season?
+#' @param v a noise setting, see [noise_spec()]
+#' @return logical
+#' @keywords internal
+is_noise_list <- function(v) is.list(v) && is.null(v$sd)
+
+#' Multivariate noise at age from a noise specification
+#'
+#' @description Draws [gen_noise()] with `mv = TRUE` (one column per age)
+#'   for the years `yrs` from a specification of [noise_spec()]: with a
+#'   matrix `sd`, row by row with the `sd` of each year (all at once if they
+#'   are the same, so that the random stream is that of a vector `sd`).
+#'
+#' @param n number of rows
+#' @param sp specification, see [noise_spec()]
+#' @param dat data list
+#' @param yrs absolute years of the rows (for a matrix `sd`)
+#' @param hist noise of the previous year
+#'
+#' @return matrix with `n` rows
+#'
+#' @keywords internal
+mv_noise <- function(n, sp, dat, yrs = seq_len(n), hist = NULL){
+    sd <- sp$sd
+    if(is.matrix(sd)){
+        rows <- sd[pmin(yrs, nrow(sd)), , drop = FALSE]
+        if(nrow(unique(rows)) > 1)
+            return(do.call(rbind, lapply(seq_len(n), function(j)
+                matrix(gen_noise(1, rows[j, ], sp$rho, bias.cor = sp$bias.cor,
+                                 mv = TRUE, dat = dat, cor = sp$cor), nrow = 1))))
+        sd <- rows[1, ]
+    }
+    gen_noise(n, sd, sp$rho, bias.cor = sp$bias.cor, mv = TRUE, dat = dat,
+              by.asmax = FALSE, hist = hist, cor = sp$cor)
+}
+
+#' Is a noise setting non-zero?
+#' @param v a noise setting, see [noise_spec()]
+#' @return logical
+#' @keywords internal
+noise_active <- function(v){
+    if(is_noise_list(v)) return(any(vapply(v, noise_active, logical(1))))
+    any(noise_spec(v)$sd != 0)
+}
+
+#' Switch a noise setting off
+#' @param v a noise setting, see [noise_spec()]
+#' @return the setting with all standard deviations 0
+#' @keywords internal
+noise_off <- function(v){
+    if(is_noise_list(v)) return(lapply(v, noise_off))
+    if(is.list(v)){ v$sd <- 0 * v$sd; return(v) }
+    if(is.numeric(v) && length(v) >= 1) v[1] <- 0
+    v
 }
 
 
@@ -593,12 +696,22 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
                                  hist = tail(hist.errs$eI[[i]],1))
         }
     }
-    if(is.null(eCmvA) || all(is.na(eCmvA)))
-        eCmvA <- gen_noise(n, noise$CmvA[1], noise$CmvA[2],
-                           bias.cor = noise$CmvA[3],
-                           mv = TRUE, dat = dat,
-                           by.asmax = FALSE,
-                           hist = tail(hist.errs$eCmvA,1))
+    ## absolute years of the rows (for an sd per year, see noise_spec())
+    yrs <- if(is.null(hist.errs$eCmvA)) x else nrow(hist.errs$eCmvA) + seq_len(n)
+    if(rep) yrs <- rep(1, n)
+    if(is.null(eCmvA) || all(is.na(eCmvA))){
+        ## one element per season: for the catch at age per season
+        ## (caas_errs()); the annual noise is then not used (the annual
+        ## catch at age is the sum of the seasons) and drawn with the first
+        if(is_noise_list(noise$CmvA)){
+            if(rep)
+                stop("set$noise$rep$CmvA cannot have one element per season.")
+            if(!(dat$ns > 1 && isTRUE(dat$catchSeasons == dat$ns)))
+                stop("set$noise$time$CmvA has one element per season, but the catches are not observed per season (dat$catchSeasons == dat$ns).")
+        }
+        eCmvA <- mv_noise(n, noise_spec(noise$CmvA, 1, "CmvA"), dat, yrs,
+                          hist = tail(hist.errs$eCmvA,1))
+    }
     if((is.null(eCmvL) || all(is.na(eCmvL))) &&
        !is.null(dat$plba))
         eCmvL <- gen_noise(n, noise$CmvL[1], noise$CmvL[2],
@@ -609,11 +722,8 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
     if(is.null(eImvA) || all(is.na(eImvA))){
         eImvA <- list()
         for(i in 1:nsurv){
-            eImvA[[i]] <- gen_noise(n, noise$ImvA[1], noise$ImvA[2],
-                                    bias.cor = noise$ImvA[3],
-                                    mv = TRUE, dat = dat,
-                                    by.asmax = FALSE,
-                                    hist = tail(hist.errs$eImvA[[i]],1))
+            eImvA[[i]] <- mv_noise(n, noise_spec(noise$ImvA, i), dat, yrs,
+                                   hist = tail(hist.errs$eImvA[[i]],1))
         }
     }
 
@@ -696,7 +806,8 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
 #' @description `caas_errs()` returns the noise over time of the catch at
 #'   age per season (`obs$obsCAS`), `errs$time$eCmvAS`: a list with one
 #'   matrix (years x ages) per season, each drawn like `eCmvA`
-#'   (`set$noise$time$CmvA`), independently between the seasons. Only with
+#'   (`set$noise$time$CmvA`, or its element for the season, see
+#'   [noise_spec()]), independently between the seasons. Only with
 #'   catches observed per season (`dat$catchSeasons == dat$ns`, `ns > 1`);
 #'   otherwise `NULL`.
 #'
@@ -725,9 +836,9 @@ caas_errs <- function(dat, set, x, hist = NULL){
            all(x <= nrow(given[[s]])))
             e <- given[[s]][x, , drop = FALSE]
         if(is.null(e) || all(is.na(e))){
-            e <- gen_noise(length(x), noise[1], noise[2], bias.cor = noise[3],
-                           mv = TRUE, dat = dat, by.asmax = FALSE,
-                           hist = if(is.null(past)) NULL else utils::tail(past[[s]], 1))
+            yrs <- if(is.null(past)) x else nrow(past[[s]]) + seq_along(x)
+            e <- mv_noise(length(x), noise_spec(noise, s, "CmvA"), dat, yrs,
+                          hist = if(is.null(past)) NULL else utils::tail(past[[s]], 1))
             e <- matrix(e, nrow = length(x))
         }
         if(is.null(past)) e else rbind(past[[s]], e)
@@ -1001,7 +1112,8 @@ est_productivity <- function(dat, set = NULL, stochastic = TRUE,
     res <- structure(list(meds = meds, means = means, lo = lo, up = up,
                           blims = blims,
                           blim = vapply(blims, stats::median, numeric(1)),
-                          year = conds$year, stochastic = nrep > 1,
+                          year = conds$year, yoff = year_off(dat),
+                          stochastic = nrep > 1,
                           nrep = nrep, prob = prob,
                           ests = meds),
                      class = "iamse.prod")
@@ -1596,7 +1708,11 @@ rec_func <- function(h, SSBPR0, SSB,  R0 = 1e6, method = "bevholt", bp = 0,
     }else if(method == "average"){
         rec <- rep(R0, length(SSB))
     }else if(method == "hockey-stick"){
-        rec <- ifelse(SSB > bp, R0, SSB * R0/bp)
+        ## comparisons throw on RTMB's advector (condition_on_*()): there
+        ## min(SSB, bp) = (SSB + bp - |SSB - bp|) / 2
+        rec <- if(inherits(SSB, "advector"))
+                   (SSB + bp - abs(SSB - bp)) / 2 * R0/bp
+               else ifelse(SSB > bp, R0, SSB * R0/bp)
     }else if(method == "bent-hyperbola"){  ## Watts-Bacon bent hyperbola
         rec <- beta * (SSB + sqrt(bp^2 + (gamma^2)/4) - sqrt((SSB-bp)^2 + (gamma^2)/4))
     }else if(method == "bevholt2"){
@@ -2310,4 +2426,43 @@ burnin_years <- function(burnin, no.eq){
     if(!is.numeric(burnin) || burnin < 0)
         stop("set$burnin has to be NA or a non-negative number.")
     as.integer(round(burnin))
+}
+
+
+## calendar years: the year labels of obs are y + year_off(dat), with
+## dat$startYear the calendar year of year 1 (0 for old data lists)
+year_off <- function(dat) if(is.null(dat$startYear)) 0 else dat$startYear - 1
+
+## add yoff to the year labels (row names) and the times of obs (init_pop())
+label_years <- function(obs, yoff){
+    if(yoff == 0) return(obs)
+    rn <- function(m){
+        if(is.matrix(m) && !is.null(rownames(m)))
+            rownames(m) <- as.character(as.numeric(rownames(m)) + yoff)
+        m
+    }
+    for(nm in c("obsCA", "obsCL", "obsMAA", "propMature", "WAAs", "WAAc",
+                "propFemale", "landFrac"))
+        if(!is.null(obs[[nm]])) obs[[nm]] <- rn(obs[[nm]])
+    for(nm in c("obsCAS", "obsMAAS", "WAAsS", "WAAcS", "propMatureS",
+                "obsIA", "obsIL"))
+        if(is.list(obs[[nm]])) obs[[nm]][] <- lapply(obs[[nm]], rn)
+    sh <- function(x) if(is.null(x)) x else x + yoff
+    obs$timeC <- sh(obs$timeC)
+    obs$timeE <- sh(obs$timeE)
+    if(is.list(obs$timeI)) obs$timeI[] <- lapply(obs$timeI, sh) else obs$timeI <- sh(obs$timeI)
+    obs
+}
+
+
+## the conditioning functions: the first historic year is the first matched
+## assessment year
+set_start_year <- function(dat, year1, verbose = TRUE){
+    year1 <- floor(as.numeric(year1))
+    if(length(year1) != 1 || !is.finite(year1)) return(dat)
+    old <- year_off(dat) + 1
+    if(old != year1 && old != 1 && verbose)
+        message("dat$startYear (", old, ") set to the first matched assessment year (", year1, ").")
+    dat$startYear <- year1
+    dat
 }

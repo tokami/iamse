@@ -642,6 +642,10 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
                 propFemale = propFemale,
                 landFrac = landFrac)
 
+    ## year labels and times: calendar years (dat$startYear)
+    yoff <- year_off(dat)
+    obs <- label_years(obs, yoff)
+
     atti <- attributes(obs$obsCA)
     for(j in 1:length(atti$dimnames)){
         maxi <- max(nchar(atti$dimnames[[j]]))
@@ -674,7 +678,7 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
 
 
     ## samples of n fish of the compositions (set$sampling)
-    obs <- sample_obs(obs, set, errs$time[["eS"]])
+    obs <- sample_obs(obs, set, errs$time[["eS"]], yoff = yoff)
 
     ## return
     out <- NULL
@@ -735,6 +739,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     ny <- nrow(hist$TSB)
     y <- ny + 1
     ysim <- y - dat$ny
+    yoff <- year_off(dat)   ## year labels of obs: calendar years
     ns <- dat$ns
     s1vec <- dat$s1vec
     as2a <- dat$as2a
@@ -762,14 +767,14 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
         obs$obsIA[[i]] <- rbind(obs$obsIA[[i]],
                                 q[i] * sum_at_age(NAAsurv * selIi, as2a) *
                                 errs$time$eImvA[[i]][y,] * errs$rep$eImvA[[i]])
-        rownames(obs$obsIA[[i]])[nrow(obs$obsIA[[i]])] <- as.character(y)
+        rownames(obs$obsIA[[i]])[nrow(obs$obsIA[[i]])] <- as.character(y + yoff)
         if(lenobs && !is.null(obs$obsIL) && !is.null(errs$time$eImvL[[i]])){
             obs$obsIL[[i]] <- rbind(obs$obsIL[[i]],
                                     as.numeric(q[i] * (NAAsurv * selIi * errs$time$eImvL[[i]][y,] *
                                                        as.numeric(errs$rep$eImvL[[i]])) %*% survey_plba(dat, i)))
-            rownames(obs$obsIL[[i]])[nrow(obs$obsIL[[i]])] <- as.character(y)
+            rownames(obs$obsIL[[i]])[nrow(obs$obsIL[[i]])] <- as.character(y + yoff)
         }
-        sample_obs(obs, set, errs$time[["eS"]], year = y, what = c("IL", "IA"), surveys = i)
+        sample_obs(obs, set, errs$time[["eS"]], year = y, yoff = yoff, what = c("IL", "IA"), surveys = i)
     }
     idxS <- rep(0, nsurv)
     if(all(!is.na(dat$surveyTimes))){
@@ -970,7 +975,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                         obs$obsI[[idxi[i]]] <-
                             c(obs$obsI[[idxi[i]]], q[idxi[i]] * sum(ESBsurv)^beta[idxi[i]] * errs$time$eI[[idxi[i]]][y] * errs$rep$eI[[idxi[i]]])
                         if(is.null(obs$timeI[[idxi[i]]])){
-                            timeIi <- ny-nyI[idxi[i]]+1
+                            timeIi <- ny-nyI[idxi[i]]+1 + yoff
                         }else timeIi <- floor(utils::tail(obs$timeI[[idxi[i]]],1))
                         obs$timeI[[idxi[i]]] <-
                             c(obs$timeI[[idxi[i]]], timeIi + 1 + dat$surveyTimes[idxi[i]])
@@ -1141,7 +1146,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                         obs$obsI[[idxi[i]]] <-
                             c(obs$obsI[[idxi[i]]], q[idxi[i]] * sum(ESBsurv)^beta[idxi[i]] * errs$time$eI[[idxi[i]]][y] * errs$rep$eI[[idxi[i]]])
                         if(is.null(obs$timeI[[idxi[i]]])){
-                            timeIi <- ny-nyI[idxi[i]]+1
+                            timeIi <- ny-nyI[idxi[i]]+1 + yoff
                         }else timeIi <- floor(utils::tail(obs$timeI[[idxi[i]]],1))
                         obs$timeI[[idxi[i]]] <-
                             c(obs$timeI[[idxi[i]]], timeIi + 1 + dat$surveyTimes[idxi[i]])
@@ -1176,7 +1181,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
             obs$obsC <- c(obs$obsC, sum(CW[y,]) *
                                     errs$time$eC[y] * errs$rep$eC)
             if(!is.null(obs$timeC))
-                timeCi <- utils::tail(obs$timeC,1) else timeCi <- ny-nyC+1
+                timeCi <- utils::tail(obs$timeC,1) else timeCi <- ny-nyC+1 + yoff
             obs$timeC <- c(obs$timeC, timeCi + 1)
             ## catch observations at age (SAM, SMS)
             obs$obsCA <- rbind(obs$obsCA, sum_at_age(apply(CAA, 1, sum), as2a) * errs$time$eCmvA[y,] * as.numeric(errs$rep$eCmvA))
@@ -1187,8 +1192,8 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
             obs$obsC <- c(obs$obsC, CW[y,] *
                                     errs$time$eC[y] * errs$rep$eC)
             if(!is.null(obs$timeC))
-                timeCi <- floor(utils::tail(obs$timeC,1)) else timeCi <- ny-nyC+1
-            obs$timeC <- c(obs$timeC, timeCi + 1 + rep(seasonStart, ny))
+                timeCi <- floor(utils::tail(obs$timeC,1)) else timeCi <- ny-nyC+1 + yoff
+            obs$timeC <- c(obs$timeC, timeCi + 1 + seasonStart)
             ## catch observations at age (SAM, SMS): per season (noise of
             ## its own), the annual ones are their sum
             if(!is.null(obs$obsCAS)){
@@ -1214,13 +1219,13 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
         if(is.numeric(nyE)){
             if(nsE == 1){
                 obs$obsE <- c(obs$obsE, sum(FM[y,]) * qE * errs$time$eE[y] * errs$rep$eE)
-                if(!is.null(obs$timeE)) timeEi <- utils::tail(obs$timeE,1) else timeEi <- ny-nyE+1
+                if(!is.null(obs$timeE)) timeEi <- utils::tail(obs$timeE,1) else timeEi <- ny-nyE+1 + yoff
                 obs$timeE <- c(obs$timeE, timeEi + 1)
             }else if(nsE == ns){
                 obs$obsE <- c(obs$obsE, FM[y,] * qE * errs$time$eE[y] * errs$rep$eE)
                 if(!is.null(obs$timeE))
-                    timeEi <- floor(utils::tail(obs$timeE,1)) else timeEi <- ny-nyE+1
-                obs$timeE <- c(obs$timeE, timeEi + 1 + rep(seasonStart, ny))
+                    timeEi <- floor(utils::tail(obs$timeE,1)) else timeEi <- ny-nyE+1 + yoff
+                obs$timeE <- c(obs$timeE, timeEi + 1 + seasonStart)
             }else{
                 stop("Effort observation seasons and operating model seasons do not match. Not yet implemented!")
             }
@@ -1231,7 +1236,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
         if(nsC > 1) writeLines("Set dat$ns to > 1 for seasonal catches. Generating annual catches!")
         obs$obsC <- c(obs$obsC, sum(CW[y,]) *
                                 errs$time$eC[y] * errs$rep$eC)
-        if(!is.null(obs$timeC)) timeCi <- utils::tail(obs$timeC,1) else timeCi <- ny-nyC+1
+        if(!is.null(obs$timeC)) timeCi <- utils::tail(obs$timeC,1) else timeCi <- ny-nyC+1 + yoff
         obs$timeC <- c(obs$timeC, timeCi + 1)
         ## catch observations at age (SAM, SMS)
         obs$obsCA <- rbind(obs$obsCA, sum_at_age(CAA, as2a) * errs$time$eCmvA[y,] * as.numeric(errs$rep$eCmvA))
@@ -1242,46 +1247,46 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
         if(is.numeric(nyE)){
             if(nsE > 1) writeLines("Set dat$ns to > 1 for seasonal effort data. Generating annual effort observations!")
             obs$obsE <- c(obs$obsE, sum(FM[y,]) * qE * errs$time$eE[y] * errs$rep$eE)
-            if(!is.null(obs$timeE)) timeEi <- utils::tail(obs$timeE,1) else timeEi <- ny-nyE+1
+            if(!is.null(obs$timeE)) timeEi <- utils::tail(obs$timeE,1) else timeEi <- ny-nyE+1 + yoff
             obs$timeE <- c(obs$timeE, timeEi + 1)
         }
     }
-    rownames(obs$obsCA)[nrow(obs$obsCA)] <- as.character(y)
+    rownames(obs$obsCA)[nrow(obs$obsCA)] <- as.character(y + yoff)
     if(lenobs){
-        rownames(obs$obsCL)[nrow(obs$obsCL)] <- as.character(y)
+        rownames(obs$obsCL)[nrow(obs$obsCL)] <- as.character(y + yoff)
     }
 
     ## natural mortality
     obs$obsMAA <- rbind(obs$obsMAA, y = obsMAAtmp)
-    rownames(obs$obsMAA)[nrow(obs$obsMAA)] = as.character(y)
+    rownames(obs$obsMAA)[nrow(obs$obsMAA)] = as.character(y + yoff)
 
     ## proportion mature
     obs$propMature <- rbind(obs$propMature,
                             matrix(mean_at_age(dat$mat, dat$as2a),
                                    1, amax, byrow = TRUE))
-    rownames(obs$propMature)[nrow(obs$propMature)] = as.character(y)
+    rownames(obs$propMature)[nrow(obs$propMature)] = as.character(y + yoff)
 
     ## mean stock weight
     tmp <- sapply(year,
                   function(x) mean_at_age(last_col(weight), dat$as2a)) ## weight[,x]
     WAAs <- t(tmp)
     obs$WAAs <- rbind(obs$WAAs, matrix(WAAs, 1, amax, byrow = TRUE))
-    rownames(obs$WAAs)[nrow(obs$WAAs)] = as.character(y)
+    rownames(obs$WAAs)[nrow(obs$WAAs)] = as.character(y + yoff)
 
     ## mean catch weight
     tmp <- sapply(year,
                   function(x) mean_at_age(last_col(weightF), dat$as2a)) ## weightF[,x]
     WAAc <- t(tmp)
     obs$WAAc <- rbind(obs$WAAc, matrix(WAAc, 1, amax, byrow = TRUE))
-    rownames(obs$WAAc)[nrow(obs$WAAc)] = as.character(y)
+    rownames(obs$WAAc)[nrow(obs$WAAc)] = as.character(y + yoff)
 
     ## proportion females
     obs$propFemale <- rbind(obs$propFemale, matrix(0.0, 1, amax))
-    rownames(obs$propFemale)[nrow(obs$propFemale)] <- as.character(y)
+    rownames(obs$propFemale)[nrow(obs$propFemale)] <- as.character(y + yoff)
 
     ## landing fraction
     obs$landFrac = rbind(obs$landFrac, matrix(1.0, 1, amax))
-    rownames(obs$landFrac)[nrow(obs$landFrac)] <- as.character(y)
+    rownames(obs$landFrac)[nrow(obs$landFrac)] <- as.character(y + yoff)
 
     ## per season (with seasonal catches)
     if(!is.null(obs$obsCAS)){
@@ -1289,7 +1294,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
             x <- at_seasons(x, ns, dat$asmax, spawning)
             for(s in seq_along(l)){
                 l[[s]] <- rbind(l[[s]], x[,s])
-                rownames(l[[s]])[nrow(l[[s]])] <- as.character(y)
+                rownames(l[[s]])[nrow(l[[s]])] <- as.character(y + yoff)
             }
             l
         }
@@ -1317,10 +1322,10 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     out$tacs <- tacs
     ## the catch compositions of the year: named by year, samples of n fish
     for(nm in c("obsCA", "obsCL"))
-        if(!is.null(obs[[nm]])) rownames(obs[[nm]])[nrow(obs[[nm]])] <- as.character(y)
+        if(!is.null(obs[[nm]])) rownames(obs[[nm]])[nrow(obs[[nm]])] <- as.character(y + yoff)
     for(s in seq_along(obs$obsCAS))
-        rownames(obs$obsCAS[[s]])[nrow(obs$obsCAS[[s]])] <- as.character(y)
-    obs <- sample_obs(obs, set, errs$time[["eS"]], year = y, what = c("CL", "CA"))
+        rownames(obs$obsCAS[[s]])[nrow(obs$obsCAS[[s]])] <- as.character(y + yoff)
+    obs <- sample_obs(obs, set, errs$time[["eS"]], year = y, yoff = yoff, what = c("CL", "CA"))
     out$errs <- errs
     out$obs <- obs
     out$tacs <- tacs

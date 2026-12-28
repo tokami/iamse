@@ -42,6 +42,10 @@ test_that("smsr_data() turns the observations into smsR's input", {
     expect_equal(smsr_data(o2)$Surveyobs, df$Surveyobs)
     ## conf overrides the defaults
     expect_equal(smsr_data(o, conf = list(Fmaxage = 5))$Fmaxage, 5)
+    ## list elements are replaced, not merged; NULL gives smsR's default
+    sd <- list(c(0, 1, 2), c(1, 2, 3))[seq_along(o$obsIA)]
+    ## (smsR adjusts the groups to the ages of a survey)
+    expect_equal(smsr_data(o, conf = list(surveySD = sd))$surveySD[[1]], c(0, 1, 2))
 })
 
 test_that("smsR fits the simulated stock; targets and conditioning", {
@@ -174,6 +178,50 @@ test_that("smsr_data() builds a seasonal model; ages before recruitment move up"
                  as.numeric(c(o$WAAsS[[1]][5, 1:(na - 2)], o$WAAsS[[1]][5, na])))
     ## the annual model is still available
     expect_equal(smsr_data(o, seasonal = FALSE)$nseason, 1)
+    ## data lag: the catch of the last year only up to season endFseason
+    dl <- smsr_data(o, conf = list(endFseason = 1))
+    expect_true(all(dl$Catchobs[, 20, 2] == -1))
+    expect_equal(dl$Catchobs[, -20, ], df$Catchobs[, -20, ])
+    expect_equal(dl$Catchobs[, 20, 1], df$Catchobs[, 20, 1])
+    expect_equal(unname(dl$nocatch[20, ]), c(1, 0))
+    expect_true(all(dl$nocatch[-20, ] == 1))
+    expect_equal(dl$endFseason, 1)
+    expect_error(smsr_data(o, conf = list(endFseason = 3)), "endFseason")
+    expect_error(def_hcr_smsr(parms.fun = 1), "parms.fun")
+})
+
+test_that("smsr_data() collapses the oldest ages into a plus group", {
+    skip_if_not_installed("smsR")
+    s <- smsr.seas(spawning = c(0, 1), ny = 20)
+    o <- s$pop$obs
+    full <- smsr_data(o)
+    na <- dim(full$Catchobs)[1]
+    pg <- 3
+    df <- smsr_data(o, plusgroup = pg)
+    i <- seq_len(pg)               ## ages 0 to pg - 1
+    ip <- (pg + 1):na              ## ages of the plus group
+    expect_equal(as.numeric(df$age), 0:pg)
+    expect_equal(dim(df$Catchobs), c(pg + 1, 20, 2))
+    pos <- function(x) pmax(x, 0)
+    ## numbers: the plus group is the sum, the other ages unchanged
+    expect_equal(df$Catchobs[i, , ], full$Catchobs[i, , ])
+    expect_equal(df$Catchobs[pg + 1, , ], apply(pos(full$Catchobs[ip, , ]), 2:3, sum))
+    expect_equal(df$Surveyobs[pg + 1, 5, 1], sum(pos(full$Surveyobs[ip, 5, 1])))
+    ## catch weight: weighted by the catch numbers, so the catch biomass of
+    ## the plus group is kept
+    w <- pos(full$Catchobs[ip, 5, 2])
+    expect_equal(df$weca[pg + 1, 5, 2], sum(full$weca[ip, 5, 2] * w) / sum(w))
+    yy <- seq_len(20)  ## smsR adds a year to the weights
+    expect_equal(sum(pos(df$Catchobs) * df$weca[, yy, ]),
+                 sum(pos(full$Catchobs) * full$weca[, yy, ]))
+    ## no change at the oldest age; errors
+    expect_equal(smsr_data(o, plusgroup = na - 1)$Catchobs, full$Catchobs)
+    expect_error(smsr_data(o, plusgroup = na), "older")
+    expect_error(smsr_data(o, plusgroup = 1), "at least 2")
+    expect_error(def_hcr_smsr(plusgroup = 2.5), "at least 2")
+    ## annual model
+    expect_equal(dim(smsr_data(o, seasonal = FALSE, plusgroup = pg)$Catchobs),
+                 c(pg + 1, 20, 1))
 })
 
 test_that("a seasonal smsR fit recovers the truth; seasonal forecast", {
@@ -195,6 +243,36 @@ test_that("a seasonal smsR fit recovers the truth; seasonal forecast", {
     expect_true(is.finite(sq$TAC) && sq$TAC > 0)
     expect_equal(smsr_forecast(fit, "f", Ftarget = sq$F)$TAC, sq$TAC, tolerance = 1e-8)
     expect_equal(smsr_forecast(fit, "f", Ftarget = 0)$TAC, 0)
+
+    ## F as Fbar over Fbarage: the status quo is the F target at the last
+    ## year's Fbar; the escapement F is capped in Fbar
+    df <- fit$dat
+    sv <- summary(fit$reps)
+    lf <- sv[rownames(sv) == "logF0", 1]
+    fs <- exp(lf); fs[lf == 0] <- 0
+    fa <- rowSums(array(fs, c(df$nage, df$nyears, df$nseason))[, df$nyears, ])
+    fa[df$age < df$Fminage] <- 0
+    fbar <- mean(fa[df$age >= df$Fbarage[1] & df$age <= df$Fbarage[2]])
+    sqb <- smsr_forecast(fit, "sq", Fscale = "fbar")
+    expect_equal(sqb$F, fbar)
+    expect_equal(sqb$TAC, sq$TAC)
+    expect_equal(smsr_forecast(fit, "f", Ftarget = fbar, Fscale = "fbar")$TAC, sq$TAC,
+                 tolerance = 1e-8)
+    f0 <- smsr_forecast(fit, "f", Ftarget = 0)
+    es <- smsr_forecast(fit, "escape", Btarget = 0.5 * f0$SSB, Fcap = 0.5 * fbar,
+                        Fscale = "fbar")
+    expect_lte(es$F, 0.5 * fbar + 1e-6)
+    ## recruitment years relative to the last assessment year
+    ly <- df$years[df$nyears]
+    expect_equal(smsr_forecast(fit, "sq", rec.years = -3:-1)$TAC,
+                 smsr_forecast(fit, "sq", rec.years = ly - 3:1)$TAC)
+    expect_error(smsr_forecast(fit, "sq", rec.years = 1800), "rec.years")
+    ## catch weights of the forecast: the mean of the last years
+    fit3 <- fit
+    fit3$dat$weca[, df$nyears + 1, ] <-
+        apply(df$weca[, df$nyears - 2:0, , drop = FALSE], c(1, 3), mean)
+    expect_equal(smsr_forecast(fit, "sq", weca.years = 3)$TAC,
+                 smsr_forecast(fit3, "sq")$TAC)
 })
 
 test_that("def_hcr_smsr() fits the seasonal model in run_mse()", {

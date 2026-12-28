@@ -53,6 +53,7 @@ test_that("condition_on_sam() fits, and run_mse()'s history reproduces it", {
     expect_true(all(res$conv$converged))
     expect_length(res$dat$sel, dat$ny)
     expect_true(res$dat$fixProcs)
+    expect_equal(res$dat$startYear, obs$years[1])
 
     ## the fit follows SAM's spawning biomass (level by R0) and F, and
     ## recovers the true F; the fitted recruitment follows the true one
@@ -86,6 +87,27 @@ test_that("faa_sel() maps SAM's ages onto the age-season groups", {
     expect_equal(sel[[1]], c(0, 0, 0.2, 0.2, 0.8, 0.8, 1, 1, 1, 1))
     expect_equal(faa_sel(faa, 1:3, dat, mean = TRUE)[[1]],
                  c(0, 0, 0.35, 0.35, 0.65, 0.65, 1, 1, 1, 1))
+})
+
+test_that("faa_sel() with seasonal F gives the assessment's F at age and season", {
+    dat <- check_dat(list(ns = 2, amax = 4, Linf = 50, K = 0.4, M = 0.3,
+                          spawning = c(0, 1)), verbose = FALSE)
+    ## ages 0-2, 2 years, 2 seasons; age 0 fished only in season 2
+    faas <- array(c(0, 0.3, 0.6,  0, 0.5, 0.4,
+                    0.2, 0.3, 0.6,  0.1, 0.1, 0.8), c(3, 2, 2))
+    faas <- aperm(faas, c(2, 1, 3))          ## years x ages x seasons
+    faa <- apply(faas, c(1, 2), sum)
+    sel <- faa_sel(faa, 0:2, dat, faas = faas)
+    cs <- dat$as2c                           ## spawning in season 2
+    a <- pmin(dat$as2a, 3)
+    for(y in 1:2){
+        Fy <- max(faa[y, ])
+        expect_equal(Fy / dat$ns * sel[[y]], faas[cbind(y, a, cs)])
+    }
+    expect_true(any(unlist(sel) > 1))
+    ## annual F as before
+    expect_equal(faa_sel(faa, 0:2, dat)[[1]],
+                 rep(faa[1, ] / max(faa[1, ]), each = 2)[c(1:6, 5, 6, 5, 6)])
 })
 
 test_that("rules print with stockassessment loaded (it has its own print.hcr)", {

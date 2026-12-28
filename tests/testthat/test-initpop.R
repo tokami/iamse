@@ -147,3 +147,16 @@ test_that("the default burn-in is none with an equilibrium start, 500 without", 
     expect_equal(init_pop(h0$dat, h0$set, verbose = FALSE)$TSBfinal,
                  init_pop(h1$dat, h1$set, verbose = FALSE)$TSBfinal)
 })
+
+test_that("the hockey stick can be taped by RTMB and gives the same values", {
+    skip_if_not_installed("RTMB")
+    ssb <- c(0.2, 0.9, 1, 1.7, 5)
+    num <- rec_func(SSB = ssb, R0 = 10, method = "hockey-stick", bp = 1)
+    f <- function(p) sum(rec_func(SSB = exp(p$x), R0 = 10,
+                                  method = "hockey-stick", bp = 1))
+    obj <- RTMB::MakeADFun(f, list(x = log(ssb)), silent = TRUE)
+    expect_equal(obj$fn(log(ssb)), sum(num))
+    ## slope R0 / bp below the breakpoint, 0 above, per unit of log SSB
+    expect_equal(as.numeric(obj$gr(log(ssb)))[c(1, 2, 4, 5)],
+                 c(10 * ssb[1:2], 0, 0))
+})

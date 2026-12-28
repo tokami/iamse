@@ -31,7 +31,13 @@ the stock-recruitment function, \code{Mat} maturity, \code{Sel} selectivity, \co
 weight, \code{Imp} implementation of the advice, \code{C} catch observations, \code{I}
 index observations, \code{E} effort observations, and \code{CmvA}, \code{CmvL},
 \code{ImvA}, \code{ImvL} the multivariate noise of the catch and index
-observations at age and length.
+observations at age and length. \code{ImvA} and \code{CmvA} may also be a
+\code{list(sd, rho, bias.cor, cor)} with one \code{sd} per age (0 to \code{amax}) or a
+matrix of them, one row per year, and \code{cor} the correlation between the
+ages (e.g. 1 between the ages of an assessment's plus group); or a list
+with one such element (or vector) per survey (\code{ImvA}) or, for the
+catch at age per season, per season (\code{set$noise$time$CmvA}), see
+\code{\link[=noise_spec]{noise_spec()}}.
 
 Sampling of the compositions: by default the catch and survey
 observations at length and age (\code{obsCL}, \code{obsCA}, \code{obsIL}, \code{obsIA}) are

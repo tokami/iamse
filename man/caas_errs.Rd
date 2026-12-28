@@ -22,7 +22,8 @@ caas_errs(dat, set, x, hist = NULL)
 \code{caas_errs()} returns the noise over time of the catch at
 age per season (\code{obs$obsCAS}), \code{errs$time$eCmvAS}: a list with one
 matrix (years x ages) per season, each drawn like \code{eCmvA}
-(\code{set$noise$time$CmvA}), independently between the seasons. Only with
+(\code{set$noise$time$CmvA}, or its element for the season, see
+\code{\link[=noise_spec]{noise_spec()}}), independently between the seasons. Only with
 catches observed per season (\code{dat$catchSeasons == dat$ns}, \code{ns > 1});
 otherwise \code{NULL}.
 }

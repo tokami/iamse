@@ -89,3 +89,31 @@ test_that("the index has no jump at the start of the projection", {
                          info = paste("ns =", ns, "surveyBeforeRec =", sbr))
     }
 })
+
+test_that("multivariate noise takes one sd per age; a scalar sd is unchanged", {
+    dat <- check_dat(list(ns = 2, amax = 3, weight = rep(1, 8)), verbose = FALSE)
+    set.seed(1); a <- gen_noise(5, 0.3, 0.2, mv = TRUE, dat = dat)
+    set.seed(1); b <- gen_noise(5, rep(0.3, 4), 0.2, mv = TRUE, dat = dat)
+    expect_equal(a, b)
+    set.seed(2)
+    e <- gen_noise(4000, c(0, 0.2, 0.6, 0.4), 0, mv = TRUE, dat = dat)
+    expect_equal(as.numeric(e[, 1]), rep(1, 4000))
+    expect_equal(apply(log(e), 2, sd)[-1], c(0.2, 0.6, 0.4), tolerance = 0.05)
+    expect_error(gen_noise(2, c(0.1, 0.2), mv = TRUE, dat = dat), "one per column")
+})
+
+test_that("survey index noise per survey and age", {
+    set <- check_set()
+    set$noise$time$ImvA <- list(c(0.2, 0, 0),
+                                list(sd = c(0, 0.3, 0.5, 0.5), rho = 0.1, bias.cor = 0))
+    set <- check_set(set)
+    expect_true(is.list(set$noise$time$ImvA))
+    expect_equal(noise_spec(set$noise$time$ImvA, 2)$sd, c(0, 0.3, 0.5, 0.5))
+    expect_equal(noise_spec(set$noise$time$ImvA, 1)$sd, 0.2)
+    expect_true(has_noise(set))
+    z <- zero_noise(set)
+    expect_false(has_noise(z))
+    expect_equal(noise_spec(z$noise$time$ImvA, 2)$sd, rep(0, 4))
+    set$noise$time$ImvA <- list(list(rho = 0))
+    expect_error(check_set(set), "ImvA")
+})

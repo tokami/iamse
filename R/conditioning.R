@@ -532,29 +532,6 @@ get_spict_targets <- function(fit, dat, set = NULL, verbose = TRUE){
 }
 
 
-#' @name zero_noise
-#'
-#' @title Set all noise standard deviations to zero
-#'
-#' @param set settings list
-#'
-#' @return `set` with every noise standard deviation set to zero.
-#'
-#' @keywords internal
-zero_noise <- function(set){
-    for(lev in c("time", "rep")){
-        for(nm in names(set$noise[[lev]])){
-            v <- set$noise[[lev]][[nm]]
-            if(is.numeric(v) && length(v) >= 1){
-                v[1] <- 0
-                set$noise[[lev]][[nm]] <- v
-            }
-        }
-    }
-    set
-}
-
-
 #' @name cond_fit
 #'
 #' @title Fit the historic fishing mortality to an assessment
@@ -667,6 +644,7 @@ cond_fit <- function(dat, set, nrep, logObs, what = c("esb", "ssbs"),
             ret
         }
 
+        ok <- FALSE
         for(k in 1:maxtries){
             jit <- if(k == 1) 0 else stats::rnorm(ny, 0, 0.2 * (k - 1))
             pars <- if(method == "rw")
@@ -900,6 +878,7 @@ condition_on_spict <- function(dat, set = NULL, fit, nrep = 1,
                 "fishing mortality and all relative quantities are unchanged.")
     }
 
+    dat <- set_start_year(dat, obs$years[1], verbose)
     res <- list(FM = FM, errs = errs, esb = esb, cw = cw, ssb = ssb, rec = rec,
                 obs = obs, conv = conv, dat = dat,
                 method = method, target = target,

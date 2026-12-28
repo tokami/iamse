@@ -98,3 +98,19 @@ test_that("set$sampling samples n fish per season", {
     expect_true(all(rowSums(o$obsCAS[[2]]) == 150))
     expect_true(all(rowSums(o$obsCA) == 150))
 })
+
+test_that("the projection adds one time per season to the seasonal catches and effort", {
+    s <- seas.setup()
+    s$dat$nyE <- s$dat$ny; s$dat$effortSeasons <- s$dat$ns
+    dat <- est_ref_levels(s$dat, s$set, stochastic = FALSE)
+    set <- s$set
+    set$nysim <- 3; set$nrep <- 1
+    set$hcr <- list(def_hcr_conscat(set. = set))
+    res <- run_mse(dat, set, verbose = FALSE)
+    o <- res[[1]][[1]]$obs
+    expect_length(o$timeC, length(o$obsC))
+    expect_equal(utils::tail(o$timeC, 2), dat$ny + set$nysim + c(0, 0.5))
+    if(!is.null(o$obsE)) expect_length(o$timeE, length(o$obsE))
+    ## the constant catch rule finds the catch of the last complete year
+    expect_true(all(is.finite(res[[1]][[1]]$tacs$TAC1)))
+})
