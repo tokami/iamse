@@ -130,6 +130,11 @@ Not transferred: SAM's natural mortality, weights and maturity at age,
 and its process error in survival; the catch is not fitted and serves
 as a diagnostic, like in \code{\link[=condition_on_spict]{condition_on_spict()}}. The catch weight
 \code{dat$weightF} stays that of the selectivity of \code{dat}.
+Process error on survival can be simulated with \code{set$noise$time$N}
+(see \code{\link[=check_set]{check_set()}}), with SAM's standard deviation
+\code{exp(fit$pl$logSdLogN)[fit$conf$keyVarLogN + 1]} (its first element is
+that of the recruits, \code{set$noise$time$R}). The history then gets random
+deviations, not those SAM estimated.
 
 Use the result like that of \code{\link[=condition_on_spict]{condition_on_spict()}}:
 

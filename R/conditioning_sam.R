@@ -172,6 +172,11 @@ faa_sel <- function(faa, ages, dat, mean = FALSE, faas = NULL){
 #'   and its process error in survival; the catch is not fitted and serves
 #'   as a diagnostic, like in [condition_on_spict()]. The catch weight
 #'   `dat$weightF` stays that of the selectivity of `dat`.
+#'   Process error on survival can be simulated with `set$noise$time$N`
+#'   (see [check_set()]), with SAM's standard deviation
+#'   `exp(fit$pl$logSdLogN)[fit$conf$keyVarLogN + 1]` (its first element is
+#'   that of the recruits, `set$noise$time$R`). The history then gets random
+#'   deviations, not those SAM estimated.
 #'
 #'   Use the result like that of [condition_on_spict()]:
 #'

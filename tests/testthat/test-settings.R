@@ -16,7 +16,9 @@ test_that("check_set() fills missing noise and replaces malformed noise", {
     slots <- c("R", "F", "M", "H", "R0", "Alpha", "Beta", "Mat", "Sel", "W",
                "Imp", "C", "I", "CmvA", "CmvL", "ImvA", "ImvL", "E")
     for(type in c("time", "rep")){
-        expect_setequal(names(set$noise[[type]]), slots)
+        ## N (noise on the numbers at age) only over time
+        expect_setequal(names(set$noise[[type]]),
+                        c(slots, if(type == "time") "N"))
         for(slot in slots) expect_equal(set$noise[[type]][[slot]], c(0, 0, 0))
     }
 

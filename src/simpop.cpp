@@ -376,6 +376,11 @@ List sim_pop(double logFM, List dat, List set, int out) {
   NumericVector eTimeMat = as<NumericVector>(errsTime["eMat"]);
   NumericVector eTimeSel = as<NumericVector>(errsTime["eSel"]);
   NumericVector eTimeW = as<NumericVector>(errsTime["eW"]);
+  // process noise on the numbers at age (years x ages), only if there is any
+  bool useN = errsTime.containsElementNamed("eN") && !Rf_isNull(errsTime["eN"]);
+  NumericMatrix eTimeN = useN ? as<NumericMatrix>(errsTime["eN"]) : NumericMatrix(0, 0);
+  if(useN && (eTimeN.nrow() < ny || eTimeN.ncol() != amax))
+    stop("set$errs$time$eN needs one row per simulated year and one column per age.");
   //  NumericVector eImp = as<NumericVector>(set["eImp"]);
   List errsRep = as<List>(errs["rep"]);
   double eRepF = as<double>(errsRep["eF"]);
@@ -470,6 +475,11 @@ List sim_pop(double logFM, List dat, List set, int out) {
     MAA = MAA0 * eTimeM(y) * eRepM;
     ZAA = MAA + FAA;
 
+    // process noise on the numbers at age, at the start of the year (as in
+    // init_pop())
+    if(useN){
+      for(int a=0; a<asmax; a++) NAAS(a) = NAAS(a) * eTimeN(y, as2a(a)-1);
+    }
 
     // Seasons
     for(int s=0; s<ns; s++){

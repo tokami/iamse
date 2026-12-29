@@ -27,6 +27,24 @@
 #'   catch at age per season, per season (`set$noise$time$CmvA`), see
 #'   [noise_spec()].
 #'
+#' Process noise on the numbers at age: `set$noise$time$N` is the process
+#'   error on survival of SAM (`stockassessment`),
+#'   \eqn{\log N_{a+1,y+1} = \log N_{a,y} - Z_{a,y} + \eta}. The numbers at
+#'   the start of every year are multiplied by log-normal noise, one value
+#'   per age (since birth) and year, independent between years; the plus
+#'   group gets one value, and so do all growth-type groups of an age. The
+#'   recruits are not affected, their noise is `R` (as in SAM, where they
+#'   have a standard deviation of their own). `c(sd, rho, bias.cor)` has the
+#'   same `sd` for all ages, and `rho` is the correlation between
+#'   neighbouring ages (0 in SAM), not between years. Or, as for `ImvA`, a
+#'   `list(sd, rho, bias.cor, cor)` with one `sd` per age (0 to `amax`), or a
+#'   matrix years x ages. With `bias.cor = 0` the median of the noise is 1,
+#'   so that it adds fish on average (a factor \eqn{\exp(sd^2/2)} per year);
+#'   `bias.cor = 1` keeps the mean survival. The noise can also add fish to
+#'   a cohort. It applies to the history, the projection and the stochastic
+#'   reference points, but not to the equilibrium (or burn-in) the history
+#'   starts from. Only over time: there is no `set$noise$rep$N`.
+#'
 #' Sampling of the compositions: by default the catch and survey
 #'   observations at length and age (`obsCL`, `obsCA`, `obsIL`, `obsIA`) are
 #'   the expected numbers with the log-normal noise above. `set$sampling`
@@ -142,10 +160,15 @@ check_set <- function(set = NULL) {
     if(is.null(set$noise)) set$noise <- list()
     for(type in c("time", "rep")){
         if(is.null(set$noise[[type]])) set$noise[[type]] <- list()
-        for(slot in noise.slots){
+        ## N (process noise on the numbers at age): only over time
+        if(type == "rep" && noise_active(set$noise$rep$N))
+            stop("There is no noise between replicates on the numbers at age (set$noise$rep$N). Use set$noise$time$N, or set$noise$rep$M for natural mortality.")
+        for(slot in c(noise.slots, if(type == "time") "N")){
             val <- set$noise[[type]][[slot]]
             ## ImvA, CmvA: also per age, per survey or season, see noise_spec()
-            if(slot %in% c("ImvA", "CmvA") && is.list(val)){
+            if(slot %in% c("ImvA", "CmvA", "N") && is.list(val)){
+                if(slot == "N" && is.null(val$sd))
+                    stop("set$noise$time$N has to be c(sd, rho, bias.cor) or list(sd, rho, bias.cor, cor).")
                 el <- if(is.null(val$sd)) val else list(val)
                 okel <- vapply(el, function(e)
                     (is.numeric(e) && length(e) == 3) ||

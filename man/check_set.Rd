@@ -39,6 +39,24 @@ with one such element (or vector) per survey (\code{ImvA}) or, for the
 catch at age per season, per season (\code{set$noise$time$CmvA}), see
 \code{\link[=noise_spec]{noise_spec()}}.
 
+Process noise on the numbers at age: \code{set$noise$time$N} is the process
+error on survival of SAM (\code{stockassessment}),
+\eqn{\log N_{a+1,y+1} = \log N_{a,y} - Z_{a,y} + \eta}. The numbers at
+the start of every year are multiplied by log-normal noise, one value
+per age (since birth) and year, independent between years; the plus
+group gets one value, and so do all growth-type groups of an age. The
+recruits are not affected, their noise is \code{R} (as in SAM, where they
+have a standard deviation of their own). \code{c(sd, rho, bias.cor)} has the
+same \code{sd} for all ages, and \code{rho} is the correlation between
+neighbouring ages (0 in SAM), not between years. Or, as for \code{ImvA}, a
+\code{list(sd, rho, bias.cor, cor)} with one \code{sd} per age (0 to \code{amax}), or a
+matrix years x ages. With \code{bias.cor = 0} the median of the noise is 1,
+so that it adds fish on average (a factor \eqn{\exp(sd^2/2)} per year);
+\code{bias.cor = 1} keeps the mean survival. The noise can also add fish to
+a cohort. It applies to the history, the projection and the stochastic
+reference points, but not to the equilibrium (or burn-in) the history
+starts from. Only over time: there is no \code{set$noise$rep$N}.
+
 Sampling of the compositions: by default the catch and survey
 observations at length and age (\code{obsCL}, \code{obsCA}, \code{obsIL}, \code{obsIA}) are
 the expected numbers with the log-normal noise above. \code{set$sampling}

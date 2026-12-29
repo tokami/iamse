@@ -2,6 +2,12 @@
 
 ## New features
 
+* Process noise on the numbers at age, as the process error on survival of
+  SAM: `set$noise$time$N`, `c(sd, rho, bias.cor)` or a
+  `list(sd, rho, bias.cor, cor)` with one `sd` per age (see `check_set()`).
+  It multiplies the numbers at the start of each year, in the history, the
+  projection, the stochastic reference points and the conditioning. Default:
+  none, and the results of such runs do not change.
 * `dat$Fseason`: the seasonal pattern of fishing mortality in the projection
   (one value per calendar season, normalised to a mean of 1; default all 1,
   as before). A TAC is converted to F with this pattern (`get_f()`,

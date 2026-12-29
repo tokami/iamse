@@ -224,6 +224,10 @@ prep_hist <- function(dat, set, errs){
          hy = hy, R0y = R0y, alphay = alphay, betay = betay, eRy = eRy,
          ssbpr0 = ssbpr0, bi = bi, clamp = clamp,
          eF = et$eF * er$eF,
+         ## process noise on the numbers at age (NULL: none), per
+         ## age-season group
+         eN = if(!is.null(et$eN))
+                  lapply(seq_len(ny), function(y) et$eN[y, dat$as2a]),
          idw = init_dist_weights(ns, asmax, indage0, dat$spawning))
 }
 
@@ -322,6 +326,7 @@ sim_hist <- function(pre, FM, eR = NULL){
         recy <- 0
         esby <- 0
         ssby <- 0
+        if(!is.null(pre$eN)) NAAS <- NAAS * pre$eN[[y]]
         ssbsy <- sum(NAAS * weighty * maty * exp(-pzbm * ZAA))
         for(s in 1:ns){
             if(spawning[s] > 0){

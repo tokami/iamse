@@ -25,7 +25,9 @@ A list with one element per process (\code{eF}, \code{eR}, \code{eM}, \code{eH},
 \code{eR0}, \code{eAlpha}, \code{eBeta}, \code{eMat}, \code{eSel}, \code{eW}, \code{eImp}, \code{eC}, \code{eE}), a
 list with one element per survey (\code{eI}), and the multivariate noise of
 the observations at age and length (\code{eCmvA}, \code{eCmvL}, \code{eImvA},
-\code{eImvL}).
+\code{eImvL}). Over time and with noise on the numbers at age
+(\code{set$noise$time$N}) also \code{eN}, a matrix years x ages (0 to \code{amax})
+that multiplies the numbers at the start of each year.
 }
 \description{
 \code{get_errs()} returns the noise of all processes and

@@ -540,7 +540,9 @@ noise_off <- function(v){
 #'   `eR0`, `eAlpha`, `eBeta`, `eMat`, `eSel`, `eW`, `eImp`, `eC`, `eE`), a
 #'   list with one element per survey (`eI`), and the multivariate noise of
 #'   the observations at age and length (`eCmvA`, `eCmvL`, `eImvA`,
-#'   `eImvL`).
+#'   `eImvL`). Over time and with noise on the numbers at age
+#'   (`set$noise$time$N`) also `eN`, a matrix years x ages (0 to `amax`)
+#'   that multiplies the numbers at the start of each year.
 #'
 #'
 #' @importFrom utils tail
@@ -744,6 +746,9 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
     if(!rep && use_sampling(set) && (is.null(eS) || all(is.na(eS))))
         eS <- sample.int(2147483646L, n, replace = TRUE)
     if(rep || !use_sampling(set)) eS <- NULL
+    ## process noise on the numbers at age: drawn after everything else and
+    ## only if there is any, so that the other runs keep their random stream
+    eN <- if(rep) NULL else n_errs(dat, set, x, yrs, hist.errs)
 
 
     if(!is.null(hist) && "errs" %in% names(hist) && !rep){
@@ -775,6 +780,7 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
         }
         errs$eE <- c(hist.errs$eE, eE)
         errs[["eS"]] <- c(hist.errs[["eS"]], eS)
+        errs$eN <- eN
     }else{
         errs <- list(eF = eF,
                      eR = eR,
@@ -795,9 +801,45 @@ get_errs <- function(dat, set, x, hist = NULL, rep = FALSE) {
                      eImvL = eImvL,
                      eE = eE)
         errs[["eS"]] <- eS
+        errs$eN <- eN
     }
 
     return(errs)
+}
+
+
+#' Process noise on the numbers at age
+#'
+#' @description `n_errs()` returns `errs$time$eN`, the noise of
+#'   `set$noise$time$N` on the numbers at age at the start of each year
+#'   (the process error on survival of SAM), see [check_set()]: the rows `x`
+#'   of `set$errs$time$eN` if given, otherwise new noise (`mv_noise()`),
+#'   appended to that of the history.
+#'
+#' @param dat stock data list
+#' @param set settings list
+#' @param x years (rows) of the noise
+#' @param yrs absolute years of `x`
+#' @param past noise over time of the history (`hist$errs$time`)
+#'
+#' @return `NULL` without noise on the numbers, or a matrix years x ages. If
+#'   only the history or only the new years have noise, the others are 1.
+#'
+#' @keywords internal
+n_errs <- function(dat, set, x, yrs = x, past = NULL){
+    n <- length(x)
+    na <- dat$amax + 1
+    given <- set$errs$time$eN
+    e <- NULL
+    if(is.matrix(given) && all(x <= nrow(given)))
+        e <- given[x, , drop = FALSE]
+    if((is.null(e) || all(is.na(e))) && noise_active(set$noise$time$N))
+        e <- mv_noise(n, noise_spec(set$noise$time$N, what = "N"), dat, yrs)
+    if(is.null(e) && is.null(past$eN)) return(NULL)
+    if(is.null(e)) e <- matrix(1, n, na)
+    npast <- length(past$eF)
+    if(npast == 0) return(e)
+    rbind(if(is.null(past$eN)) matrix(1, npast, na) else past$eN, e)
 }
 
 

@@ -308,6 +308,10 @@ init_pop <- function(dat, set = NULL, out.opt = 1, verbose = TRUE,
         }
 
 
+        ## process noise on the numbers at age (survival, as in SAM), at the
+        ## start of the year; the recruits get their own noise (eR)
+        if(!is.null(errs$time$eN)) NAAS <- NAAS * errs$time$eN[y, as2a]
+
         ## seasons
         for(s in 1:ns){
 
@@ -918,6 +922,8 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
     }
 
     NAAS <- hist$lastNAA
+    ## process noise on the numbers at age, as in init_pop()
+    if(!is.null(errs$time$eN)) NAAS <- NAAS * errs$time$eN[y, as2a]
 
 
     ## seasons
