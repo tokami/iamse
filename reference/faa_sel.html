@@ -5,12 +5,10 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Selectivity of the operating model from an assessment's F at age — faa_sel"><meta name="description" content="Converts annual F at age of an age-based assessment (SAM,
-smsR) into the selectivity of the operating model: F at age relative to
-its maximum, for every age-season group of the age (ages below the
-assessment's youngest age: 0; above its oldest: the oldest)."><meta property="og:description" content="Converts annual F at age of an age-based assessment (SAM,
-smsR) into the selectivity of the operating model: F at age relative to
-its maximum, for every age-season group of the age (ages below the
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Selectivity of the operating model from an assessment's F at age — faa_sel"><meta name="description" content="Converts the F at age of an age-based assessment (SAM,
+smsR) into the selectivity of the operating model (ages below the
+assessment's youngest age: 0; above its oldest: the oldest)."><meta property="og:description" content="Converts the F at age of an age-based assessment (SAM,
+smsR) into the selectivity of the operating model (ages below the
 assessment's youngest age: 0; above its oldest: the oldest)."><meta property="og:image" content="https://tokami.github.io/iamse/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -19,7 +17,7 @@ assessment's youngest age: 0; above its oldest: the oldest)."><meta property="og
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,15 +63,14 @@ assessment's youngest age: 0; above its oldest: the oldest)."><meta property="og
     </div>
 
     <div class="ref-description section level2">
-    <p>Converts annual F at age of an age-based assessment (SAM,
-smsR) into the selectivity of the operating model: F at age relative to
-its maximum, for every age-season group of the age (ages below the
+    <p>Converts the F at age of an age-based assessment (SAM,
+smsR) into the selectivity of the operating model (ages below the
 assessment's youngest age: 0; above its oldest: the oldest).</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">faa_sel</span><span class="op">(</span><span class="va">faa</span>, <span class="va">ages</span>, <span class="va">dat</span>, mean <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">faa_sel</span><span class="op">(</span><span class="va">faa</span>, <span class="va">ages</span>, <span class="va">dat</span>, mean <span class="op">=</span> <span class="cn">FALSE</span>, faas <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -96,11 +93,30 @@ assessment's youngest age: 0; above its oldest: the oldest).</p>
 <dt id="arg-mean">mean<a class="anchor" aria-label="anchor" href="#arg-mean"></a></dt>
 <dd><p>logical; one selectivity, averaged over the years</p></dd>
 
+
+<dt id="arg-faas">faas<a class="anchor" aria-label="anchor" href="#arg-faas"></a></dt>
+<dd><p>optional seasonal F at age, years x ages x seasons (<code>faas</code> of
+<code><a href="get_smsr_targets.html">get_smsr_targets()</a></code>), with <code>dat$ns</code> seasons</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list of selectivity vectors in age-season order, one per row
 of <code>faa</code> (or one with <code>mean = TRUE</code>).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>In the history, the operating model's F of an age-season group
+is the annual F divided by the number of seasons times the selectivity
+(<code>dat$FM</code> is the annual F spread evenly, see <code><a href="run_mse.html">run_mse()</a></code>). The
+selectivity is scaled so that its mean over the seasons is 1 at the most
+selected age, i.e. the annual F is that of the most selected age.</p>
+<p>Annual F at age (<code>faas = NULL</code>): every age-season group of an age gets
+the F at age relative to the largest. Seasonal F at age (<code>faas</code>, for an
+assessment with the operating model's seasons): the group of age <code>a</code> in
+calendar season <code>s</code> (<code>dat$as2c</code>) gets <code>ns * F[a, s] / max_a sum_s F[a, s]</code>, so that the operating model's F at age and season is the
+assessment's; values above 1 are possible (an age fished in one
+season only).</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

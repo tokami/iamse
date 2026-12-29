@@ -47,3 +47,6 @@ A list with one element per process (`eF`, `eR`, `eM`, `eH`, `eR0`,
 `eAlpha`, `eBeta`, `eMat`, `eSel`, `eW`, `eImp`, `eC`, `eE`), a list
 with one element per survey (`eI`), and the multivariate noise of the
 observations at age and length (`eCmvA`, `eCmvL`, `eImvA`, `eImvL`).
+Over time and with noise on the numbers at age (`set$noise$time$N`) also
+`eN`, a matrix years x ages (0 to `amax`) that multiplies the numbers at
+the start of each year.

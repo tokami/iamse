@@ -16,4 +16,6 @@ zero_noise(set)
 
 ## Value
 
-`set` with every noise standard deviation set to zero.
+`set` with every noise standard deviation set to zero (also the
+per-survey and per-age ones of `ImvA`, see
+[`noise_spec()`](https://tokami.github.io/iamse/reference/noise_spec.md)).

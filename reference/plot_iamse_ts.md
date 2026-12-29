@@ -132,7 +132,8 @@ plot_iamse_ts(
 
 - ylim, xlim:
 
-  Axis limits. Default: from the data, starting at 0.
+  Axis limits (x in calendar years, see `dat$startYear`). Default: from
+  the data, y starting at 0.
 
 - xlab, ylab:
 

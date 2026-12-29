@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -432,6 +432,12 @@ well.</li>
 <strong>Recruitment</strong>: with <code>rec = TRUE</code> (the
 default), the recruitment deviations of each year are estimated as well,
 so that the operating model’s recruitment follows SAM’s.</li>
+<li>
+<strong>Survival</strong>: with <code>survival = TRUE</code> (not
+the default), SAM’s estimated process error on survival is applied to
+the numbers at age of the history, and <code>noiseN</code> of the result
+is the setting for <code>set$noise$time$N</code> that continues it in
+the projection.</li>
 </ul>
 <p>Growth, weight, maturity and natural mortality stay those of
 <code>dat</code>, and the catch is again a diagnostic, not a target.</p>
@@ -509,11 +515,15 @@ works exactly like <code><a href="../reference/condition_on_sam.html">condition_
 arguments (<code>sel</code>, <code>rec</code>, <code>rescale.R0</code>,
 <code>method</code>, …) and the same result. Two things differ:</p>
 <ul>
-<li>smsR’s F at age is seasonal; the operating model gets the
-<strong>annual</strong> F at age, the sum over smsR’s seasons. How the
-operating model distributes F over its own seasons stays that of
-<code>dat$FM</code>, so smsR’s seasonal pattern of fishing is not
-transferred.</li>
+<li>smsR’s F at age is seasonal. The fitted F is the largest
+<strong>annual</strong> F at age, the sum over smsR’s seasons; in the
+history the operating model spreads the annual F evenly over its
+seasons, and the seasonal pattern goes into the selectivity: with as
+many seasons as smsR (and smsR’s calendar), each age-season group gets
+smsR’s F of its age and season (<code>seasonal = TRUE</code>, the
+default), otherwise the annual F at age in all seasons. Leave
+<code>dat$Fseason</code> at 1 then, or the projection applies the
+seasonal pattern twice.</li>
 <li>smsR’s F is not a random walk, so the default standard deviation of
 the operating model’s random walk of log F (<code>sdF</code>) is that of
 the year-to-year changes of smsR’s largest F at age.</li>
@@ -542,12 +552,10 @@ it is annual.</p>
 <span><span class="co">## runAssessment() prints the optimiser's trace and a message</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/capture.output.html" class="external-link">capture.output</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span></span>
 <span>  <span class="va">smsfit</span> <span class="op">&lt;-</span> <span class="fu">smsR</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/smsR/man/runAssessment.html" class="external-link">runAssessment</a></span><span class="op">(</span><span class="va">dfM</span>, <span class="fu">smsR</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/smsR/man/getParms.html" class="external-link">getParms</a></span><span class="op">(</span><span class="va">dfM</span><span class="op">)</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">## Warning in sqrt(diag(cov)): NaNs produced</span></span>
 <span><span class="va">smsfit</span><span class="op">$</span><span class="va">opt</span><span class="op">$</span><span class="va">convergence</span>   <span class="co">## 0: converged</span></span>
 <span><span class="co">## [1] 0</span></span></code></pre></div>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">resM</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/condition_on_smsr.html">condition_on_smsr</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">setM</span>, <span class="va">smsfit</span>, nrep <span class="op">=</span> <span class="fl">1</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co">## Warning in sqrt(diag(object$cov.fixed)): NaNs produced</span></span>
 <span><span class="va">resM</span></span>
 <span><span class="co">## Operating model conditioned on an smsR assessment</span></span>
 <span><span class="co">##   replicates        : 1 (all converged)</span></span>

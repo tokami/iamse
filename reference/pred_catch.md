@@ -34,7 +34,8 @@ pred_catch(
   TAC = NULL,
   out = 0,
   what = "catch",
-  fseason = 1
+  fseason = 1,
+  recAlpha = 0
 )
 ```
 
@@ -169,6 +170,12 @@ pred_catch(
   Relative F of each age-season group (`dat$Fseason` of the group's
   calendar season, `fseason_of(dat)[dat$as2c]`), multiplied with
   `exp(logFM)`; `1` (default): equal F.
+
+- recAlpha:
+
+  Parameter of the stock-recruitment function `"bevholt2"`, see
+  [`rec_func()`](https://tokami.github.io/iamse/reference/rec_func.md).
+  Default `0`.
 
 ## Value
 

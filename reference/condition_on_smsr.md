@@ -18,7 +18,9 @@ condition_on_smsr(
   method = c("rw", "scale"),
   sel = c("year", "mean", "none"),
   rec = TRUE,
+  shape = TRUE,
   rescale.R0 = TRUE,
+  seasonal = TRUE,
   sdB = 0.1,
   sdF = NULL,
   sdF1 = 0.5,
@@ -74,11 +76,29 @@ condition_on_smsr(
 
   logical; estimate the recruitment deviations (default `TRUE`)
 
+- shape:
+
+  logical; fit the spawning stock biomass by its shape (default `TRUE`)
+  and set its level with `rescale.R0`. `FALSE` fits the absolute
+  spawning stock biomass, for an operating model in the units of the
+  assessment (weight at age and recruitment on its scale), and does not
+  rescale `R0`. Use it when the level cannot be set by scaling `R0`,
+  e.g. with a hockey stick, below whose breakpoint recruitment and
+  spawning stock biomass scale together, so that the shape alone does
+  not determine the level.
+
 - rescale.R0:
 
   logical; scale `dat$R0` so that the spawning stock biomass matches
-  SAM's in level, not only in shape (default `TRUE`). Exact for
-  stock-recruitment relationships parameterised by steepness and `R0`.
+  SAM's in level, not only in shape (default `TRUE`; ignored with
+  `shape = FALSE`). Exact for stock-recruitment relationships
+  parameterised by steepness and `R0`.
+
+- seasonal:
+
+  logical; with `sel = "year"` or `"mean"`, the selectivity per age and
+  season from smsR's seasonal F at age (default `TRUE`; only if the
+  operating model has smsR's number of seasons)
 
 - sdB:
 
@@ -130,15 +150,23 @@ This is
 [`condition_on_sam()`](https://tokami.github.io/iamse/reference/condition_on_sam.md)
 with the targets of
 [`get_smsr_targets()`](https://tokami.github.io/iamse/reference/get_smsr_targets.md);
-see there for the fit. smsR's seasonal F at age is summed over the
-seasons; how the operating model distributes F over its seasons stays
-that of `dat$FM`. The default `sdF` is the standard deviation of the
-year-to-year changes of smsR's log largest F at age, because smsR's F is
-not a random walk.
+see there for the fit. The fitted F is the largest annual F at age
+(summed over smsR's seasons); in the history the operating model spreads
+the annual F evenly over its seasons, and the seasonal pattern is in the
+selectivity: with `seasonal = TRUE` (and as many seasons as smsR, the
+calendar of the operating model being smsR's) each age-season group gets
+smsR's F of its age and calendar season, so that the operating model's F
+at age and season is smsR's (see
+[`faa_sel()`](https://tokami.github.io/iamse/reference/faa_sel.md));
+otherwise the annual F at age, the same in all seasons. With the
+seasonal pattern in the selectivity, leave `dat$Fseason` at 1 (it would
+apply the pattern twice in the projection). The default `sdF` is the
+standard deviation of the year-to-year changes of smsR's log largest F
+at age, because smsR's F is not a random walk.
 
-Not transferred: smsR's natural mortality, weights and maturity at age,
-its stock-recruitment relationship and its seasonal pattern of F; the
-catch is not fitted and serves as a diagnostic.
+Not transferred: smsR's natural mortality, weights and maturity at age
+and its stock-recruitment relationship; the catch is not fitted and
+serves as a diagnostic.
 
 
       res <- condition_on_smsr(dat, set, fit, nrep = set$nrep)

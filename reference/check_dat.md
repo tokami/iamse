@@ -41,6 +41,15 @@ Main inputs (defaults in parentheses):
   Number of historical years (35), seasons per year (1) and the maximum
   age (10); ages 0 to `amax`, the last being a plus group.
 
+- `startYear`:
+
+  Calendar year of the first historical year (1). Only a label: the
+  years of the observations (row names of `obs$obsCA` & co.,
+  `obs$timeC`, `obs$timeI`, `obs$timeE`) and the time axes of the plots
+  are calendar years, `startYear + y - 1` for year `y`; everything
+  inside iamse counts years from 1. Set by the conditioning functions to
+  the first year of the assessment that the history matches.
+
 - `Linf`, `K`, `t0`:
 
   Von Bertalanffy growth. Missing ones default to 100, 0.1 and -0.1 (all

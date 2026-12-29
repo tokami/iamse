@@ -21,7 +21,7 @@ harvest control rules to evaluate are added to set$hcr afterwards."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -104,7 +104,36 @@ the stock-recruitment function, <code>Mat</code> maturity, <code>Sel</code> sele
 weight, <code>Imp</code> implementation of the advice, <code>C</code> catch observations, <code>I</code>
 index observations, <code>E</code> effort observations, and <code>CmvA</code>, <code>CmvL</code>,
 <code>ImvA</code>, <code>ImvL</code> the multivariate noise of the catch and index
-observations at age and length.</p>
+observations at age and length. <code>ImvA</code> and <code>CmvA</code> may also be a
+<code>list(sd, rho, bias.cor, cor)</code> with one <code>sd</code> per age (0 to <code>amax</code>) or a
+matrix of them, one row per year, and <code>cor</code> the correlation between the
+ages (e.g. 1 between the ages of an assessment's plus group); or a list
+with one such element (or vector) per survey (<code>ImvA</code>) or, for the
+catch at age per season, per season (<code>set$noise$time$CmvA</code>), see
+<code><a href="noise_spec.html">noise_spec()</a></code>.</p>
+<p>Where some of them apply: <code>F</code> only to the fishing mortality of the
+history (<code><a href="init_pop.html">init_pop()</a></code>). In the projection F follows from the advice, whose
+noise is <code>Imp</code>, and the reference points (<code><a href="est_ref_levels.html">est_ref_levels()</a></code>,
+<code><a href="est_productivity.html">est_productivity()</a></code>) are those of a constant F. <code>Imp</code> multiplies the
+advice of every rule, whether it is a catch, a fishing mortality or an
+escapement biomass (see <code><a href="hcr.html">hcr()</a></code>).</p>
+<p>Process noise on the numbers at age: <code>set$noise$time$N</code> is the process
+error on survival of SAM (<code>stockassessment</code>),
+\(\log N_{a+1,y+1} = \log N_{a,y} - Z_{a,y} + \eta\). The numbers at
+the start of every year are multiplied by log-normal noise, one value
+per age (since birth) and year, independent between years; the plus
+group gets one value, and so do all growth-type groups of an age. The
+recruits are not affected, their noise is <code>R</code> (as in SAM, where they
+have a standard deviation of their own). <code>c(sd, rho, bias.cor)</code> has the
+same <code>sd</code> for all ages, and <code>rho</code> is the correlation between
+neighbouring ages (0 in SAM), not between years. Or, as for <code>ImvA</code>, a
+<code>list(sd, rho, bias.cor, cor)</code> with one <code>sd</code> per age (0 to <code>amax</code>), or a
+matrix years x ages. With <code>bias.cor = 0</code> the median of the noise is 1,
+so that it adds fish on average (a factor \(\exp(sd^2/2)\) per year);
+<code>bias.cor = 1</code> keeps the mean survival. The noise can also add fish to
+a cohort. It applies to the history, the projection and the stochastic
+reference points, but not to the equilibrium (or burn-in) the history
+starts from. Only over time: there is no <code>set$noise$rep$N</code>.</p>
 <p>Sampling of the compositions: by default the catch and survey
 observations at length and age (<code>obsCL</code>, <code>obsCA</code>, <code>obsIL</code>, <code>obsIA</code>) are
 the expected numbers with the log-normal noise above. <code>set$sampling</code>

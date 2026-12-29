@@ -370,6 +370,10 @@ can of a SPiCT fit:
 - **Recruitment**: with `rec = TRUE` (the default), the recruitment
   deviations of each year are estimated as well, so that the operating
   model’s recruitment follows SAM’s.
+- **Survival**: with `survival = TRUE` (not the default), SAM’s
+  estimated process error on survival is applied to the numbers at age
+  of the history, and `noiseN` of the result is the setting for
+  `set$noise$time$N` that continues it in the projection.
 
 Growth, weight, maturity and natural mortality stay those of `dat`, and
 the catch is again a diagnostic, not a target.
@@ -464,10 +468,14 @@ works exactly like
 with the same arguments (`sel`, `rec`, `rescale.R0`, `method`, …) and
 the same result. Two things differ:
 
-- smsR’s F at age is seasonal; the operating model gets the **annual** F
-  at age, the sum over smsR’s seasons. How the operating model
-  distributes F over its own seasons stays that of `dat$FM`, so smsR’s
-  seasonal pattern of fishing is not transferred.
+- smsR’s F at age is seasonal. The fitted F is the largest **annual** F
+  at age, the sum over smsR’s seasons; in the history the operating
+  model spreads the annual F evenly over its seasons, and the seasonal
+  pattern goes into the selectivity: with as many seasons as smsR (and
+  smsR’s calendar), each age-season group gets smsR’s F of its age and
+  season (`seasonal = TRUE`, the default), otherwise the annual F at age
+  in all seasons. Leave `dat$Fseason` at 1 then, or the projection
+  applies the seasonal pattern twice.
 - smsR’s F is not a random walk, so the default standard deviation of
   the operating model’s random walk of log F (`sdF`) is that of the
   year-to-year changes of smsR’s largest F at age.
@@ -502,7 +510,6 @@ dfM <- iamse:::smsr_data(popM$obs)
 ## runAssessment() prints the optimiser's trace and a message
 invisible(capture.output(suppressMessages(
   smsfit <- smsR::runAssessment(dfM, smsR::getParms(dfM), silent = TRUE))))
-## Warning in sqrt(diag(cov)): NaNs produced
 smsfit$opt$convergence   ## 0: converged
 ## [1] 0
 ```
@@ -510,7 +517,6 @@ smsfit$opt$convergence   ## 0: converged
 ``` r
 
 resM <- condition_on_smsr(dat, setM, smsfit, nrep = 1, verbose = FALSE)
-## Warning in sqrt(diag(object$cov.fixed)): NaNs produced
 resM
 ## Operating model conditioned on an smsR assessment
 ##   replicates        : 1 (all converged)

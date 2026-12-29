@@ -23,7 +23,7 @@ each year can be taken from smsR's annual F at age. Life history
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -87,7 +87,9 @@ each year can be taken from smsR's annual F at age. Life history
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rw"</span>, <span class="st">"scale"</span><span class="op">)</span>,</span>
 <span>  sel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"year"</span>, <span class="st">"mean"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  rec <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  shape <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  rescale.R0 <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  seasonal <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  sdB <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  sdF <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sdF1 <span class="op">=</span> <span class="fl">0.5</span>,</span>
@@ -143,11 +145,28 @@ average; <code>"none"</code>: keep <code>dat$sel</code>.</p></dd>
 <code>TRUE</code>)</p></dd>
 
 
+<dt id="arg-shape">shape<a class="anchor" aria-label="anchor" href="#arg-shape"></a></dt>
+<dd><p>logical; fit the spawning stock biomass by its shape
+(default <code>TRUE</code>) and set its level with <code>rescale.R0</code>. <code>FALSE</code> fits the
+absolute spawning stock biomass, for an operating model in the units of
+the assessment (weight at age and recruitment on its scale), and does
+not rescale <code>R0</code>. Use it when the level cannot be set by scaling <code>R0</code>,
+e.g. with a hockey stick, below whose breakpoint recruitment and
+spawning stock biomass scale together, so that the shape alone does
+not determine the level.</p></dd>
+
+
 <dt id="arg-rescale-r-">rescale.R0<a class="anchor" aria-label="anchor" href="#arg-rescale-r-"></a></dt>
 <dd><p>logical; scale <code>dat$R0</code> so that the spawning stock
-biomass matches SAM's in level, not only in shape (default <code>TRUE</code>).
-Exact for stock-recruitment relationships parameterised by steepness
-and <code>R0</code>.</p></dd>
+biomass matches SAM's in level, not only in shape (default <code>TRUE</code>;
+ignored with <code>shape = FALSE</code>). Exact for stock-recruitment
+relationships parameterised by steepness and <code>R0</code>.</p></dd>
+
+
+<dt id="arg-seasonal">seasonal<a class="anchor" aria-label="anchor" href="#arg-seasonal"></a></dt>
+<dd><p>logical; with <code>sel = "year"</code> or <code>"mean"</code>, the
+selectivity per age and season from smsR's seasonal F at age (default
+<code>TRUE</code>; only if the operating model has smsR's number of seasons)</p></dd>
 
 
 <dt id="arg-sdb">sdB<a class="anchor" aria-label="anchor" href="#arg-sdb"></a></dt>
@@ -197,14 +216,21 @@ deviations; default: <code>set$noise$time$R[1]</code>, or 0.6 if that is 0</p></
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>This is <code><a href="condition_on_sam.html">condition_on_sam()</a></code> with the targets of
-<code><a href="get_smsr_targets.html">get_smsr_targets()</a></code>; see there for the fit. smsR's seasonal F at age
-is summed over the seasons; how the operating model distributes F over
-its seasons stays that of <code>dat$FM</code>. The default <code>sdF</code> is the standard
-deviation of the year-to-year changes of smsR's log largest F at age,
-because smsR's F is not a random walk.</p>
-<p>Not transferred: smsR's natural mortality, weights and maturity at age,
-its stock-recruitment relationship and its seasonal pattern of F; the
-catch is not fitted and serves as a diagnostic.</p>
+<code><a href="get_smsr_targets.html">get_smsr_targets()</a></code>; see there for the fit. The fitted F is the
+largest annual F at age (summed over smsR's seasons); in the history the
+operating model spreads the annual F evenly over its seasons, and the
+seasonal pattern is in the selectivity: with <code>seasonal = TRUE</code> (and as
+many seasons as smsR, the calendar of the operating model being smsR's)
+each age-season group gets smsR's F of its age and calendar season, so
+that the operating model's F at age and season is smsR's (see
+<code><a href="faa_sel.html">faa_sel()</a></code>); otherwise the annual F at age, the same in all seasons.
+With the seasonal pattern in the selectivity, leave <code>dat$Fseason</code> at 1
+(it would apply the pattern twice in the projection). The default <code>sdF</code>
+is the standard deviation of the year-to-year changes of smsR's log
+largest F at age, because smsR's F is not a random walk.</p>
+<p>Not transferred: smsR's natural mortality, weights and maturity at age
+and its stock-recruitment relationship; the catch is not fitted and
+serves as a diagnostic.</p>
 <div class="sourceCode"><pre><code><span></span>
 <span>  <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/condition_on_smsr.html">condition_on_smsr</a></span><span class="op">(</span><span class="va">dat</span>, <span class="va">set</span>, <span class="va">fit</span>, nrep <span class="op">=</span> <span class="va">set</span><span class="op">$</span><span class="va">nrep</span><span class="op">)</span></span>
 <span>  <span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_ref_levels.html">est_ref_levels</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">dat</span>, <span class="va">set</span><span class="op">)</span>   <span class="co">## sel and R0 have changed</span></span>

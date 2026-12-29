@@ -64,7 +64,7 @@ dat <- check_dat(dat0)
 ## Length-weight exponent for catch weight-at-age missing: dat$lwbF. Setting dat$lwbF equal to stock length-weight exponent: dat$lwb
 ## No natural mortality at age provided. Setting M-at-age based on the Gislason's (2010) empirical formula.
 str(dat, 1)
-## List of 73
+## List of 74
 ##  $ species               : chr "Gadus morhua"
 ##  $ ny                    : num 35
 ##  $ ns                    : num 1
@@ -136,6 +136,7 @@ str(dat, 1)
 ##  $ nyC                   : num 35
 ##  $ nyI                   : num [1:2] 35 35
 ##  $ nyE                   : logi NA
+##  $ startYear             : num 1
 ##  $ catchSeasons          : num 1
 ##  $ effortSeasons         : num 1
 ##  - attr(*, "sources")='data.frame':  11 obs. of  3 variables:

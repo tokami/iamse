@@ -7,17 +7,21 @@
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Short-term forecast of an smsR fit for the advice year — smsr_forecast"><meta name="description" content="Projects the numbers at the start of the year after the
 last assessment year (term_logN_next) through that year with
-smsR::forecast.sms(). The recruitment is the geometric mean of the
-estimated recruitment (of the years rec.years, all by default), and
-enters in the season of recruitment; the selectivity is the F at age
-and season of the last assessment year, and F is the largest annual F
-at age (the sum over the seasons)."><meta property="og:description" content="Projects the numbers at the start of the year after the
+smsR::forecast.sms(), as smsR::getForecastTable(). The recruitment
+is the geometric mean of the estimated recruitment (of the years
+rec.years, all by default), and enters in the season of recruitment;
+the selectivity is the F at age and season of the last assessment year
+(zero below Fminage), and F is either the largest annual F at age (the
+sum over the seasons; Fscale = &quot;max&quot;) or the mean annual F over the
+ages Fbarage (&quot;fbar&quot;, as smsR's forecast table and ICES advice)."><meta property="og:description" content="Projects the numbers at the start of the year after the
 last assessment year (term_logN_next) through that year with
-smsR::forecast.sms(). The recruitment is the geometric mean of the
-estimated recruitment (of the years rec.years, all by default), and
-enters in the season of recruitment; the selectivity is the F at age
-and season of the last assessment year, and F is the largest annual F
-at age (the sum over the seasons)."><meta property="og:image" content="https://tokami.github.io/iamse/logo.svg"></head><body>
+smsR::forecast.sms(), as smsR::getForecastTable(). The recruitment
+is the geometric mean of the estimated recruitment (of the years
+rec.years, all by default), and enters in the season of recruitment;
+the selectivity is the F at age and season of the last assessment year
+(zero below Fminage), and F is either the largest annual F at age (the
+sum over the seasons; Fscale = &quot;max&quot;) or the mean annual F over the
+ages Fbarage (&quot;fbar&quot;, as smsR's forecast table and ICES advice)."><meta property="og:image" content="https://tokami.github.io/iamse/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -25,7 +29,7 @@ at age (the sum over the seasons)."><meta property="og:image" content="https://t
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -73,11 +77,13 @@ at age (the sum over the seasons)."><meta property="og:image" content="https://t
     <div class="ref-description section level2">
     <p>Projects the numbers at the start of the year after the
 last assessment year (<code>term_logN_next</code>) through that year with
-<code><a href="https://rdrr.io/pkg/smsR/man/forecast.sms.html" class="external-link">smsR::forecast.sms()</a></code>. The recruitment is the geometric mean of the
-estimated recruitment (of the years <code>rec.years</code>, all by default), and
-enters in the season of recruitment; the selectivity is the F at age
-and season of the last assessment year, and F is the largest annual F
-at age (the sum over the seasons).</p>
+<code><a href="https://rdrr.io/pkg/smsR/man/forecast.sms.html" class="external-link">smsR::forecast.sms()</a></code>, as <code><a href="https://rdrr.io/pkg/smsR/man/getForecastTable.html" class="external-link">smsR::getForecastTable()</a></code>. The recruitment
+is the geometric mean of the estimated recruitment (of the years
+<code>rec.years</code>, all by default), and enters in the season of recruitment;
+the selectivity is the F at age and season of the last assessment year
+(zero below <code>Fminage</code>), and F is either the largest annual F at age (the
+sum over the seasons; <code>Fscale = "max"</code>) or the mean annual F over the
+ages <code>Fbarage</code> (<code>"fbar"</code>, as smsR's forecast table and ICES advice).</p>
     </div>
 
     <div class="section level2">
@@ -88,7 +94,9 @@ at age (the sum over the seasons).</p>
 <span>  Ftarget <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  Btarget <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  Fcap <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>  rec.years <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  rec.years <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  Fscale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"max"</span>, <span class="st">"fbar"</span><span class="op">)</span>,</span>
+<span>  weca.years <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -107,18 +115,21 @@ leaves the spawning stock biomass <code>Btarget</code> at the start of the
 following year, at most <code>Fcap</code>, with <code><a href="https://rdrr.io/pkg/smsR/man/calcBescape.html" class="external-link">smsR::calcBescape()</a></code>)</p></dd>
 
 
-<dt id="arg-ftarget-btarget-fcap">Ftarget, Btarget, Fcap<a class="anchor" aria-label="anchor" href="#arg-ftarget-btarget-fcap"></a></dt>
+<dt id="arg-ftarget-btarget-fcap-fscale-weca-years">Ftarget, Btarget, Fcap, Fscale, weca.years<a class="anchor" aria-label="anchor" href="#arg-ftarget-btarget-fcap-fscale-weca-years"></a></dt>
 <dd><p>see <code><a href="def_hcr_smsr.html">def_hcr_smsr()</a></code></p></dd>
 
 
 <dt id="arg-rec-years">rec.years<a class="anchor" aria-label="anchor" href="#arg-rec-years"></a></dt>
-<dd><p>years of the mean recruitment; <code>NULL</code>: all</p></dd>
+<dd><p>years of the mean recruitment: calendar years, or, if
+none is positive, years relative to the last assessment year (0 the last,
+e.g. <code>-10:-1</code>); <code>NULL</code>: all</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with the catch <code>TAC</code> (biomass), the largest F at age <code>F</code>
-and the spawning stock biomass <code>SSB</code> at the start of the following year.</p>
+    <p>A list with the catch <code>TAC</code> (biomass), the F (largest F at age or
+Fbar, see <code>Fscale</code>) <code>F</code> and the spawning stock biomass <code>SSB</code> at the
+start of the following year.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

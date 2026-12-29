@@ -34,6 +34,7 @@ cond_fit(
   sdR = 0.6,
   logFobs = NULL,
   sdFobs = 0.1,
+  eN = NULL,
   verbose = TRUE
 )
 ```
@@ -103,6 +104,13 @@ cond_fit(
 - sdFobs:
 
   standard deviation of the fit of `logFobs`
+
+- eN:
+
+  optional process noise on the numbers at age (`dat$ny` x ages, as
+  `errs$time$eN`, see
+  [`n_errs()`](https://tokami.github.io/iamse/reference/n_errs.md)) of
+  all replicates, instead of random noise
 
 - verbose:
 

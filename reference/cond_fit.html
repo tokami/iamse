@@ -21,7 +21,7 @@ RTMB."><meta property="og:image" content="https://tokami.github.io/iamse/logo.sv
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -97,6 +97,7 @@ model's biomass follows a target series, using <code><a href="sim_hist.html">sim
 <span>  sdR <span class="op">=</span> <span class="fl">0.6</span>,</span>
 <span>  logFobs <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sdFobs <span class="op">=</span> <span class="fl">0.1</span>,</span>
+<span>  eN <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -165,6 +166,12 @@ per historic year; if given, it is fitted as well (<code>method = "rw"</code>)</
 
 <dt id="arg-sdfobs">sdFobs<a class="anchor" aria-label="anchor" href="#arg-sdfobs"></a></dt>
 <dd><p>standard deviation of the fit of <code>logFobs</code></p></dd>
+
+
+<dt id="arg-en">eN<a class="anchor" aria-label="anchor" href="#arg-en"></a></dt>
+<dd><p>optional process noise on the numbers at age (<code>dat$ny</code> x ages,
+as <code>errs$time$eN</code>, see <code><a href="n_errs.html">n_errs()</a></code>) of all replicates, instead of random
+noise</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>

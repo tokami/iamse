@@ -38,6 +38,7 @@
 <url><loc>https://tokami.github.io/iamse/reference/condition_on_sam.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/condition_on_smsr.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/condition_on_spict.html</loc></url>
+<url><loc>https://tokami.github.io/iamse/reference/crash_years.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/def_hcr_conscat.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/def_hcr_escape.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/def_hcr_index.html</loc></url>
@@ -87,12 +88,18 @@
 <url><loc>https://tokami.github.io/iamse/reference/init_dist_r.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/init_dist_weights.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/init_pop.html</loc></url>
+<url><loc>https://tokami.github.io/iamse/reference/is_noise_list.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/len_averages.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/len_dist.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/length_comps.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/mc_cores.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/mu_conv.html</loc></url>
+<url><loc>https://tokami.github.io/iamse/reference/mv_noise.html</loc></url>
+<url><loc>https://tokami.github.io/iamse/reference/n_errs.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/new_hcr.html</loc></url>
+<url><loc>https://tokami.github.io/iamse/reference/noise_active.html</loc></url>
+<url><loc>https://tokami.github.io/iamse/reference/noise_off.html</loc></url>
+<url><loc>https://tokami.github.io/iamse/reference/noise_spec.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/pad_list.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/pad_m.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/plot_iamse.html</loc></url>
@@ -131,6 +138,7 @@
 <url><loc>https://tokami.github.io/iamse/reference/stocklist.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/sum_at_age.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/summary.iamse.html</loc></url>
+<url><loc>https://tokami.github.io/iamse/reference/surv_noise.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/survey_weight.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/thin_res_mse.html</loc></url>
 <url><loc>https://tokami.github.io/iamse/reference/tv_combos.html</loc></url>

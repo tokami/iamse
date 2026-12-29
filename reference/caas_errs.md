@@ -2,7 +2,9 @@
 
 `caas_errs()` returns the noise over time of the catch at age per season
 (`obs$obsCAS`), `errs$time$eCmvAS`: a list with one matrix (years x
-ages) per season, each drawn like `eCmvA` (`set$noise$time$CmvA`),
+ages) per season, each drawn like `eCmvA` (`set$noise$time$CmvA`, or its
+element for the season, see
+[`noise_spec()`](https://tokami.github.io/iamse/reference/noise_spec.md)),
 independently between the seasons. Only with catches observed per season
 (`dat$catchSeasons == dat$ns`, `ns > 1`); otherwise `NULL`.
 

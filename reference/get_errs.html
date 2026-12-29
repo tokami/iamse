@@ -23,7 +23,7 @@ appended to it."><meta property="og:image" content="https://tokami.github.io/iam
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -115,7 +115,9 @@ see <code><a href="init_pop.html">init_pop()</a></code>. Default <code>NULL</cod
 <code>eR0</code>, <code>eAlpha</code>, <code>eBeta</code>, <code>eMat</code>, <code>eSel</code>, <code>eW</code>, <code>eImp</code>, <code>eC</code>, <code>eE</code>), a
 list with one element per survey (<code>eI</code>), and the multivariate noise of
 the observations at age and length (<code>eCmvA</code>, <code>eCmvL</code>, <code>eImvA</code>,
-<code>eImvL</code>).</p>
+<code>eImvL</code>). Over time and with noise on the numbers at age
+(<code>set$noise$time$N</code>) also <code>eN</code>, a matrix years x ages (0 to <code>amax</code>)
+that multiplies the numbers at the start of each year.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

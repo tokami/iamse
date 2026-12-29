@@ -32,9 +32,10 @@ get_smsr_targets(fit, dat, verbose = TRUE)
 A list with, for the `dat$ny` historic years: `years`, `ssb` and its 95%
 confidence interval `ssb.ci`, `faa` (annual F at age, years x ages),
 `fmax` (the largest F at age), `fbar`, `catch` (total catch biomass
-estimated by smsR), `logR` (log recruitment aligned with the operating
-model's recruits, `NA` where smsR has none); and `ages`, `nya` (number
-of assessment years), `nseason` and `sdf`.
+estimated by smsR), `faas` (F at age per season, years x ages x
+seasons), `logR` (log recruitment aligned with the operating model's
+recruits, `NA` where smsR has none); and `ages`, `nya` (number of
+assessment years), `nseason` and `sdf`.
 
 ## Details
 

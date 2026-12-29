@@ -1,8 +1,55 @@
 # Changelog
 
-## iamse 0.2.0 (development version)
+## iamse 0.2.5 (development version)
+
+### Bug fixes
+
+- Implementation noise (`set$noise$time$Imp`, `set$noise$rep$Imp`) also
+  applies to rules that advise a fishing mortality (`type = "f"`, e.g.
+  [`def_hcr_ref()`](https://tokami.github.io/iamse/reference/def_hcr_ref.md)).
+  Before, only TACs and escapement biomasses had it, so that comparisons
+  favoured the F rules. This changes the results of these rules in runs
+  with implementation noise.
+
+- The conversion of a TAC or escapement biomass to F uses the `recBeta`
+  of the year with its noise, as the operating model does. Before, it
+  used `dat$recBeta` without noise, and the first year’s value if it
+  varied over the years. This matters for `"ricker"` and
+  `"bent-hyperbola"` with spawning later in the advice period.
+
+- `dat$SR = "bevholt2"` (`R = S / (recAlpha + recBeta * S)`) works
+  everywhere:
+  [`sim_pop()`](https://tokami.github.io/iamse/reference/sim_pop.md) did
+  not know it (no recruitment, so wrong reference points), and the
+  conversion of a TAC to F ignored `recAlpha`.
+
+- The reference points include noise on the stock-recruitment parameters
+  (`set$noise$...$Alpha`, `$Beta`), as the history and the projection
+  do. This changes them for `"ricker"`, `"bevholt2"` and
+  `"bent-hyperbola"` in runs with such noise.
+
+- An unknown `dat$SR` is an error.
+
+- When the conditioning on an assessment fails because the stock cannot
+  sustain the assessment’s F (F above Fcrash), the error says so and in
+  how many years, instead of only that the replicates did not converge.
 
 ### New features
+
+- `condition_on_sam(survival = TRUE)` applies the process error on
+  survival that SAM estimated for each year and age to the numbers at
+  age of the history, and returns the noise that continues it in the
+  projection (`noiseN`, for `set$noise$time$N`).
+  [`get_sam_targets()`](https://tokami.github.io/iamse/reference/get_sam_targets.md)
+  returns it as `logNdev`.
+
+- Process noise on the numbers at age, as the process error on survival
+  of SAM: `set$noise$time$N`, `c(sd, rho, bias.cor)` or a
+  `list(sd, rho, bias.cor, cor)` with one `sd` per age (see
+  [`check_set()`](https://tokami.github.io/iamse/reference/check_set.md)).
+  It multiplies the numbers at the start of each year, in the history,
+  the projection, the stochastic reference points and the conditioning.
+  Default: none, and the results of such runs do not change.
 
 - `dat$Fseason`: the seasonal pattern of fishing mortality in the
   projection (one value per calendar season, normalised to a mean of 1;

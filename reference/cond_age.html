@@ -21,7 +21,7 @@ level by scaling R0."><meta property="og:image" content="https://tokami.github.i
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -85,7 +85,10 @@ level by scaling <code>R0</code>.</p>
 <span>  method <span class="op">=</span> <span class="st">"rw"</span>,</span>
 <span>  sel <span class="op">=</span> <span class="st">"year"</span>,</span>
 <span>  rec <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  shape <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  rescale.R0 <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  seasonal <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  survival <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  sdB <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  sdF <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sdF1 <span class="op">=</span> <span class="fl">0.5</span>,</span>
@@ -145,11 +148,33 @@ average; <code>"none"</code>: keep <code>dat$sel</code>.</p></dd>
 <code>TRUE</code>)</p></dd>
 
 
+<dt id="arg-shape">shape<a class="anchor" aria-label="anchor" href="#arg-shape"></a></dt>
+<dd><p>logical; fit the spawning stock biomass by its shape
+(default <code>TRUE</code>) and set its level with <code>rescale.R0</code>. <code>FALSE</code> fits the
+absolute spawning stock biomass, for an operating model in the units of
+the assessment (weight at age and recruitment on its scale), and does
+not rescale <code>R0</code>. Use it when the level cannot be set by scaling <code>R0</code>,
+e.g. with a hockey stick, below whose breakpoint recruitment and
+spawning stock biomass scale together, so that the shape alone does
+not determine the level.</p></dd>
+
+
 <dt id="arg-rescale-r-">rescale.R0<a class="anchor" aria-label="anchor" href="#arg-rescale-r-"></a></dt>
 <dd><p>logical; scale <code>dat$R0</code> so that the spawning stock
-biomass matches SAM's in level, not only in shape (default <code>TRUE</code>).
-Exact for stock-recruitment relationships parameterised by steepness
-and <code>R0</code>.</p></dd>
+biomass matches SAM's in level, not only in shape (default <code>TRUE</code>;
+ignored with <code>shape = FALSE</code>). Exact for stock-recruitment
+relationships parameterised by steepness and <code>R0</code>.</p></dd>
+
+
+<dt id="arg-seasonal">seasonal<a class="anchor" aria-label="anchor" href="#arg-seasonal"></a></dt>
+<dd><p>logical; selectivity from the seasonal F at age of the
+assessment (<code>obs$faas</code>), see <code><a href="faa_sel.html">faa_sel()</a></code></p></dd>
+
+
+<dt id="arg-survival">survival<a class="anchor" aria-label="anchor" href="#arg-survival"></a></dt>
+<dd><p>logical; apply the process error on survival that SAM
+estimated to the numbers at age of the history (default <code>FALSE</code>), see
+Details</p></dd>
 
 
 <dt id="arg-sdb">sdB<a class="anchor" aria-label="anchor" href="#arg-sdb"></a></dt>

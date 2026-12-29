@@ -22,7 +22,10 @@ cond_age(
   method = "rw",
   sel = "year",
   rec = TRUE,
+  shape = TRUE,
   rescale.R0 = TRUE,
+  seasonal = FALSE,
+  survival = FALSE,
   sdB = 0.1,
   sdF = NULL,
   sdF1 = 0.5,
@@ -84,11 +87,34 @@ cond_age(
 
   logical; estimate the recruitment deviations (default `TRUE`)
 
+- shape:
+
+  logical; fit the spawning stock biomass by its shape (default `TRUE`)
+  and set its level with `rescale.R0`. `FALSE` fits the absolute
+  spawning stock biomass, for an operating model in the units of the
+  assessment (weight at age and recruitment on its scale), and does not
+  rescale `R0`. Use it when the level cannot be set by scaling `R0`,
+  e.g. with a hockey stick, below whose breakpoint recruitment and
+  spawning stock biomass scale together, so that the shape alone does
+  not determine the level.
+
 - rescale.R0:
 
   logical; scale `dat$R0` so that the spawning stock biomass matches
-  SAM's in level, not only in shape (default `TRUE`). Exact for
-  stock-recruitment relationships parameterised by steepness and `R0`.
+  SAM's in level, not only in shape (default `TRUE`; ignored with
+  `shape = FALSE`). Exact for stock-recruitment relationships
+  parameterised by steepness and `R0`.
+
+- seasonal:
+
+  logical; selectivity from the seasonal F at age of the assessment
+  (`obs$faas`), see
+  [`faa_sel()`](https://tokami.github.io/iamse/reference/faa_sel.md)
+
+- survival:
+
+  logical; apply the process error on survival that SAM estimated to the
+  numbers at age of the history (default `FALSE`), see Details
 
 - sdB:
 

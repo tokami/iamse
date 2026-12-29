@@ -37,7 +37,42 @@ function, `Mat` maturity, `Sel` selectivity, `W` weight, `Imp`
 implementation of the advice, `C` catch observations, `I` index
 observations, `E` effort observations, and `CmvA`, `CmvL`, `ImvA`,
 `ImvL` the multivariate noise of the catch and index observations at age
-and length.
+and length. `ImvA` and `CmvA` may also be a
+`list(sd, rho, bias.cor, cor)` with one `sd` per age (0 to `amax`) or a
+matrix of them, one row per year, and `cor` the correlation between the
+ages (e.g. 1 between the ages of an assessment's plus group); or a list
+with one such element (or vector) per survey (`ImvA`) or, for the catch
+at age per season, per season (`set$noise$time$CmvA`), see
+[`noise_spec()`](https://tokami.github.io/iamse/reference/noise_spec.md).
+
+Where some of them apply: `F` only to the fishing mortality of the
+history
+([`init_pop()`](https://tokami.github.io/iamse/reference/init_pop.md)).
+In the projection F follows from the advice, whose noise is `Imp`, and
+the reference points
+([`est_ref_levels()`](https://tokami.github.io/iamse/reference/est_ref_levels.md),
+[`est_productivity()`](https://tokami.github.io/iamse/reference/est_productivity.md))
+are those of a constant F. `Imp` multiplies the advice of every rule,
+whether it is a catch, a fishing mortality or an escapement biomass (see
+[`hcr()`](https://tokami.github.io/iamse/reference/hcr.md)).
+
+Process noise on the numbers at age: `set$noise$time$N` is the process
+error on survival of SAM (`stockassessment`), \\\log N\_{a+1,y+1} = \log
+N\_{a,y} - Z\_{a,y} + \eta\\. The numbers at the start of every year are
+multiplied by log-normal noise, one value per age (since birth) and
+year, independent between years; the plus group gets one value, and so
+do all growth-type groups of an age. The recruits are not affected,
+their noise is `R` (as in SAM, where they have a standard deviation of
+their own). `c(sd, rho, bias.cor)` has the same `sd` for all ages, and
+`rho` is the correlation between neighbouring ages (0 in SAM), not
+between years. Or, as for `ImvA`, a `list(sd, rho, bias.cor, cor)` with
+one `sd` per age (0 to `amax`), or a matrix years x ages. With
+`bias.cor = 0` the median of the noise is 1, so that it adds fish on
+average (a factor \\\exp(sd^2/2)\\ per year); `bias.cor = 1` keeps the
+mean survival. The noise can also add fish to a cohort. It applies to
+the history, the projection and the stochastic reference points, but not
+to the equilibrium (or burn-in) the history starts from. Only over time:
+there is no `set$noise$rep$N`.
 
 Sampling of the compositions: by default the catch and survey
 observations at length and age (`obsCL`, `obsCA`, `obsIL`, `obsIA`) are

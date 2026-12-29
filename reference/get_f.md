@@ -36,7 +36,8 @@ get_f(
   lastFM = 0.01,
   upper = log(100),
   what = "catch",
-  fseason = 1
+  fseason = 1,
+  recAlpha = 0
 )
 ```
 
@@ -171,6 +172,12 @@ get_f(
   [`pred_catch()`](https://tokami.github.io/iamse/reference/pred_catch.md)):
   the result is the F of a season with relative F 1. Default `1` (equal
   F).
+
+- recAlpha:
+
+  Parameter of the stock-recruitment function `"bevholt2"`, see
+  [`rec_func()`](https://tokami.github.io/iamse/reference/rec_func.md).
+  Default `0`.
 
 ## Value
 

@@ -19,7 +19,8 @@ gen_noise(
   dat = NULL,
   by.asmax = FALSE,
   by.length = FALSE,
-  hist = NULL
+  hist = NULL,
+  cor = NULL
 )
 ```
 
@@ -31,7 +32,8 @@ gen_noise(
 
 - sd:
 
-  Standard deviation on the log scale.
+  Standard deviation on the log scale; with `mv = TRUE` also one per age
+  (or age-season group, length class).
 
 - rho:
 
@@ -74,6 +76,12 @@ gen_noise(
   Noise of the previous time step (natural scale) that the
   auto-correlated series continues from; `NULL` (default) starts the
   series in its stationary distribution.
+
+- cor:
+
+  With `mv = TRUE`, the correlation matrix between the columns instead
+  of \\\rho^{\|i - j\|}\\, e.g. 1 between the ages of a plus group, so
+  that they get the same deviate. Default `NULL`.
 
 ## Value
 

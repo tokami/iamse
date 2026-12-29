@@ -18,7 +18,9 @@ condition_on_sam(
   method = c("rw", "scale"),
   sel = c("year", "mean", "none"),
   rec = TRUE,
+  shape = TRUE,
   rescale.R0 = TRUE,
+  survival = FALSE,
   sdB = 0.1,
   sdF = NULL,
   sdF1 = 0.5,
@@ -73,11 +75,28 @@ condition_on_sam(
 
   logical; estimate the recruitment deviations (default `TRUE`)
 
+- shape:
+
+  logical; fit the spawning stock biomass by its shape (default `TRUE`)
+  and set its level with `rescale.R0`. `FALSE` fits the absolute
+  spawning stock biomass, for an operating model in the units of the
+  assessment (weight at age and recruitment on its scale), and does not
+  rescale `R0`. Use it when the level cannot be set by scaling `R0`,
+  e.g. with a hockey stick, below whose breakpoint recruitment and
+  spawning stock biomass scale together, so that the shape alone does
+  not determine the level.
+
 - rescale.R0:
 
   logical; scale `dat$R0` so that the spawning stock biomass matches
-  SAM's in level, not only in shape (default `TRUE`). Exact for
-  stock-recruitment relationships parameterised by steepness and `R0`.
+  SAM's in level, not only in shape (default `TRUE`; ignored with
+  `shape = FALSE`). Exact for stock-recruitment relationships
+  parameterised by steepness and `R0`.
+
+- survival:
+
+  logical; apply the process error on survival that SAM estimated to the
+  numbers at age of the history (default `FALSE`), see Details
 
 - sdB:
 
@@ -126,7 +145,8 @@ mortality, for the `fest` argument of
 the year), `ssb`, `esb`, `cw`, `rec` (`nrep x dat$ny`), `obs` (see
 [`get_sam_targets()`](https://tokami.github.io/iamse/reference/get_sam_targets.md)),
 `conv`, `dat` (with the new `sel`, `R0`, `fixProcs = TRUE` and without
-`ref`), `fac` (the factor applied to `R0`) and `seed`.
+`ref`), `fac` (the factor applied to `R0`), `seed` and, with
+`survival = TRUE`, `noiseN` (for `set$noise$time$N`).
 
 ## Details
 
@@ -155,9 +175,17 @@ reproduces the conditioned history. Their average level cannot be told
 apart from `R0`: the deviations are centred at 1, and the scaled `R0`
 takes up the average recruitment of the history.
 
-Not transferred: SAM's natural mortality, weights and maturity at age,
-and its process error in survival; the catch is not fitted and serves as
-a diagnostic, like in
+With `survival = TRUE`, the process error on survival that SAM estimated
+for each year and age
+([`get_sam_targets()`](https://tokami.github.io/iamse/reference/get_sam_targets.md))
+is applied to the operating model's numbers at age (`errs$time$eN`), the
+same in all replicates, so that its cohorts gain and lose the fish that
+SAM's do. Set `set$noise$time$N <- res$noiseN` afterwards for random
+process error with SAM's estimated standard deviation in the projection
+and the reference points.
+
+Not transferred: SAM's natural mortality, weights and maturity at age;
+the catch is not fitted and serves as a diagnostic, like in
 [`condition_on_spict()`](https://tokami.github.io/iamse/reference/condition_on_spict.md).
 The catch weight `dat$weightF` stays that of the selectivity of `dat`.
 
@@ -165,7 +193,8 @@ Use the result like that of
 [`condition_on_spict()`](https://tokami.github.io/iamse/reference/condition_on_spict.md):
 
 
-      res <- condition_on_sam(dat, set, fit, nrep = set$nrep)
+      res <- condition_on_sam(dat, set, fit, nrep = set$nrep, survival = TRUE)
+      set$noise$time$N <- res$noiseN        ## only with survival = TRUE
       dat <- est_ref_levels(res$dat, set)   ## sel and R0 have changed
       set$noise$time$F <- c(0, 0, 1)
       set$errs <- res$errs

@@ -21,7 +21,7 @@ see set$noise in check_set()."><meta property="og:image" content="https://tokami
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -85,7 +85,8 @@ see <code>set$noise</code> in <code><a href="check_set.html">check_set()</a></co
 <span>  dat <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  by.asmax <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  by.length <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  hist <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  hist <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cor <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -98,7 +99,8 @@ see <code>set$noise</code> in <code><a href="check_set.html">check_set()</a></co
 
 
 <dt id="arg-sd">sd<a class="anchor" aria-label="anchor" href="#arg-sd"></a></dt>
-<dd><p>Standard deviation on the log scale.</p></dd>
+<dd><p>Standard deviation on the log scale; with <code>mv = TRUE</code> also one
+per age (or age-season group, length class).</p></dd>
 
 
 <dt id="arg-rho">rho<a class="anchor" aria-label="anchor" href="#arg-rho"></a></dt>
@@ -139,6 +141,12 @@ Default <code>FALSE</code>.</p></dd>
 <dd><p>Noise of the previous time step (natural scale) that the
 auto-correlated series continues from; <code>NULL</code> (default) starts the
 series in its stationary distribution.</p></dd>
+
+
+<dt id="arg-cor">cor<a class="anchor" aria-label="anchor" href="#arg-cor"></a></dt>
+<dd><p>With <code>mv = TRUE</code>, the correlation matrix between the columns
+instead of \(\rho^{|i - j|}\), e.g. 1 between the ages of a plus
+group, so that they get the same deviate. Default <code>NULL</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

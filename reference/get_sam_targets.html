@@ -19,7 +19,7 @@ the assessment."><meta property="og:image" content="https://tokami.github.io/iam
 
     <a class="navbar-brand me-2" href="../index.html">iamse</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -98,7 +98,12 @@ the assessment.</p>
 its 95% confidence interval <code>ssb.ci</code>, <code>faa</code> (F at age, years x ages),
 <code>fmax</code> (the largest F at age), <code>fbar</code>, <code>catch</code> (<code>NA</code> where SAM has no
 estimate), <code>logR</code> (log recruitment aligned with the operating model's
-recruits); and <code>ages</code>, <code>nya</code> (number of assessment years) and <code>sdf</code>
+recruits), <code>logNdev</code> (years x ages, the process error on survival, see
+Details; <code>NA</code> for the youngest age and the first assessment year);
+<code>sdN</code> (its estimated standard deviation per age, <code>NA</code> for the youngest),
+<code>bias.corN</code> (<code>1</code> if SAM's survival is unbiased in the mean, <code>0</code> in the
+median, its default), <code>plus</code> (whether the oldest age is a plus group);
+and <code>ages</code>, <code>nya</code> (number of assessment years) and <code>sdf</code>
 (the standard deviation of SAM's random walk of log F).</p>
     </div>
     <div class="section level2">
@@ -110,6 +115,11 @@ assessment); the operating model's counterpart is <code>ssbs</code> of
 (<code>minAge</code>) at the start of the year, so the recruits of year <code>t</code> of the
 operating model (age 0) correspond to SAM's recruitment of year
 <code>t + minAge</code>; the last <code>minAge</code> years have none.</p>
+<p>The process error on survival is the difference between SAM's log
+numbers at age and those predicted from the year before,
+\(\log N_{a-1,y-1} - F_{a-1,y-1} - M_{a-1,y-1}\) (in the plus group with
+the survivors of the group itself). As SAM's numbers are smoothed
+estimates, it varies less than its estimated standard deviation.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
