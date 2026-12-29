@@ -303,6 +303,8 @@ ref_dat <- function(dat, get.final = FALSE){
         dat$M <- matrix(dat$M[min(ny, nrow(dat$M)),], 1, dat$ns)
         dat$h <- dat$h[min(ny, length(dat$h))]
         dat$R0 <- dat$R0[min(ny, length(dat$R0))]
+        for(nm in c("recAlpha", "recBeta"))
+            if(length(dat[[nm]]) > 1) dat[[nm]] <- dat[[nm]][min(ny, length(dat[[nm]]))]
     }else{
         if(inherits(dat$weight,"matrix"))
             dat$weight <- rowMeans(dat$weight[, hy(ncol(dat$weight)), drop = FALSE])
@@ -311,6 +313,8 @@ ref_dat <- function(dat, get.final = FALSE){
         dat$M <- matrix(colMeans(dat$M[hy(nrow(dat$M)), , drop = FALSE]), 1, dat$ns)
         dat$h <- mean(dat$h[hy(length(dat$h))])
         dat$R0 <- mean(dat$R0[hy(length(dat$R0))])
+        for(nm in c("recAlpha", "recBeta"))
+            if(length(dat[[nm]]) > 1) dat[[nm]] <- mean(dat[[nm]][hy(length(dat[[nm]]))])
     }
     dat
 }

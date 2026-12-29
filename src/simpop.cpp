@@ -121,7 +121,7 @@ NumericVector init_dist(NumericVector MAA, NumericVector FAA, double R0,
 // SPR (unfished spawning biomass per recruit) is only used by "bevholt".
 // Used both by sim_pop() and by eq_rec_cpp(), so the two cannot diverge.
 double srfun(std::string SR, double SSB, double SPR, double R0, double h,
-             double bp, double recBeta, double recGamma){
+             double bp, double recBeta, double recGamma, double recAlpha){
   double rec = 0.0;
   if(SR == "bevholt"){
     rec = 4 * h * R0 * SSB / (SPR * R0 * (1-h) + SSB * (5*h-1));
@@ -138,6 +138,10 @@ double srfun(std::string SR, double SSB, double SPR, double R0, double h,
   }else if(SR == "bent-hyperbola"){
     rec = recBeta * (SSB + sqrt(pow(bp,2) + pow(recGamma,2)/4) -
                      sqrt(pow(SSB-bp,2) + pow(recGamma,2)/4));
+  }else if(SR == "bevholt2"){
+    rec = SSB > 0 ? SSB / (recAlpha + recBeta * SSB) : 0.0;
+  }else{
+    stop("Stock-recruitment function '" + SR + "' not known.");
   }
   return rec;
 }
@@ -183,7 +187,8 @@ double spr_season(NumericVector MAA, NumericVector mat, NumericVector weight,
 double eq_rec_cpp(NumericVector MAA, NumericVector FAA, NumericVector mat,
              NumericVector weight, double pzbm, NumericVector spawning,
              int indage0, std::string SR, double R0, double h, double bp,
-             double recBeta, double recGamma, int nas = 0){
+             double recBeta, double recGamma, int nas = 0,
+             double recAlpha = 0.0){
 
   int asmax = MAA.size();
   int ns = spawning.size();
@@ -219,8 +224,8 @@ double eq_rec_cpp(NumericVector MAA, NumericVector FAA, NumericVector mat,
     if(!(phi(s) > 0)) continue;   // no spawners: no recruitment
     double lo = log(scale) - 30.0;
     double hi = log(scale) + 30.0;
-    double qlo = srfun(SR, exp(lo) * phi(s), spr(s), R0, h, bp, recBeta, recGamma) / exp(lo) - 1.0;
-    double qhi = srfun(SR, exp(hi) * phi(s), spr(s), R0, h, bp, recBeta, recGamma) / exp(hi) - 1.0;
+    double qlo = srfun(SR, exp(lo) * phi(s), spr(s), R0, h, bp, recBeta, recGamma, recAlpha) / exp(lo) - 1.0;
+    double qhi = srfun(SR, exp(hi) * phi(s), spr(s), R0, h, bp, recBeta, recGamma, recAlpha) / exp(hi) - 1.0;
     double Rs = 0.0;
     if(!(qlo > 0)){
       Rs = 0.0;                    // stock cannot replace itself
@@ -229,7 +234,7 @@ double eq_rec_cpp(NumericVector MAA, NumericVector FAA, NumericVector mat,
     }else{
       for(int it=0; it<200; it++){
         double mid = 0.5 * (lo + hi);
-        double qmid = srfun(SR, exp(mid) * phi(s), spr(s), R0, h, bp, recBeta, recGamma) / exp(mid) - 1.0;
+        double qmid = srfun(SR, exp(mid) * phi(s), spr(s), R0, h, bp, recBeta, recGamma, recAlpha) / exp(mid) - 1.0;
         if(qmid > 0) lo = mid; else hi = mid;
         if(hi - lo < 1e-14) break;
       }
@@ -288,6 +293,8 @@ List sim_pop(double logFM, List dat, List set, int out) {
   double bp = as<double>(dat["bp"]);
   double recBeta = as<double>(dat["recBeta"]);
   double recGamma = as<double>(dat["recGamma"]);
+  double recAlpha = dat.containsElementNamed("recAlpha") ?
+    as<double>(dat["recAlpha"]) : 0.0;
   std::string SR = as<std::string>(dat["SR"]);
   double pzbm = as<double>(dat["pzbm"]);
   double maxF = as<double>(set["maxF"]);
@@ -373,6 +380,11 @@ List sim_pop(double logFM, List dat, List set, int out) {
   NumericVector eTimeM = as<NumericVector>(errsTime["eM"]);
   NumericVector eTimeH = as<NumericVector>(errsTime["eH"]);
   NumericVector eTimeR0 = as<NumericVector>(errsTime["eR0"]);
+  // of the parameters of the stock-recruitment function (1 if not given)
+  NumericVector eTimeAlpha = errsTime.containsElementNamed("eAlpha") ?
+    as<NumericVector>(errsTime["eAlpha"]) : NumericVector(ny, 1.0);
+  NumericVector eTimeBeta = errsTime.containsElementNamed("eBeta") ?
+    as<NumericVector>(errsTime["eBeta"]) : NumericVector(ny, 1.0);
   NumericVector eTimeMat = as<NumericVector>(errsTime["eMat"]);
   NumericVector eTimeSel = as<NumericVector>(errsTime["eSel"]);
   NumericVector eTimeW = as<NumericVector>(errsTime["eW"]);
@@ -388,6 +400,10 @@ List sim_pop(double logFM, List dat, List set, int out) {
   double eRepM = as<double>(errsRep["eM"]);
   double eRepH = as<double>(errsRep["eH"]);
   double eRepR0 = as<double>(errsRep["eR0"]);
+  double eRepAlpha = errsRep.containsElementNamed("eAlpha") ?
+    as<double>(errsRep["eAlpha"]) : 1.0;
+  double eRepBeta = errsRep.containsElementNamed("eBeta") ?
+    as<double>(errsRep["eBeta"]) : 1.0;
   double eRepMat = as<double>(errsRep["eMat"]);
   double eRepSel = as<double>(errsRep["eSel"]);
   double eRepW = as<double>(errsRep["eW"]);
@@ -449,7 +465,8 @@ List sim_pop(double logFM, List dat, List set, int out) {
     weighte(a) = weight(a) * eRepW;
   }
   double Req = eq_rec_cpp(MAAe, FAAe, mate, weighte, pzbm, spawning, indage0, SR,
-                     R0 * eRepR0, h * eRepH, bp, recBeta, recGamma, nas);
+                     R0 * eRepR0, h * eRepH, bp, recBeta * eRepBeta, recGamma, nas,
+                     recAlpha * eRepAlpha);
   NumericVector NAAS = init_dist(MAAe, FAAe, Req, spawning, indage0, nas);
 
   // for(int a=0; a<asmax; a++){
@@ -524,7 +541,8 @@ List sim_pop(double logFM, List dat, List set, int out) {
         SPR /= (R0y * eTimeR0(y) * eRepR0);
         SPRvec(y) = SPR;
       }
-      rec = srfun(SR, SSB, SPR, R0y, hy, bp, recBeta, recGamma);
+      rec = srfun(SR, SSB, SPR, R0y, hy, bp, recBeta * eTimeBeta(y) * eRepBeta,
+                  recGamma, recAlpha * eTimeAlpha(y) * eRepAlpha);
       double recs = rec * spawning(s) * eTimeR(y) * eRepR;
       rec_c(NAAS, recs, nas, indage0);
       recvec(y) = recs;

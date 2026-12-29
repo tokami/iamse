@@ -15,6 +15,12 @@
 #'   operating model (age 0) correspond to SAM's recruitment of year
 #'   `t + minAge`; the last `minAge` years have none.
 #'
+#'   The process error on survival is the difference between SAM's log
+#'   numbers at age and those predicted from the year before,
+#'   \eqn{\log N_{a-1,y-1} - F_{a-1,y-1} - M_{a-1,y-1}} (in the plus group with
+#'   the survivors of the group itself). As SAM's numbers are smoothed
+#'   estimates, it varies less than its estimated standard deviation.
+#'
 #' @param fit a fitted SAM object (class `sam`)
 #' @param dat stock data list, as returned by [check_dat()]
 #' @param verbose print messages about the alignment
@@ -23,7 +29,12 @@
 #'   its 95% confidence interval `ssb.ci`, `faa` (F at age, years x ages),
 #'   `fmax` (the largest F at age), `fbar`, `catch` (`NA` where SAM has no
 #'   estimate), `logR` (log recruitment aligned with the operating model's
-#'   recruits); and `ages`, `nya` (number of assessment years) and `sdf`
+#'   recruits), `logNdev` (years x ages, the process error on survival, see
+#'   Details; `NA` for the youngest age and the first assessment year);
+#'   `sdN` (its estimated standard deviation per age, `NA` for the youngest),
+#'   `bias.corN` (`1` if SAM's survival is unbiased in the mean, `0` in the
+#'   median, its default), `plus` (whether the oldest age is a plus group);
+#'   and `ages`, `nya` (number of assessment years) and `sdf`
 #'   (the standard deviation of SAM's random walk of log F).
 #'
 #' @seealso [condition_on_sam()]
@@ -64,6 +75,9 @@ get_sam_targets <- function(fit, dat, verbose = TRUE){
     rect <- tab(stockassessment::rectable(fit))
     logR <- log(as.numeric(rect$x[match(years + min(ages), rect$yr), 1]))
 
+    surv <- sam_survival(fit)
+    logNdev <- surv$logNdev[match(years, yrsA), , drop = FALSE]
+
     catch <- try(tab(stockassessment::catchtable(fit)), silent = TRUE)
     catch <- if(inherits(catch, "try-error")) rep(NA_real_, ny) else at(catch)
 
@@ -74,7 +88,80 @@ get_sam_targets <- function(fit, dat, verbose = TRUE){
          ssb.ci = cbind(lo = at(ssbt, 2), up = at(ssbt, 3)),
          faa = faa, fmax = apply(faa, 1, max),
          fbar = at(tab(stockassessment::fbartable(fit))),
-         catch = catch, logR = logR, sdf = sdf)
+         catch = catch, logR = logR, sdf = sdf,
+         logNdev = logNdev, sdN = surv$sdN, bias.corN = surv$bias.cor,
+         plus = surv$plus)
+}
+
+
+## The process error on survival of a SAM fit, all assessment years x ages
+## (see get_sam_targets())
+sam_survival <- function(fit){
+    logN <- t(fit$pl$logN)
+    na <- ncol(logN)
+    ny <- nrow(logN)
+    faa <- unname(as.matrix(stockassessment::faytable(fit)))[seq_len(ny), , drop = FALSE]
+    M <- unname(as.matrix(fit$data$natMor))[seq_len(ny), , drop = FALSE]
+    surv <- logN - faa - M          ## log survivors at the end of the year
+    plus <- isTRUE(fit$conf$maxAgePlusGroup[1] == 1)
+    dev <- matrix(NA_real_, ny, na)
+    if(ny > 1 && na > 1){
+        pred <- surv[-ny, -na, drop = FALSE]
+        if(plus)
+            pred[, na - 1] <- log(exp(pred[, na - 1]) + exp(surv[-ny, na]))
+        dev[-1, -1] <- logN[-1, -1] - pred
+    }
+    sdN <- exp(fit$pl$logSdLogN)[fit$conf$keyVarLogN + 1]
+    sdN[1] <- NA                    ## recruitment
+    ## the assumption about the ages above the youngest (0 median, 1 mean)
+    bc <- fit$conf$logNMeanAssumption
+    list(logNdev = dev, sdN = sdN,
+         bias.cor = if(length(bc) > 1 && isTRUE(bc[2] == 1)) 1 else 0,
+         plus = plus)
+}
+
+
+#' Process error on survival of an assessment as noise on the numbers
+#'
+#' @description `surv_noise()` puts the process error on survival of an
+#'   assessment ([get_sam_targets()]) onto the ages of the operating model.
+#'
+#' @details The operating model's ages count from birth. At the start of
+#'   the year, when the noise applies (`n_errs()`), they are the ages of the
+#'   assessment if the stock spawns in season 1, and one less if it spawns
+#'   later in the year. Ages up to the assessment's youngest have no process
+#'   error (its numbers are the recruitment), ages above its oldest get that
+#'   of the oldest. Nor does the first assessment year.
+#'
+#' @param obs targets, see [get_sam_targets()]
+#' @param dat stock data list
+#'
+#' @return A list with `eN`, the noise of the history (`dat$ny` x ages 0 to
+#'   `amax`, natural scale), and `noise`, the setting of `set$noise$time$N`
+#'   that continues it in the projection: the estimated `sd` per age,
+#'   `rho = 0`, `bias.cor`, and `cor`, which is 1 between the ages in the
+#'   assessment's plus group.
+#'
+#' @keywords internal
+surv_noise <- function(obs, dat){
+    late <- dat$ns > 1 && which.max(dat$spawning) > 1
+    age <- 0:dat$amax + late
+    col <- match(pmin(age, max(obs$ages)), obs$ages)
+    none <- age <= min(obs$ages)
+    col[none] <- 1
+    eN <- exp(obs$logNdev[, col, drop = FALSE])
+    eN[, none] <- 1
+    eN[!is.finite(eN)] <- 1
+    dimnames(eN) <- NULL
+    sd <- obs$sdN[col]
+    sd[none] <- 0
+    cor <- diag(length(age))
+    if(isTRUE(obs$plus)){
+        pl <- which(age >= max(obs$ages) & !none)
+        cor[pl, pl] <- 1
+    }
+    list(eN = eN, noise = list(sd = sd, rho = 0, bias.cor = obs$bias.corN,
+                               cor = cor))
 }
 
 
@@ -168,20 +255,24 @@ faa_sel <- function(faa, ages, dat, mean = FALSE, faas = NULL){
 #'   apart from `R0`: the deviations are centred at 1, and the scaled `R0`
 #'   takes up the average recruitment of the history.
 #'
-#'   Not transferred: SAM's natural mortality, weights and maturity at age,
-#'   and its process error in survival; the catch is not fitted and serves
+#'   With `survival = TRUE`, the process error on survival that SAM
+#'   estimated for each year and age ([get_sam_targets()]) is applied to the
+#'   operating model's numbers at age (`errs$time$eN`), the same in all
+#'   replicates, so that its cohorts gain and lose the fish that SAM's do.
+#'   Set `set$noise$time$N <- res$noiseN` afterwards for random process error
+#'   with SAM's estimated standard deviation in the projection and the
+#'   reference points.
+#'
+#'   Not transferred: SAM's natural mortality, weights and maturity at
+#'   age; the catch is not fitted and serves
 #'   as a diagnostic, like in [condition_on_spict()]. The catch weight
 #'   `dat$weightF` stays that of the selectivity of `dat`.
-#'   Process error on survival can be simulated with `set$noise$time$N`
-#'   (see [check_set()]), with SAM's standard deviation
-#'   `exp(fit$pl$logSdLogN)[fit$conf$keyVarLogN + 1]` (its first element is
-#'   that of the recruits, `set$noise$time$R`). The history then gets random
-#'   deviations, not those SAM estimated.
 #'
 #'   Use the result like that of [condition_on_spict()]:
 #'
 #'   \preformatted{
-#'   res <- condition_on_sam(dat, set, fit, nrep = set$nrep)
+#'   res <- condition_on_sam(dat, set, fit, nrep = set$nrep, survival = TRUE)
+#'   set$noise$time$N <- res$noiseN        ## only with survival = TRUE
 #'   dat <- est_ref_levels(res$dat, set)   ## sel and R0 have changed
 #'   set$noise$time$F <- c(0, 0, 1)
 #'   set$errs <- res$errs
@@ -204,6 +295,9 @@ faa_sel <- function(faa, ages, dat, mean = FALSE, faas = NULL){
 #'   average; `"none"`: keep `dat$sel`.
 #' @param rec logical; estimate the recruitment deviations (default
 #'   `TRUE`)
+#' @param survival logical; apply the process error on survival that SAM
+#'   estimated to the numbers at age of the history (default `FALSE`), see
+#'   Details
 #' @param shape logical; fit the spawning stock biomass by its shape
 #'   (default `TRUE`) and set its level with `rescale.R0`. `FALSE` fits the
 #'   absolute spawning stock biomass, for an operating model in the units of
@@ -238,7 +332,8 @@ faa_sel <- function(faa, ages, dat, mean = FALSE, faas = NULL){
 #'   stock biomass at the start of the year), `ssb`, `esb`, `cw`, `rec`
 #'   (`nrep x dat$ny`), `obs` (see [get_sam_targets()]), `conv`, `dat`
 #'   (with the new `sel`, `R0`, `fixProcs = TRUE` and without `ref`), `fac`
-#'   (the factor applied to `R0`) and `seed`.
+#'   (the factor applied to `R0`), `seed` and, with `survival = TRUE`,
+#'   `noiseN` (for `set$noise$time$N`).
 #'
 #' @seealso [get_sam_targets()], [condition_on_spict()],
 #'   [plot_iamse_conditioning()]
@@ -248,6 +343,7 @@ condition_on_sam <- function(dat, set = NULL, fit, nrep = 1,
                              method = c("rw", "scale"),
                              sel = c("year", "mean", "none"),
                              rec = TRUE, shape = TRUE, rescale.R0 = TRUE,
+                             survival = FALSE,
                              sdB = 0.1, sdF = NULL, sdF1 = 0.5,
                              sdFobs = 0.1, sdRobs = 0.2, sdR = NULL,
                              est.sdB = FALSE, maxtries = 3, gr.tol = 1e-3,
@@ -262,7 +358,8 @@ condition_on_sam <- function(dat, set = NULL, fit, nrep = 1,
     obs <- get_sam_targets(fit, dat, verbose = verbose)
 
     cond_age(dat, set, obs, model = "SAM", nrep = nrep, method = method,
-             sel = sel, rec = rec, shape = shape, rescale.R0 = rescale.R0, sdB = sdB,
+             sel = sel, rec = rec, shape = shape, rescale.R0 = rescale.R0,
+             survival = survival, sdB = sdB,
              sdF = sdF, sdF1 = sdF1, sdFobs = sdFobs, sdRobs = sdRobs,
              sdR = sdR, est.sdB = est.sdB, maxtries = maxtries,
              gr.tol = gr.tol, verbose = verbose)
@@ -293,7 +390,8 @@ condition_on_sam <- function(dat, set = NULL, fit, nrep = 1,
 #' @keywords internal
 cond_age <- function(dat, set, obs, model, nrep = 1,
                      method = "rw", sel = "year", rec = TRUE,
-                     shape = TRUE, rescale.R0 = TRUE, seasonal = FALSE, sdB = 0.1, sdF = NULL, sdF1 = 0.5,
+                     shape = TRUE, rescale.R0 = TRUE, seasonal = FALSE,
+                     survival = FALSE, sdB = 0.1, sdF = NULL, sdF1 = 0.5,
                      sdFobs = 0.1, sdRobs = 0.2, sdR = NULL,
                      est.sdB = FALSE, maxtries = 3, gr.tol = 1e-3,
                      verbose = TRUE){
@@ -333,6 +431,14 @@ cond_age <- function(dat, set, obs, model, nrep = 1,
         logRobs <- NULL
     }
 
+    ## process error on survival of the assessment
+    surv <- NULL
+    if(survival){
+        if(is.null(obs$logNdev))
+            stop("The ", model, " fit has no process error on survival (survival = TRUE).")
+        surv <- surv_noise(obs, dat)
+    }
+
     fitc <- cond_fit(dat, set, nrep = nrep, logObs = log(obs$ssb),
                      what = "ssbs", scale = 1, shape = shape,
                      logF0 = log(pmax(obs$fmax, 1e-6)), method = method,
@@ -341,6 +447,7 @@ cond_age <- function(dat, set, obs, model, nrep = 1,
                      logRobs = logRobs, sdRobs = sdRobs, sdR = sdR,
                      logFobs = if(is.null(sdFobs)) NULL else log(pmax(obs$fmax, 1e-6)),
                      sdFobs = if(is.null(sdFobs)) 0.1 else sdFobs,
+                     eN = surv$eN,
                      verbose = verbose)
 
     ## ---- level: scale R0 ------------------------------------------------
@@ -371,9 +478,10 @@ cond_age <- function(dat, set, obs, model, nrep = 1,
                 ssb = fitc$ssb, ssbs = fitc$ssbs, rec = fitc$rec,
                 obs = obs, conv = fitc$conv, dat = dat,
                 method = method, sel = sel, rec.fitted = !is.null(logRobs), shape = shape,
-                seasonal = seasonal,
+                seasonal = seasonal, survival = survival,
                 sdF = sdF, fac = fac, rescale.R0 = rescale.R0,
                 seed = fitc$seed)
+    if(survival) res$noiseN <- surv$noise
     class(res) <- c(paste0("iamse.cond.", tolower(model)), "iamse.cond.age",
                     "iamse.cond", "list")
     res
@@ -399,6 +507,8 @@ print.iamse.cond.age <- function(x, ...){
         x$obs$years[ny], " of ", x$obs$nya, " assessment years)\n", sep = "")
     cat("  method / sel      : ", x$method, " / ", x$sel, "\n", sep = "")
     cat("  F random walk sd  : ", signif(x$sdF, 3), "\n", sep = "")
+    if(isTRUE(x$survival))
+        cat("  survival          : process error of ", model, "\n", sep = "")
     cat("  fitted   log rmse : SSB, shape ", signif(rmse(shp(log(x$obs$ssb)),
                                                          shp(log(med(x$ssbs)))), 3), "\n", sep = "")
     if(isFALSE(x$shape))

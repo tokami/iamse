@@ -570,6 +570,9 @@ get_spict_targets <- function(fit, dat, set = NULL, verbose = TRUE){
 #' @param logFobs optional log fishing mortality of the assessment, one value
 #'   per historic year; if given, it is fitted as well (`method = "rw"`)
 #' @param sdFobs standard deviation of the fit of `logFobs`
+#' @param eN optional process noise on the numbers at age (`dat$ny` x ages,
+#'   as `errs$time$eN`, see [n_errs()]) of all replicates, instead of random
+#'   noise
 #' @param verbose print progress
 #'
 #' @return A list with `FM`, `esb`, `cw`, `ssb`, `ssbs`, `rec` (`nrep x
@@ -582,7 +585,7 @@ cond_fit <- function(dat, set, nrep, logObs, what = c("esb", "ssbs"),
                      method = c("rw", "scale"), sdB = 0.1, sdF, sdF1 = 0.5,
                      est.sdB = FALSE, maxtries = 3, gr.tol = 1e-3,
                      logRobs = NULL, sdRobs = 0.2, sdR = 0.6,
-                     logFobs = NULL, sdFobs = 0.1,
+                     logFobs = NULL, sdFobs = 0.1, eN = NULL,
                      verbose = TRUE){
 
     what <- match.arg(what)
@@ -605,6 +608,7 @@ cond_fit <- function(dat, set, nrep, logObs, what = c("esb", "ssbs"),
         set.seed(seed + i)
         seti$errs <- list()
         errs$time[[i]] <- get_errs(dat, seti, 1:ny)
+        if(!is.null(eN)) errs$time[[i]]$eN <- eN
         errs$rep[[i]] <- get_errs(dat, seti, 1, rep = TRUE)
     }
 
@@ -706,14 +710,73 @@ cond_fit <- function(dat, set, nrep, logObs, what = c("esb", "ssbs"),
     if(verbose && nrep > 0) cat("\n")
 
     nok <- sum(conv$converged)
-    if(nok < nrep)
+    if(nok < nrep){
+        ## the usual cause: the stock cannot sustain the assessment's F
+        i <- which(!conv$converged)[1]
+        ncr <- sum(crash_years(prep_hist(dat, set, list(time = errs$time[[i]],
+                                                        rep = errs$rep[[i]])),
+                               exp(logF0)))
+        if(ncr > 0)
+            stop("Only ", nok, " of ", nrep, " replicates converged. At the ",
+                 "fishing mortality of the assessment, the stock of the ",
+                 "operating model cannot replace itself in ", ncr, " of ", ny,
+                 " years (F above Fcrash), so it collapses where the ",
+                 "assessment's does not. The operating model is less ",
+                 "productive than the assessment: check ",
+                 if(dat$SR == "bevholt") paste0("the steepness (dat$h = ",
+                     paste(unique(signif(range(dat$h), 3)), collapse = " to "), "), ")
+                 else paste0("the stock-recruitment parameters (dat$SR = \"", dat$SR, "\"), "),
+                 "natural mortality, maturity and selectivity, or use ",
+                 "dat$SR = \"average\" for recruitment around a constant mean.",
+                 call. = FALSE)
         stop(paste0("Only ", nok, " of ", nrep, " replicates converged. ",
                     "Try method = \"scale\", a larger 'sdB', more 'maxtries', ",
                     "or check that the operating model can reach the biomass ",
                     "levels of the assessment."))
+    }
 
     list(FM = FM, errs = errs, esb = esb, cw = cw, ssb = ssb, ssbs = ssbs,
          rec = rec, conv = conv, seed = seed)
+}
+
+
+#' Years in which the stock cannot replace itself
+#'
+#' @description For each historic year, whether the annual fishing mortality
+#'   is above Fcrash under the conditions of the year: whether the recruits
+#'   per spawning output at low stock size (the slope of the stock-recruitment
+#'   function at the origin) times the spawning output per recruit is below 1.
+#'   Without recruitment deviations.
+#'
+#' @param pre precomputed quantities from [prep_hist()]
+#' @param FM annual fishing mortality per year
+#'
+#' @return Logical vector of length `pre$ny`.
+#'
+#' @keywords internal
+crash_years <- function(pre, FM){
+    sp <- pre$spawning
+    vapply(seq_len(pre$ny), function(y){
+        FAA <- FM[y] / pre$ns * pre$eF[y] * pre$sely[[y]]
+        ZAA <- pre$MAA[[y]] + FAA
+        w <- pre$weighty[[y]] * pre$matfy[[y]] * exp(-pre$pzbm * ZAA)
+        N <- init_dist_r(pre$MAA[[y]], FAA, pre$ns, pre$asmax, pre$indage0, sp, 1)
+        r <- 0                      ## recruits per recruit
+        for(s in seq_len(pre$ns)){
+            if(sp[s] > 0){
+                phi <- sum(N * w)
+                S <- phi * pre$R0y[y] * 1e-8        ## a very small stock
+                r <- r + sp[s] * phi / S *
+                    rec_func(h = pre$hy[y], SSBPR0 = pre$ssbpr0[y, s], SSB = S,
+                             R0 = pre$R0y[y], method = pre$SR, bp = pre$bp,
+                             beta = pre$betay[y], gamma = pre$recGamma,
+                             alpha = pre$alphay[y])
+            }
+            N <- age_naas(rec_naas(N, sp[s], pre$asmax, pre$indage0) * exp(-ZAA),
+                          pre$asmax, pre$indage0)
+        }
+        is.finite(r) && r < 1
+    }, logical(1))
 }
 
 

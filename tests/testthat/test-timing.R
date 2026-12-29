@@ -14,6 +14,7 @@ timing.setup <- function(timing, nysim = 4){
     set$assessmentTiming <- timing
     set$refYears <- 60
     set$refYearsMSY <- 20
+    set$refN <- 20                     ## the default (1000) takes minutes
     dat <- est_ref_levels(dat, set)
     constTAC <- hcr(function(obs, tacs = NULL, pars = NULL)
         get_tacs(tacs. = tacs, id. = "constTAC", TAC. = 5e8, obs. = obs),

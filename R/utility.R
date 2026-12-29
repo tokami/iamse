@@ -379,7 +379,7 @@ gen_noise <- function(n,
       if (bias.cor == 1) {
         mu <- -0.5 * diag(Sigma)
       } else if (bias.cor != 0) {
-        stop("bias.cor has to be 0 or 1 for multivariate noise. Please check set$noiseCmult and set$noiseImult.")
+        stop("bias.cor has to be 0 or 1 for multivariate noise (N, CmvA, CmvL, ImvA, ImvL in set$noise$time and set$noise$rep).")
       }
 
       ## draw MVN
@@ -1303,6 +1303,8 @@ fseason_of <- function(dat){
 #' @param fseason Relative F of each age-season group (`dat$Fseason` of
 #'   the group's calendar season, `fseason_of(dat)[dat$as2c]`), multiplied
 #'   with `exp(logFM)`; `1` (default): equal F.
+#' @param recAlpha Parameter of the stock-recruitment function `"bevholt2"`,
+#'   see [rec_func()]. Default `0`.
 #' @param out Integer flag controlling the type of output returned. The
 #'   precise meaning depends on the internal implementation but typically
 #'   distinguishes between returning the predicted catch, the difference
@@ -1323,7 +1325,8 @@ pred_catch <- function(logFM,
                       R0, SR, bp, recBeta, recGamma, eR,
                       indage0,
                       TAC = NULL,
-                      out = 0, what = "catch", fseason = 1) {
+                      out = 0, what = "catch", fseason = 1,
+                      recAlpha = 0) {
     Ctmp <- 0
     NAAtmp <- NAA
 
@@ -1344,7 +1347,7 @@ pred_catch <- function(logFM,
             SSBtmp <- sum(NAAtmp * weight * mat * exp(-pzbm * Ztmp))
             rec <- rec_func(h = h2, SSBPR0 = SSB0/R0, SSB = SSBtmp,
                            R0 = R0, method = SR, bp = bp,
-                           beta = recBeta, gamma = recGamma)
+                           beta = recBeta, gamma = recGamma, alpha = recAlpha)
             rec[rec<0] <- 1e-10
             NAAtmp <- rec_naas(NAAtmp, rec * spawning[s] * eR, asmax, indage0)
         }
@@ -1432,6 +1435,8 @@ pred_catch <- function(logFM,
 #' @param fseason Relative F of each age-season group (`dat$Fseason` of
 #'   the group's calendar season, see [pred_catch()]): the result is the F
 #'   of a season with relative F 1. Default `1` (equal F).
+#' @param recAlpha Parameter of the stock-recruitment function `"bevholt2"`,
+#'   see [rec_func()]. Default `0`.
 #'
 #' @details
 #' The function typically:
@@ -1460,7 +1465,7 @@ get_f <- function(TAC,
                   recGamma, eR,
                   indage0,
                   lastFM = 0.01, upper = log(100), what = "catch",
-                  fseason = 1){
+                  fseason = 1, recAlpha = 0){
 
     if(what == "TSB"){
         ## escapement: no fishing if the stock ends below the target anyway
@@ -1470,7 +1475,7 @@ get_f <- function(TAC,
                         spawning = spawning, R0 = R0, SR = SR, bp = bp,
                         recBeta = recBeta, recGamma = recGamma, eR = eR,
                         indage0 = indage0, out = 0, what = "TSB",
-                        fseason = fseason)
+                        fseason = fseason, recAlpha = recAlpha)
         if(!is.finite(TAC) || b0 <= TAC) return(0)
     }
     opt <- nlminb(start = log(lastFM), objective = pred_catch,
@@ -1484,6 +1489,7 @@ get_f <- function(TAC,
                   indage0 = indage0,
                   TAC = TAC,
                   out = 1, what = what, fseason = fseason,
+                  recAlpha = recAlpha,
                   lower = -10, upper = upper,
                   control = list(rel.tol = 1e-3))
 
@@ -1699,6 +1705,10 @@ get_ssb0 <- function (M, mat, weight, fecun = 1,
 }
 
 
+## the implemented stock-recruitment functions (dat$SR)
+sr_funs <- c("bevholt", "bevholt2", "ricker", "average", "hockey-stick",
+             "bent-hyperbola")
+
 #' Stock-recruitment function
 #'
 #' @description `rec_func()` computes the recruitment produced by a spawning
@@ -1759,7 +1769,8 @@ rec_func <- function(h, SSBPR0, SSB,  R0 = 1e6, method = "bevholt", bp = 0,
         rec <- beta * (SSB + sqrt(bp^2 + (gamma^2)/4) - sqrt((SSB-bp)^2 + (gamma^2)/4))
     }else if(method == "bevholt2"){
         rec <- SSB / (alpha + beta * SSB)
-    }else print("Stock-recruitment method not known! Implemented methods: 'bevholt', 'ricker', 'average', and 'hockey-stick'.")
+    }else stop("Stock-recruitment function '", method, "' not known. Use any of: ",
+               paste(sr_funs, collapse = ", "), ".")
 
     return (rec)
 }

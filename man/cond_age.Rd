@@ -17,6 +17,7 @@ cond_age(
   shape = TRUE,
   rescale.R0 = TRUE,
   seasonal = FALSE,
+  survival = FALSE,
   sdB = 0.1,
   sdF = NULL,
   sdF1 = 0.5,
@@ -72,6 +73,10 @@ relationships parameterised by steepness and \code{R0}.}
 
 \item{seasonal}{logical; selectivity from the seasonal F at age of the
 assessment (\code{obs$faas}), see \code{\link[=faa_sel]{faa_sel()}}}
+
+\item{survival}{logical; apply the process error on survival that SAM
+estimated to the numbers at age of the history (default \code{FALSE}), see
+Details}
 
 \item{sdB}{standard deviation of the fit of the log spawning stock
 biomass}

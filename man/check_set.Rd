@@ -39,6 +39,13 @@ with one such element (or vector) per survey (\code{ImvA}) or, for the
 catch at age per season, per season (\code{set$noise$time$CmvA}), see
 \code{\link[=noise_spec]{noise_spec()}}.
 
+Where some of them apply: \code{F} only to the fishing mortality of the
+history (\code{\link[=init_pop]{init_pop()}}). In the projection F follows from the advice, whose
+noise is \code{Imp}, and the reference points (\code{\link[=est_ref_levels]{est_ref_levels()}},
+\code{\link[=est_productivity]{est_productivity()}}) are those of a constant F. \code{Imp} multiplies the
+advice of every rule, whether it is a catch, a fishing mortality or an
+escapement biomass (see \code{\link[=hcr]{hcr()}}).
+
 Process noise on the numbers at age: \code{set$noise$time$N} is the process
 error on survival of SAM (\code{stockassessment}),
 \eqn{\log N_{a+1,y+1} = \log N_{a,y} - Z_{a,y} + \eta}. The numbers at

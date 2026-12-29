@@ -1,8 +1,8 @@
 Package: iamse
 Type: Package
 Title: Intra-Annual Management Strategy Evaluation (IAMSE)
-Version: 0.2.5
-Date: 2026-12-15
+Version: 0.2.6
+Date: 2026-12-29
 Authors@R:
     c(person("Tobias", "Mildenberger",
            email = "t.k.mildenberger@gmail.com",

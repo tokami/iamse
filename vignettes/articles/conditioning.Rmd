@@ -324,6 +324,10 @@ recruitment of every year, so `condition_on_sam()` can use more of it than
 - **Recruitment**: with `rec = TRUE` (the default), the recruitment
   deviations of each year are estimated as well, so that the operating
   model's recruitment follows SAM's.
+- **Survival**: with `survival = TRUE` (not the default), SAM's estimated
+  process error on survival is applied to the numbers at age of the
+  history, and `noiseN` of the result is the setting for
+  `set$noise$time$N` that continues it in the projection.
 
 Growth, weight, maturity and natural mortality stay those of `dat`, and
 the catch is again a diagnostic, not a target.

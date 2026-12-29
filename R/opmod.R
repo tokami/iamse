@@ -1061,7 +1061,9 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
             acol <- if(year %in% assessYears) 1 else yearsAfterAssessment + 1
             if(hcrType == "f"){
                 ## advice as annual fishing mortality, applied directly
-                FMtac <- as.numeric(tacs[nrow(tacs), paste0("F", acol)]) / ns
+                ## (with implementation error, as a TAC)
+                FMtac <- as.numeric(tacs[nrow(tacs), paste0("F", acol)]) / ns *
+                    errs$time$eImp[y] * errs$rep$eImp
             }else if(hcrType == "escapement"){
                 ## advice as the total biomass to leave at the end of the
                 ## advice period (implementation error on the target)
@@ -1079,7 +1081,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                                    h = hy, asmax = asmax, mat = maty * fecv,
                                    pzbm = pzbm, spawning = spawning,
                                    R0 = R0y, SR = dat$SR, bp = dat$bp,
-                                   recBeta = dat$recBeta,
+                                   recBeta = betay, recAlpha = alphay,
                                    recGamma = dat$recGamma,
                                    eR = errs$time$eR[y] * errs$rep$eR,
                                    indage0 = indage0,
@@ -1104,7 +1106,7 @@ advance_pop <- function(dat, hist, set, hcr, year, verbose = TRUE) {
                                    h = hy, asmax = asmax, mat = maty * fecv,
                                    pzbm = pzbm, spawning = spawning,
                                    R0 = R0y, SR = dat$SR, bp = dat$bp,
-                                   recBeta = dat$recBeta,
+                                   recBeta = betay, recAlpha = alphay,
                                    recGamma = dat$recGamma,
                                    eR = errs$time$eR[y] * errs$rep$eR,
                                    indage0 = indage0,

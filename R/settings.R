@@ -27,6 +27,13 @@
 #'   catch at age per season, per season (`set$noise$time$CmvA`), see
 #'   [noise_spec()].
 #'
+#' Where some of them apply: `F` only to the fishing mortality of the
+#'   history ([init_pop()]). In the projection F follows from the advice, whose
+#'   noise is `Imp`, and the reference points ([est_ref_levels()],
+#'   [est_productivity()]) are those of a constant F. `Imp` multiplies the
+#'   advice of every rule, whether it is a catch, a fishing mortality or an
+#'   escapement biomass (see [hcr()]).
+#'
 #' Process noise on the numbers at age: `set$noise$time$N` is the process
 #'   error on survival of SAM (`stockassessment`),
 #'   \eqn{\log N_{a+1,y+1} = \log N_{a,y} - Z_{a,y} + \eta}. The numbers at

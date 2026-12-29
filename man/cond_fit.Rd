@@ -25,6 +25,7 @@ cond_fit(
   sdR = 0.6,
   logFobs = NULL,
   sdFobs = 0.1,
+  eN = NULL,
   verbose = TRUE
 )
 }
@@ -64,6 +65,10 @@ deviations, centred at 0}
 per historic year; if given, it is fitted as well (\code{method = "rw"})}
 
 \item{sdFobs}{standard deviation of the fit of \code{logFobs}}
+
+\item{eN}{optional process noise on the numbers at age (\code{dat$ny} x ages,
+as \code{errs$time$eN}, see \code{\link[=n_errs]{n_errs()}}) of all replicates, instead of random
+noise}
 
 \item{verbose}{print progress}
 }

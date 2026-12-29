@@ -698,6 +698,10 @@ check_dat <- function(dat = NULL, verbose = TRUE){
     if(!"SR" %in% names(dat)){
         dat$SR <- "bevholt"
     }
+    if(length(dat$SR) != 1 || !dat$SR %in% sr_funs)
+        stop("dat$SR has to be one of: ", paste(sr_funs, collapse = ", "), ".")
+    if(dat$SR == "bevholt2" && any(c(length(dat$recAlpha), length(dat$recBeta)) == 0))
+        stop("dat$SR = \"bevholt2\" needs dat$recAlpha and dat$recBeta: R = S / (recAlpha + recBeta * S).")
     if(!"h" %in% names(dat)){
         dat$h <- 0.74              ## mean of Thorson 2018
     }

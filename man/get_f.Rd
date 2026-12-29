@@ -29,7 +29,8 @@ get_f(
   lastFM = 0.01,
   upper = log(100),
   what = "catch",
-  fseason = 1
+  fseason = 1,
+  recAlpha = 0
 )
 }
 \arguments{
@@ -112,6 +113,9 @@ to a relatively high maximum F.}
 \item{fseason}{Relative F of each age-season group (\code{dat$Fseason} of
 the group's calendar season, see \code{\link[=pred_catch]{pred_catch()}}): the result is the F
 of a season with relative F 1. Default \code{1} (equal F).}
+
+\item{recAlpha}{Parameter of the stock-recruitment function \code{"bevholt2"},
+see \code{\link[=rec_func]{rec_func()}}. Default \code{0}.}
 }
 \value{
 A numeric value giving the fishing mortality (or F-multiplier) that

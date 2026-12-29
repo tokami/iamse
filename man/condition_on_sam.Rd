@@ -14,6 +14,7 @@ condition_on_sam(
   rec = TRUE,
   shape = TRUE,
   rescale.R0 = TRUE,
+  survival = FALSE,
   sdB = 0.1,
   sdF = NULL,
   sdF1 = 0.5,
@@ -64,6 +65,10 @@ biomass matches SAM's in level, not only in shape (default \code{TRUE};
 ignored with \code{shape = FALSE}). Exact for stock-recruitment
 relationships parameterised by steepness and \code{R0}.}
 
+\item{survival}{logical; apply the process error on survival that SAM
+estimated to the numbers at age of the history (default \code{FALSE}), see
+Details}
+
 \item{sdB}{standard deviation of the fit of the log spawning stock
 biomass}
 
@@ -94,7 +99,8 @@ argument of \code{\link[=run_mse]{run_mse()}}), \code{errs} (for \code{set$errs}
 stock biomass at the start of the year), \code{ssb}, \code{esb}, \code{cw}, \code{rec}
 (\verb{nrep x dat$ny}), \code{obs} (see \code{\link[=get_sam_targets]{get_sam_targets()}}), \code{conv}, \code{dat}
 (with the new \code{sel}, \code{R0}, \code{fixProcs = TRUE} and without \code{ref}), \code{fac}
-(the factor applied to \code{R0}) and \code{seed}.
+(the factor applied to \code{R0}), \code{seed} and, with \code{survival = TRUE},
+\code{noiseN} (for \code{set$noise$time$N}).
 }
 \description{
 Finds the historic fishing mortality, and the recruitment
@@ -126,20 +132,24 @@ reproduces the conditioned history. Their average level cannot be told
 apart from \code{R0}: the deviations are centred at 1, and the scaled \code{R0}
 takes up the average recruitment of the history.
 
-Not transferred: SAM's natural mortality, weights and maturity at age,
-and its process error in survival; the catch is not fitted and serves
+With \code{survival = TRUE}, the process error on survival that SAM
+estimated for each year and age (\code{\link[=get_sam_targets]{get_sam_targets()}}) is applied to the
+operating model's numbers at age (\code{errs$time$eN}), the same in all
+replicates, so that its cohorts gain and lose the fish that SAM's do.
+Set \code{set$noise$time$N <- res$noiseN} afterwards for random process error
+with SAM's estimated standard deviation in the projection and the
+reference points.
+
+Not transferred: SAM's natural mortality, weights and maturity at
+age; the catch is not fitted and serves
 as a diagnostic, like in \code{\link[=condition_on_spict]{condition_on_spict()}}. The catch weight
 \code{dat$weightF} stays that of the selectivity of \code{dat}.
-Process error on survival can be simulated with \code{set$noise$time$N}
-(see \code{\link[=check_set]{check_set()}}), with SAM's standard deviation
-\code{exp(fit$pl$logSdLogN)[fit$conf$keyVarLogN + 1]} (its first element is
-that of the recruits, \code{set$noise$time$R}). The history then gets random
-deviations, not those SAM estimated.
 
 Use the result like that of \code{\link[=condition_on_spict]{condition_on_spict()}}:
 
 \preformatted{
-  res <- condition_on_sam(dat, set, fit, nrep = set$nrep)
+  res <- condition_on_sam(dat, set, fit, nrep = set$nrep, survival = TRUE)
+  set$noise$time$N <- res$noiseN        ## only with survival = TRUE
   dat <- est_ref_levels(res$dat, set)   ## sel and R0 have changed
   set$noise$time$F <- c(0, 0, 1)
   set$errs <- res$errs

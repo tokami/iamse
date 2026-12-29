@@ -33,8 +33,8 @@ init_dist <- function(MAA, FAA, R0, spawning, indage0, nas = 0L) {
     .Call(`_iamse_init_dist`, MAA, FAA, R0, spawning, indage0, nas)
 }
 
-eq_rec_cpp <- function(MAA, FAA, mat, weight, pzbm, spawning, indage0, SR, R0, h, bp, recBeta, recGamma, nas = 0L) {
-    .Call(`_iamse_eq_rec_cpp`, MAA, FAA, mat, weight, pzbm, spawning, indage0, SR, R0, h, bp, recBeta, recGamma, nas)
+eq_rec_cpp <- function(MAA, FAA, mat, weight, pzbm, spawning, indage0, SR, R0, h, bp, recBeta, recGamma, nas = 0L, recAlpha = 0.0) {
+    .Call(`_iamse_eq_rec_cpp`, MAA, FAA, mat, weight, pzbm, spawning, indage0, SR, R0, h, bp, recBeta, recGamma, nas, recAlpha)
 }
 
 sim_pop <- function(logFM, dat, set, out) {

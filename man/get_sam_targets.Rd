@@ -18,7 +18,12 @@ A list with, for the \code{dat$ny} historic years: \code{years}, \code{ssb} and
 its 95\% confidence interval \code{ssb.ci}, \code{faa} (F at age, years x ages),
 \code{fmax} (the largest F at age), \code{fbar}, \code{catch} (\code{NA} where SAM has no
 estimate), \code{logR} (log recruitment aligned with the operating model's
-recruits); and \code{ages}, \code{nya} (number of assessment years) and \code{sdf}
+recruits), \code{logNdev} (years x ages, the process error on survival, see
+Details; \code{NA} for the youngest age and the first assessment year);
+\code{sdN} (its estimated standard deviation per age, \code{NA} for the youngest),
+\code{bias.corN} (\code{1} if SAM's survival is unbiased in the mean, \code{0} in the
+median, its default), \code{plus} (whether the oldest age is a plus group);
+and \code{ages}, \code{nya} (number of assessment years) and \code{sdf}
 (the standard deviation of SAM's random walk of log F).
 }
 \description{
@@ -35,6 +40,12 @@ assessment); the operating model's counterpart is \code{ssbs} of
 (\code{minAge}) at the start of the year, so the recruits of year \code{t} of the
 operating model (age 0) correspond to SAM's recruitment of year
 \code{t + minAge}; the last \code{minAge} years have none.
+
+The process error on survival is the difference between SAM's log
+numbers at age and those predicted from the year before,
+\eqn{\log N_{a-1,y-1} - F_{a-1,y-1} - M_{a-1,y-1}} (in the plus group with
+the survivors of the group itself). As SAM's numbers are smoothed
+estimates, it varies less than its estimated standard deviation.
 }
 \seealso{
 \code{\link[=condition_on_sam]{condition_on_sam()}}

@@ -27,8 +27,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // eq_rec_cpp
-double eq_rec_cpp(NumericVector MAA, NumericVector FAA, NumericVector mat, NumericVector weight, double pzbm, NumericVector spawning, int indage0, std::string SR, double R0, double h, double bp, double recBeta, double recGamma, int nas);
-RcppExport SEXP _iamse_eq_rec_cpp(SEXP MAASEXP, SEXP FAASEXP, SEXP matSEXP, SEXP weightSEXP, SEXP pzbmSEXP, SEXP spawningSEXP, SEXP indage0SEXP, SEXP SRSEXP, SEXP R0SEXP, SEXP hSEXP, SEXP bpSEXP, SEXP recBetaSEXP, SEXP recGammaSEXP, SEXP nasSEXP) {
+double eq_rec_cpp(NumericVector MAA, NumericVector FAA, NumericVector mat, NumericVector weight, double pzbm, NumericVector spawning, int indage0, std::string SR, double R0, double h, double bp, double recBeta, double recGamma, int nas, double recAlpha);
+RcppExport SEXP _iamse_eq_rec_cpp(SEXP MAASEXP, SEXP FAASEXP, SEXP matSEXP, SEXP weightSEXP, SEXP pzbmSEXP, SEXP spawningSEXP, SEXP indage0SEXP, SEXP SRSEXP, SEXP R0SEXP, SEXP hSEXP, SEXP bpSEXP, SEXP recBetaSEXP, SEXP recGammaSEXP, SEXP nasSEXP, SEXP recAlphaSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -46,7 +46,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type recBeta(recBetaSEXP);
     Rcpp::traits::input_parameter< double >::type recGamma(recGammaSEXP);
     Rcpp::traits::input_parameter< int >::type nas(nasSEXP);
-    rcpp_result_gen = Rcpp::wrap(eq_rec_cpp(MAA, FAA, mat, weight, pzbm, spawning, indage0, SR, R0, h, bp, recBeta, recGamma, nas));
+    Rcpp::traits::input_parameter< double >::type recAlpha(recAlphaSEXP);
+    rcpp_result_gen = Rcpp::wrap(eq_rec_cpp(MAA, FAA, mat, weight, pzbm, spawning, indage0, SR, R0, h, bp, recBeta, recGamma, nas, recAlpha));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -67,7 +68,7 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_iamse_init_dist", (DL_FUNC) &_iamse_init_dist, 6},
-    {"_iamse_eq_rec_cpp", (DL_FUNC) &_iamse_eq_rec_cpp, 14},
+    {"_iamse_eq_rec_cpp", (DL_FUNC) &_iamse_eq_rec_cpp, 15},
     {"_iamse_sim_pop", (DL_FUNC) &_iamse_sim_pop, 4},
     {NULL, NULL, 0}
 };

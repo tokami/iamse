@@ -76,6 +76,60 @@ test_that("condition_on_sam() fits, and run_mse()'s history reproduces it", {
     expect_output(print(res), "SAM")
     pdf(NULL); on.exit(grDevices::dev.off())
     expect_null(plot_iamse_conditioning(res))
+
+    ## SAM's process error on survival: SAM's numbers are the survivors of
+    ## the year before times the process error
+    f <- s$fit; N <- exp(t(f$pl$logN)); ny <- dat$ny; A <- ncol(N)
+    Z <- unname(stockassessment::faytable(f) + f$data$natMor)
+    k <- 3
+    expect_equal(as.numeric(N[-1, k + 1]),
+                 as.numeric((N * exp(-Z))[-ny, k] * exp(obs$logNdev[-1, k + 1])))
+    expect_equal(as.numeric(N[-1, A]),
+                 as.numeric(rowSums((N * exp(-Z))[-ny, A - 1:0]) *
+                            exp(obs$logNdev[-1, A])))
+    expect_true(all(apply(obs$logNdev[-1, -1], 2, sd) < 1.5 * obs$sdN[-1]))
+
+    resN <- condition_on_sam(dat, s$set, s$fit, survival = TRUE, verbose = FALSE)
+    eN <- resN$errs$time[[1]]$eN
+    expect_equal(eN[-1, -(1:(min(obs$ages) + 1))],
+                 unname(exp(obs$logNdev[-1, -1])))
+    expect_null(res$errs$time[[1]]$eN)
+    expect_output(print(resN), "survival")
+    ## init_pop() reproduces it, and run_mse() continues it with SAM's sd
+    d3 <- resN$dat
+    d3$FM <- matrix(resN$FM[1, ] / d3$ns, d3$ny, d3$ns)
+    set3 <- s$set
+    set3$errs <- list(time = resN$errs$time[[1]], rep = resN$errs$rep[[1]])
+    p3 <- init_pop(d3, set3, verbose = FALSE)
+    expect_equal(rowSums(p3$CW), resN$cw[1, ], tolerance = 1e-8)
+    set3$errs <- resN$errs
+    set3$noise$time$N <- resN$noiseN
+    set3 <- check_set(set3)
+    set3$nrep <- 1; set3$nysim <- 3
+    set3$hcr <- list(def_hcr_ref(consF = 0.2, set. = set3))
+    d3$ref <- data.frame(Fmsy = rep(0.2, ny), Bmsy = 1, MSY = 1)
+    e <- run_mse(d3, set3, fest = resN$FM, verbose = FALSE)[[1]][[1]]$errs$time$eN
+    expect_equal(e[1:ny, ], eN)
+    expect_true(all(e[ny + 1:3, resN$noiseN$sd > 0] != 1))
+})
+
+test_that("surv_noise() maps the assessment's ages onto the operating model", {
+    dev <- cbind(NA, c(NA, 0.1), c(NA, 0.2))      ## ages 1-3+, 2 years
+    obs <- list(ages = 1:3, logNdev = dev, sdN = c(NA, 0.3, 0.4),
+                bias.corN = 0, plus = TRUE)
+    dat <- check_dat(list(ns = 2, amax = 5, Linf = 50, K = 0.4, M = 0.3, ny = 2),
+                     verbose = FALSE)
+    x <- surv_noise(obs, dat)
+    expect_equal(x$eN, rbind(rep(1, 6), exp(c(0, 0, 0.1, 0.2, 0.2, 0.2))))
+    expect_equal(x$noise$sd, c(0, 0, 0.3, 0.4, 0.4, 0.4))
+    ## one value for the plus group (ages 3-5)
+    set.seed(1)
+    e <- mv_noise(50, noise_spec(x$noise, what = "N"), dat)
+    expect_equal(e[, 4], e[, 6], tolerance = 1e-5)
+    expect_lt(abs(cor(e[, 3], e[, 4])), 0.5)
+    ## born in season 2: one year younger (since birth) at the start of a year
+    dat$spawning <- c(0, 1)
+    expect_equal(surv_noise(obs, dat)$eN[2, ], exp(c(0, 0.1, 0.2, 0.2, 0.2, 0.2)))
 })
 
 test_that("faa_sel() maps SAM's ages onto the age-season groups", {

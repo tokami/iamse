@@ -29,7 +29,8 @@ pred_catch(
   TAC = NULL,
   out = 0,
   what = "catch",
-  fseason = 1
+  fseason = 1,
+  recAlpha = 0
 )
 }
 \arguments{
@@ -113,6 +114,9 @@ of the period (for escapement rules).}
 \item{fseason}{Relative F of each age-season group (\code{dat$Fseason} of
 the group's calendar season, \code{fseason_of(dat)[dat$as2c]}), multiplied
 with \code{exp(logFM)}; \code{1} (default): equal F.}
+
+\item{recAlpha}{Parameter of the stock-recruitment function \code{"bevholt2"},
+see \code{\link[=rec_func]{rec_func()}}. Default \code{0}.}
 }
 \value{
 A numeric value or vector containing the predicted catch over the
